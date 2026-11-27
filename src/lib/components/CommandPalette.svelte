@@ -147,6 +147,13 @@
 				keywords: ['api', 'tokens', 'keys', 'rest', 'access', 'claves'],
 			},
 			{
+				label: 'Stock charts',
+				icon: '📈',
+				path: '/stock',
+				desc: 'Style the /stock command: colors, defaults and server branding',
+				keywords: ['stock', 'chart', 'finance', 'ticker', 'colors', 'branding', 'theme'],
+			},
+			{
 				label: 'Bot name and image',
 				icon: '🪪',
 				path: '/bot-identity',

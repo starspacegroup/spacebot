@@ -1022,6 +1022,20 @@
 	</a>
 </section>
 
+<section class="api-keys-section">
+	<h2>
+		<span class="section-icon">📈</span>
+		Stock charts
+	</h2>
+	<p class="section-desc">
+		Style the /stock command's charts. They pick up your server's colors on their own.
+	</p>
+	<a href="/admin/{data.serverId}/stock" class="btn btn-secondary">
+		<span class="btn-icon">📈</span>
+		Set up stock charts
+	</a>
+</section>
+
 <!-- Danger zone: delete the server and its data, on its own page -->
 {#if data.isServerOwner}
 	<section class="settings-section" id="delete-server">
