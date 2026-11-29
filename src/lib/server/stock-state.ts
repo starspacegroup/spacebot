@@ -1,8 +1,8 @@
 /**
- * /stock buttons. The chart's settings live in each button's custom_id, so the message needs no
+ * /chart buttons. The chart's settings live in each button's custom_id, so the message needs no
  * stored state: a click decodes the id, applies the change it stands for, and redraws.
  *
- *   stk|<symbol>|<period>|<style>|<theme>|<volume 0/1>|<user id>|<key>
+ *   stk|<symbols, joined by +>|<period>|<style>|<theme>|<volume 0/1>|<currency or ->|<user id>|<key>
  *
  * `key` only makes ids unique (Discord rejects two buttons with one id), so the selected
  * period's button and Refresh can both carry the current settings.
@@ -20,7 +20,10 @@ import {
 } from './stock-chart-core.js';
 
 export interface StockState {
-	symbol: string;
+	/** One symbol, or the primary followed by those it is compared with. */
+	symbols: string[];
+	/** Convert prices into this ISO currency; empty keeps each symbol's own. */
+	currency: string;
 	period: PeriodKey;
 	style: ChartStyle;
 	theme: ChartTheme;
@@ -38,14 +41,31 @@ export function cleanSymbol(v: unknown): string {
 		.toUpperCase();
 }
 
+/** The symbols field of a button id may hold this many characters, `+` separators included. */
+export const MAX_SYMBOLS_CHARS = 36;
+export const MAX_SYMBOLS = 4;
+
+/** Clean, drop empties and duplicates, and keep as many as fit in the id. The first always stays. */
+export function capSymbols(list: unknown[]): string[] {
+	const out: string[] = [];
+	for (const raw of list) {
+		const sym = cleanSymbol(raw);
+		if (!sym || out.includes(sym) || out.length >= MAX_SYMBOLS) continue;
+		if ([...out, sym].join('+').length > MAX_SYMBOLS_CHARS) continue;
+		out.push(sym);
+	}
+	return out;
+}
+
 export function encodeState(s: StockState, key: string): string {
 	return [
 		'stk',
-		cleanSymbol(s.symbol),
+		capSymbols(s.symbols).join('+') || '-',
 		s.period,
 		s.style,
 		s.theme,
 		s.volume ? '1' : '0',
+		/^[A-Za-z]{3}$/.test(s.currency) ? s.currency.toUpperCase() : '-',
 		/^\d{1,20}$/.test(s.user) ? s.user : '0',
 		key,
 	].join('|');
@@ -54,23 +74,25 @@ export function encodeState(s: StockState, key: string): string {
 export function decodeState(id: unknown): { state: StockState; key: string } | null {
 	if (typeof id !== 'string' || id.length > 100) return null;
 	const p = id.split('|');
-	if (p.length !== 8 || p[0] !== 'stk') return null;
-	const symbol = cleanSymbol(p[1]);
-	if (!symbol || symbol !== p[1]) return null;
+	if (p.length !== 9 || p[0] !== 'stk') return null;
+	const symbols = capSymbols(p[1].split('+'));
+	if (!symbols.length || symbols.join('+') !== p[1]) return null;
 	if (!Object.hasOwn(PERIODS, p[2]) || !(STYLES as readonly string[]).includes(p[3])) return null;
 	if (p[4] !== 'dark' && p[4] !== 'light') return null;
 	if (p[5] !== '0' && p[5] !== '1') return null;
-	if (!/^\d{1,20}$/.test(p[6])) return null;
+	if (p[6] !== '-' && !/^[A-Z]{3}$/.test(p[6])) return null;
+	if (!/^\d{1,20}$/.test(p[7])) return null;
 	return {
 		state: {
-			symbol,
+			symbols,
+			currency: p[6] === '-' ? '' : p[6],
 			period: periodOrDefault(p[2]),
 			style: styleOrDefault(p[3]),
 			theme: themeOrDefault(p[4]),
 			volume: p[5] === '1',
-			user: p[6],
+			user: p[7],
 		},
-		key: p[7].slice(0, 12),
+		key: p[8].slice(0, 12),
 	};
 }
 
@@ -117,8 +139,17 @@ export function buildComponents(s: StockState) {
 		{
 			type: 1,
 			components: [
-				btn(`Style: ${STYLE_LABEL[s.style]}`, 'style'),
-				btn(s.volume ? 'Volume: on' : 'Volume: off', 'vol', s.volume ? PRIMARY : SECONDARY),
+				// Style and volume mean nothing on a comparison (it is always lines of percent change).
+				...(s.symbols.length > 1
+					? []
+					: [
+							btn(`Style: ${STYLE_LABEL[s.style]}`, 'style'),
+							btn(
+								s.volume ? 'Volume: on' : 'Volume: off',
+								'vol',
+								s.volume ? PRIMARY : SECONDARY
+							),
+						]),
 				btn(s.theme === 'dark' ? 'Light theme' : 'Dark theme', 'theme'),
 				btn('Refresh', 'refresh'),
 			],

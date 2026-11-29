@@ -126,8 +126,8 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
       `<server name>Bot`) and image (default the server icon, or an upload) for that server only;
       follows the server's name and icon; off restores the bot (`docs/bot-identity.md`,
       migration 0108)
-- [x] `/stock` price charts — a ticker or company name becomes a chart PNG (svjeez scene, resvg,
-      Yahoo Finance data) with period, style, volume and theme options and buttons to change them;
+- [x] `/chart` price charts — a ticker, company, coin or currency pair becomes a chart PNG (svjeez
+      scene, resvg, Yahoo Finance data); compare up to four as percent change, show prices in any currency with period, style, volume and theme options and buttons to change them;
       off until a server turns it on. Charts pick up the server's icon color or a clear theme from
       its description, with owner overrides (`docs/stock-command.md`, migrations 0109 and 0110)
 - [x] Personality tests — `/personality` links to free online personality tests (Myers-Briggs

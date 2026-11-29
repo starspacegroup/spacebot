@@ -1,4 +1,4 @@
--- /stock settings, one row per server that changed something. No row means the defaults:
+-- /chart settings, one row per server that changed something. No row means the defaults:
 -- branding on (colors from the server icon or description when they say something), badge on,
 -- dark theme, 1 month, area, no volume.
 CREATE TABLE IF NOT EXISTS stock_settings (

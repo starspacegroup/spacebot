@@ -185,6 +185,10 @@ export interface SceneOptions {
 	branding?: Branding | null;
 }
 
+/** Shown on every chart: the library credit, the data source and the disclaimer. */
+export const CREDIT = 'Made with svjeez.texoport.in';
+export const FOOTER_TEXT = `${CREDIT}  ·  Yahoo Finance data, may be delayed. Not financial advice.`;
+
 export const WIDTH = 1000;
 export const HEIGHT = 560;
 
@@ -438,7 +442,7 @@ export function buildStockSvg(series: Series, opts: SceneOptions): string {
 				fontFamily: 'Inter, sans-serif',
 				opacity: 0.8,
 			},
-			'Yahoo Finance, may be delayed. Not financial advice.'
+			FOOTER_TEXT
 		)
 	);
 

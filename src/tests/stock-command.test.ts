@@ -15,10 +15,22 @@ import {
 	buildComponents,
 	decodeState,
 	encodeState,
-	cleanSymbol,
+	capSymbols,
 	type StockState,
 } from '../lib/server/stock-state.js';
-import { handleStockComponent, handleStockCommand } from '../lib/server/stock-command.js';
+import {
+	handleStockComponent,
+	handleStockCommand,
+	pickQuote,
+	splitCompare,
+} from '../lib/server/stock-command.js';
+import {
+	convertSeries,
+	forexSymbol,
+	isCurrencyCode,
+	majorOf,
+} from '../lib/server/stock-currency.js';
+import { alignSeries, buildCompareSvg } from '../lib/server/stock-compare-core.js';
 
 const yahoo = (close: (number | null)[], extra: any = {}) => ({
 	chart: {
@@ -65,7 +77,8 @@ const series = (n: number): Series => ({
 });
 
 const state: StockState = {
-	symbol: 'AAPL',
+	symbols: ['AAPL'],
+	currency: '',
 	period: '1mo',
 	style: 'area',
 	theme: 'dark',
@@ -171,37 +184,56 @@ describe('buildStockSvg', () => {
 });
 
 describe('buttons', () => {
-	it('round-trips state through a custom_id under 100 characters', () => {
+	it('round-trips state through a custom_id of at most 100 characters, worst case included', () => {
 		fc.assert(
 			fc.property(
-				fc.stringMatching(/^[A-Za-z0-9.^=-]{1,20}$/),
+				fc.array(fc.stringMatching(/^[A-Za-z0-9.^=-]{1,20}$/), {
+					minLength: 1,
+					maxLength: 6,
+				}),
 				fc.constantFrom(...(Object.keys(PERIODS) as any[])),
 				fc.constantFrom(...STYLES),
 				fc.boolean(),
-				(symbol, period, style, volume) => {
+				fc.constantFrom('', 'EUR', 'JPY'),
+				(syms, period, style, volume, currency) => {
+					const symbols = capSymbols(syms);
+					fc.pre(symbols.length > 0);
 					const s = {
 						...state,
-						symbol: cleanSymbol(symbol),
+						symbols,
+						currency,
 						period,
 						style,
 						volume,
 						user: '9'.repeat(20),
 					};
-					const id = encodeState(s, 'p:max');
-					expect(id.length).toBeLessThanOrEqual(100);
-					expect(decodeState(id)?.state).toEqual(s);
+					for (const key of ['p:max', 'refresh', 'style', 'theme']) {
+						const id = encodeState(s, key);
+						expect(id.length).toBeLessThanOrEqual(100);
+						expect(decodeState(id)?.state).toEqual(s);
+					}
 				}
 			)
 		);
+	});
+	it('keeps the first symbol and drops what does not fit', () => {
+		const out = capSymbols(['AAPL', 'AAPL', 'MSFT', 'A'.repeat(20), 'B'.repeat(20), 'GOOG']);
+		expect(out[0]).toBe('AAPL');
+		expect(out.join('+').length).toBeLessThanOrEqual(36);
+		expect(new Set(out).size).toBe(out.length);
+		expect(out.length).toBeLessThanOrEqual(4);
 	});
 	it('rejects forged ids', () => {
 		for (const id of [
 			'',
 			'stk|',
-			'stk|A|x|area|dark|1|1|k',
-			'stk|A|1mo|area|dark|2|1|k',
-			'x|A|1mo|area|dark|1|1|k',
-			'stk|A|B|1mo|area|dark|1|1|k',
+			'stk|A|x|area|dark|1|-|1|k',
+			'stk|A|1mo|area|dark|2|-|1|k',
+			'stk|A|1mo|area|dark|1|euro|1|k',
+			'stk|A|1mo|area|dark|1|-|x|k',
+			'stk|A+A|1mo|area|dark|1|-|1|k',
+			'x|A|1mo|area|dark|1|-|1|k',
+			'stk|A|B|1mo|area|dark|1|-|1|k',
 		])
 			expect(decodeState(id)).toBeNull();
 		expect(decodeState(42)).toBeNull();
@@ -242,7 +274,7 @@ describe('buttons', () => {
 		expect(after).toHaveBeenCalledTimes(1);
 		after.mock.calls[0][0].catch?.(() => {});
 	});
-	it('answers /stock with a deferred reply', () => {
+	it('answers /chart with a deferred reply', () => {
 		const after = vi.fn();
 		const r = handleStockCommand(
 			{
@@ -256,5 +288,149 @@ describe('buttons', () => {
 		);
 		expect(r).toEqual({ type: 5, data: {} });
 		after.mock.calls[0][0].catch?.(() => {});
+	});
+});
+
+describe('comparison buttons', () => {
+	it('drop style and volume on a comparison, keep them on one symbol', () => {
+		const labels = (st: StockState) =>
+			buildComponents(st).flatMap((r) => r.components.map((b) => b.label));
+		expect(labels(state).some((l) => l.startsWith('Style'))).toBe(true);
+		expect(
+			labels({ ...state, symbols: ['AAPL', 'MSFT'] }).some(
+				(l) => l.startsWith('Style') || l.startsWith('Volume')
+			)
+		).toBe(false);
+	});
+});
+
+describe('names, coins and currencies', () => {
+	const q = (symbol: string, quoteType: string) => ({ symbol, quoteType });
+	it('prefers an exact symbol, then a coin against USD, then the first result', () => {
+		expect(pickQuote([q('AAPL34.SA', 'EQUITY'), q('AAPL', 'EQUITY')], 'aapl')).toBe('AAPL');
+		expect(pickQuote([q('BTCB', 'ETF'), q('BTC-USD', 'CRYPTOCURRENCY')], 'btc')).toBe(
+			'BTC-USD'
+		);
+		expect(pickQuote([q('AAPL', 'EQUITY'), q('X', 'EQUITY')], 'apple')).toBe('AAPL');
+		expect(pickQuote([q('JUNK', 'OPTION')], 'x')).toBeNull();
+		expect(pickQuote([], 'x')).toBeNull();
+	});
+	it('reads currency pairs in the usual spellings', () => {
+		for (const t of ['EUR/USD', 'eurusd', 'EUR USD', 'eur-usd'])
+			expect(forexSymbol(t)).toBe('EURUSD=X');
+		for (const t of ['AAPL', 'EUR', 'USD/USD', 'ABC/DEF', 'BTC-USD', ''])
+			expect(forexSymbol(t)).toBeNull();
+	});
+	it('knows real currency codes', () => {
+		for (const c of ['USD', 'eur', 'JPY', 'BRL', 'INR']) expect(isCurrencyCode(c)).toBe(true);
+		for (const c of ['', 'US', 'DOLLAR', 'XXXX', 'BTC', 5, null])
+			expect(isCurrencyCode(c)).toBe(false);
+	});
+	it('maps pence to pounds', () => {
+		expect(majorOf('GBp')).toEqual({ code: 'GBP', factor: 0.01 });
+		expect(majorOf('usd')).toEqual({ code: 'USD', factor: 1 });
+	});
+	it('converts with the latest rate at or before each point', () => {
+		const px = (t: number, c: number) => ({ t, o: c, h: c, l: c, c, v: 0 });
+		const base: Series = {
+			...series(1),
+			currency: 'USD',
+			points: [px(10, 100), px(20, 100), px(30, 100)],
+		};
+		const rate: Series = { ...base, points: [px(5, 2), px(25, 3)] };
+		const out = convertSeries(base, rate, 'EUR');
+		expect(out.points.map((p) => p.c)).toEqual([200, 200, 300]);
+		expect(out.currency).toBe('EUR');
+		expect(convertSeries(base, null, 'GBP', 0.01).points[0].c).toBe(1);
+	});
+	it('splits compare lists and caps them at three', () => {
+		expect(splitCompare('MSFT, GOOG vs bitcoin and EUR/USD')).toEqual([
+			'MSFT',
+			'GOOG',
+			'bitcoin',
+		]);
+		expect(splitCompare('')).toEqual([]);
+		expect(splitCompare(undefined)).toEqual([]);
+	});
+});
+
+describe('credit', () => {
+	it('every chart says it was made with svjeez.texoport.in', () => {
+		const opts = { period: '1mo', style: 'area', theme: 'dark', volume: false } as const;
+		expect(buildStockSvg(series(10), opts)).toContain('svjeez.texoport.in');
+		expect(buildCompareSvg([series(10), series(10)], opts)).toContain('svjeez.texoport.in');
+	});
+});
+
+describe('comparison charts', () => {
+	const mk = (symbol: string, from: number, to: number, base: number): Series => ({
+		...series(1),
+		symbol,
+		points: Array.from({ length: to - from + 1 }, (_, i) => ({
+			t: from + i,
+			o: base,
+			h: base,
+			l: base,
+			c: base + i,
+			v: 1,
+		})),
+	});
+	it('measures every series from its own start of a shared window', () => {
+		const a = mk('A', 0, 100, 100);
+		const b = mk('B', 50, 150, 10);
+		const { times, pct } = alignSeries([a, b]);
+		expect(times[0]).toBe(50);
+		expect(times[times.length - 1]).toBe(100);
+		expect(pct[0][0]).toBeCloseTo(0);
+		expect(pct[1][0]).toBeCloseTo(0);
+		expect(pct[0].every((v) => v !== null)).toBe(true);
+	});
+	it('falls back to the whole span when series barely overlap', () => {
+		const { times, pct } = alignSeries([mk('A', 0, 100, 50), mk('B', 99, 300, 50)]);
+		expect(times[0]).toBe(0);
+		expect(pct[1][0]).toBeNull();
+	});
+	it('never gives NaN, whatever the series', () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 0, max: 50 }),
+				fc.integer({ min: 1, max: 80 }),
+				fc.integer({ min: 2, max: 4 }),
+				(from, len, n) => {
+					const list = Array.from({ length: n }, (_, i) =>
+						mk(`S${i}`, from + i * 3, from + i * 3 + len, 5 + i)
+					);
+					const svg = buildCompareSvg(list, {
+						period: '1mo',
+						style: 'line',
+						theme: 'dark',
+						volume: false,
+					});
+					expect(svg).not.toMatch(/NaN|Infinity/);
+				}
+			)
+		);
+	});
+	it('needs two series', () => {
+		expect(() =>
+			buildCompareSvg([series(5)], {
+				period: '1mo',
+				style: 'line',
+				theme: 'dark',
+				volume: false,
+			})
+		).toThrow();
+	});
+	it('shows each symbol in the legend, escaped', () => {
+		const a = { ...mk('A<B', 0, 20, 10) };
+		const svg = buildCompareSvg([a, mk('MSFT', 0, 20, 10)], {
+			period: '3mo',
+			style: 'line',
+			theme: 'light',
+			volume: false,
+			branding: { accent: '#7c5cff', serverName: 'S' },
+		});
+		expect(svg).toContain('A&lt;B');
+		expect(svg).toContain('MSFT');
 	});
 });

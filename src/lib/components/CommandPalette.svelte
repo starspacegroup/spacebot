@@ -150,7 +150,7 @@
 				label: 'Stock charts',
 				icon: '📈',
 				path: '/stock',
-				desc: 'Style the /stock command: colors, defaults and server branding',
+				desc: 'Style the /chart command: colors, defaults and server branding',
 				keywords: ['stock', 'chart', 'finance', 'ticker', 'colors', 'branding', 'theme'],
 			},
 			{

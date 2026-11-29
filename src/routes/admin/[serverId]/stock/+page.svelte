@@ -54,7 +54,7 @@
 	<a href="/admin/{data.serverId}/settings" class="back">← Settings</a>
 	<h1>📈 Stock charts</h1>
 	<p class="desc">
-		How <code>/stock</code> charts look on this server. Turn the command on from
+		How <code>/chart</code> charts look on this server. Turn the command on from
 		<a href="/admin/{data.serverId}/commands">Commands</a>. By default each chart picks up your
 		server's look on its own; everything here is optional.
 	</p>
@@ -126,7 +126,7 @@
 		{/each}
 
 		<h2>Defaults</h2>
-		<p class="desc">Used when someone runs <code>/stock</code> without choosing.</p>
+		<p class="desc">Used when someone runs <code>/chart</code> without choosing.</p>
 		<div class="grid">
 			<label>
 				Period

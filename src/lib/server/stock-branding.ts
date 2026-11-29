@@ -1,5 +1,5 @@
 /**
- * /stock branding: turn what a server looks like into chart colors. Pure: no network, no D1.
+ * /chart branding: turn what a server looks like into chart colors. Pure: no network, no D1.
  *
  * Sources, strongest first (stock-branding-io.ts gathers them):
  *   1. the owner's accent color            (Stock settings)

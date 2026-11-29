@@ -1,5 +1,5 @@
 /**
- * Gather a server's look for /stock: settings from D1, name, icon and description from the
+ * Gather a server's look for /chart: settings from D1, name, icon and description from the
  * guild metadata the bot already keeps, the icon from Discord's CDN. The color logic is pure and
  * lives in stock-branding.ts.
  */

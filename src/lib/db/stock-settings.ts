@@ -1,4 +1,4 @@
-/** /stock settings per server (migration 0110). */
+/** /chart settings per server (migration 0110). */
 
 import {
 	PERIODS,

@@ -399,8 +399,8 @@ export async function POST({ request, platform: rawPlatform }) {
 			);
 		}
 
-		// `/stock`: a price chart with buttons (off until a server turns it on).
-		if (data.name === 'stock' && guildId) {
+		// `/chart`: a price chart with buttons (off until a server turns it on).
+		if (data.name === 'chart' && guildId) {
 			return json(
 				handleStockCommand(
 					body,

@@ -1028,7 +1028,7 @@
 		Stock charts
 	</h2>
 	<p class="section-desc">
-		Style the /stock command's charts. They pick up your server's colors on their own.
+		Style the /chart command's charts. They pick up your server's colors on their own.
 	</p>
 	<a href="/admin/{data.serverId}/stock" class="btn btn-secondary">
 		<span class="btn-icon">📈</span>
