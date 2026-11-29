@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-cloudflare';
@@ -42,6 +43,38 @@ function excludeNativeModules() {
 			if (id === '\0virtual:better-sqlite3-stub') {
 				return 'export default class Database { constructor() { throw new Error("better-sqlite3 is not available in Cloudflare Workers"); } }';
 			}
+		},
+	};
+}
+
+/**
+ * resvg's WebAssembly for Cloudflare Workers. Workers refuse to compile WebAssembly from bytes, so
+ * the worker must import a precompiled module. `static/resvg_bg.wasm` is copied to the output root
+ * next to `_worker.js`; this leaves `import('virtual:resvg-wasm')` as a plain
+ * `import('./resvg_bg.wasm')` for Cloudflare's bundler to turn into a module. Where that import does
+ * not exist (Node, tests) src/lib/svg-to-png.ts catches the failure and loads the bytes instead.
+ */
+function resvgWasmModule() {
+	return {
+		name: 'resvg-wasm-module',
+		enforce: 'pre',
+		resolveId(id) {
+			if (id === 'virtual:resvg-wasm') return { id: './resvg_bg.wasm', external: true };
+			return null;
+		},
+		// The import is relative to the chunk that makes it, so the file goes beside the chunks.
+		// Server build only: the browser never needs it.
+		buildStart() {
+			if (this.environment?.name !== 'ssr') return;
+			this.emitFile({
+				type: 'asset',
+				fileName: 'chunks/resvg_bg.wasm',
+				source: readFileSync(
+					fileURLToPath(
+						new URL('./node_modules/@resvg/resvg-wasm/index_bg.wasm', import.meta.url)
+					)
+				),
+			});
 		},
 	};
 }
@@ -92,6 +125,7 @@ export default defineConfig({
 		: {},
 	plugins: [
 		excludeNativeModules(),
+		resvgWasmModule(),
 		staleDepsFix(),
 		// SvelteKit 3 reads its config from here; svelte.config.js is no longer supported.
 		...kitPlugin({

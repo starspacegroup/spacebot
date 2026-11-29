@@ -9,6 +9,7 @@
  */
 
 import { safeFetch } from './safe-fetch.js';
+import { StockError, YAHOO_HEADERS, loadSeries, remember } from './stock-data.js';
 import { svgToPng } from '../svg-to-png.js';
 import { log } from '../log.js';
 import { getStockSettings } from '../db/stock-settings.js';
@@ -24,9 +25,7 @@ import {
 } from './stock-currency.js';
 import {
 	CREDIT,
-	PERIODS,
 	buildStockSvg,
-	parseYahooChart,
 	periodOrDefault,
 	styleOrDefault,
 	themeOrDefault,
@@ -43,7 +42,6 @@ import {
 } from './stock-state.js';
 
 const YAHOO = 'https://query1.finance.yahoo.com';
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; SpaceBot)', Accept: 'application/json' };
 const KINDS = new Set([
 	'EQUITY',
 	'ETF',
@@ -55,7 +53,7 @@ const KINDS = new Set([
 ]);
 const NO_MENTIONS = { parse: [] as string[] };
 
-export class StockError extends Error {}
+export { StockError };
 
 /**
  * Which search result to chart. An exact symbol wins; then a crypto coin whose symbol is the query
@@ -79,12 +77,17 @@ export async function resolveSymbol(query: string): Promise<string> {
 	if (!q) throw new StockError('Give me a ticker or a company name.');
 	const pair = forexSymbol(q);
 	if (pair) return pair;
-	const res = await safeFetch(
-		`${YAHOO}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`,
-		{ headers: HEADERS }
-	);
-	if (!res.ok) throw new StockError("I couldn't reach the price service. Try again soon.");
-	const found = pickQuote(((await res.json()) as any)?.quotes ?? [], q);
+	// "BTC-USD" is already a Yahoo symbol: no search needed, so it works when search is down too.
+	if (/^[A-Za-z0-9]{2,10}-(USD|USDT|EUR|GBP)$/.test(q)) return cleanSymbol(q);
+	const found = await remember(`resolve/${q.toLowerCase()}`, 24 * 3600, async () => {
+		const res = await safeFetch(
+			`${YAHOO}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`,
+			{ headers: YAHOO_HEADERS },
+			{ timeoutMs: 8000 }
+		);
+		if (!res.ok) throw new StockError("I couldn't reach the price service. Try again soon.");
+		return pickQuote(((await res.json()) as any)?.quotes ?? [], q);
+	});
 	if (!found) throw new StockError(`I couldn't find "${q.slice(0, 40)}". Try the ticker symbol.`);
 	return found;
 }
@@ -96,21 +99,6 @@ export function splitCompare(v: unknown): string[] {
 		.map((x) => x.trim())
 		.filter(Boolean)
 		.slice(0, MAX_COMPARE - 1);
-}
-
-export async function fetchSeries(symbol: string, period: keyof typeof PERIODS): Promise<Series> {
-	const { range, interval } = PERIODS[period];
-	const res = await safeFetch(
-		`${YAHOO}/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false`,
-		{ headers: HEADERS },
-		{ maxBytes: 2 * 1024 * 1024 }
-	);
-	if (res.status === 404) throw new StockError(`No prices for ${symbol}.`);
-	if (!res.ok) throw new StockError("I couldn't reach the price service. Try again soon.");
-	const series = parseYahooChart(await res.json());
-	if (!series) throw new StockError(`${symbol} has no prices for ${PERIODS[period].label}.`);
-	if (!series.symbol) series.symbol = symbol;
-	return series;
 }
 
 /** Edit the original reply: the chart image plus its buttons, or a plain message on failure. */
@@ -172,7 +160,7 @@ async function convertAll(list: Series[], state: StockState): Promise<Series[]> 
 			let rate: Series | null = null;
 			if (code !== target) {
 				if (!rates.has(code))
-					rates.set(code, fetchSeries(rateSymbol(code, target), state.period));
+					rates.set(code, loadSeries(rateSymbol(code, target), state.period));
 				rate = await rates.get(code)!.catch(() => {
 					throw new StockError(`I couldn't get the ${code} to ${target} rate.`);
 				});
@@ -186,7 +174,7 @@ async function convertAll(list: Series[], state: StockState): Promise<Series[]> 
 async function draw(state: StockState, ctx: Env) {
 	try {
 		const fetched = await Promise.all(
-			state.symbols.map((sym) => fetchSeries(sym, state.period))
+			state.symbols.map((sym) => loadSeries(sym, state.period))
 		);
 		const list = await convertAll(fetched, state);
 		const series = list[0];
