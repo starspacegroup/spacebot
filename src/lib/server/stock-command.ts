@@ -24,7 +24,6 @@ import {
 	rateSymbol,
 } from './stock-currency.js';
 import {
-	CREDIT,
 	buildStockSvg,
 	periodOrDefault,
 	styleOrDefault,
@@ -196,7 +195,6 @@ async function draw(state: StockState, ctx: Env) {
 					{
 						color: embedColor(look?.branding?.accent, state.theme),
 						image: { url: 'attachment://chart.png' },
-						footer: { text: CREDIT },
 					},
 				],
 				attachments: [
