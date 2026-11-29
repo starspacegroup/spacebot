@@ -66,6 +66,11 @@ only to keys holding the write scope.
 
 - `GET /api/v1/integrations/status` reads integration status.
 - `GET /api/stats/:guildId/export?format=json|csv` exports admin-authenticated report data.
+- `GET /api/stats/:guildId?period=7d&granularity=auto` returns member counts, changes, peak and
+  history for one server. It is **not public** (changed 2026-11-09). Send
+  `Authorization: Bearer sb_live_...` with a key that has `stats:read` and belongs to that same
+  server, or be signed in as an admin of the server. A key from another server gets 403. Make the
+  key in the server's admin page under API keys.
 
 ## Integrations
 
