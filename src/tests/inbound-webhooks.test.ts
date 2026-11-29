@@ -252,14 +252,23 @@ describe('payload variables', () => {
 		).not.toThrow();
 	});
 
+	// A "<@" not followed by a zero-width space (U+200B).
+	const LIVE_MENTION_OPENER = new RegExp('<@(?!\\u200b)');
+
 	it('property: arbitrary strings keep no live mention', () => {
 		fc.assert(
 			fc.property(fc.string(), (s) => {
 				const out = defuseMentions(s);
 				expect(out).not.toMatch(/@everyone|@here/i);
-				expect(out).not.toMatch(/<@/);
+				// defuseMentions keeps the "<@" text but breaks it with a zero-width space,
+				// so no "<@" is left that Discord could read as a mention.
+				expect(out).not.toMatch(LIVE_MENTION_OPENER);
 			})
 		);
+	});
+
+	it('defuses a bare "<@" with no id after it', () => {
+		expect(defuseMentions('<@')).not.toMatch(LIVE_MENTION_OPENER);
 	});
 
 	const render = (tpl: string, body: unknown, raw = JSON.stringify(body)) =>
