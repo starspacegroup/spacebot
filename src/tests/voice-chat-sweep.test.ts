@@ -152,7 +152,7 @@ describe('sweepVoiceChat', () => {
 		}));
 		const d = fakeDiscord({ messages });
 		await sweepVoiceChat(fakeDb(), 'tok');
-		expect(d.calls.length).toBeLessThanOrEqual(40);
+		expect(d.calls.length).toBeLessThanOrEqual(45);
 	});
 
 	it('leaves the channel for the next run when Discord rate limits, and gives up after the retry cap', async () => {

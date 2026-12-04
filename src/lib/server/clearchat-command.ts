@@ -213,6 +213,10 @@ async function clearWith(
 		if (res.ok) {
 			deleted++;
 			singles++;
+			// Once Discord has named its pace, keep to it instead of running into another 429.
+			if (budget.lastRetryAfter) {
+				await sleep(Math.min(budget.lastRetryAfter, 2) * 1000 * 1.1);
+			}
 		} else if (res.status === 429) {
 			limited = true;
 			where = 'single delete';
@@ -231,7 +235,7 @@ async function clearWith(
 /** A single pass can delete this many older-than-14-days messages one by one. */
 const MAX_SINGLE = 30;
 /** The minute job is cheaper per pass: it shares its request with other jobs. */
-const SWEEP_SINGLE = 15;
+const SWEEP_SINGLE = 25;
 
 const clear = (botToken: string, channelId: string, userId: string | null) =>
 	clearWith(botToken, channelId, async (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
