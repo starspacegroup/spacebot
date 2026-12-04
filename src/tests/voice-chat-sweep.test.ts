@@ -41,6 +41,8 @@ function fakeDiscord(opts: {
 	}>;
 	voice?: Record<string, number | string>;
 	bulkStatus?: number;
+	/** The first bulk delete is rate limited with a short retry-after; the retry works. */
+	bulkRetryOnce?: boolean;
 }) {
 	const calls: string[] = [];
 	const deleted: string[] = [];
@@ -78,6 +80,10 @@ function fakeDiscord(opts: {
 				return json({ channel_id: v });
 			}
 			if (path.endsWith('/bulk-delete')) {
+				if (opts.bulkRetryOnce && !calls.some((c) => c === 'RETRIED')) {
+					calls.push('RETRIED');
+					return json({ retry_after: 0.01 }, 429);
+				}
 				if (opts.bulkStatus && opts.bulkStatus !== 204) return json({}, opts.bulkStatus);
 				const gone: string[] = JSON.parse(init.body).messages;
 				deleted.push(...gone);
@@ -154,7 +160,7 @@ describe('sweepVoiceChat', () => {
 		const db = fakeDb();
 		await sweepVoiceChat(db, 'tok');
 		expect(db.state.swept).toBe(false);
-		for (let i = 0; i < 10; i++) await sweepVoiceChat(db, 'tok');
+		for (let i = 0; i < 200; i++) await sweepVoiceChat(db, 'tok');
 		expect(db.state.swept).toBe(true);
 	});
 
@@ -181,5 +187,14 @@ describe('sweepVoiceChat', () => {
 		});
 		await sweepVoiceChat(fakeDb(), 'tok');
 		expect(new Set(d.deleted)).toEqual(new Set([d.all[0], d.all[1], d.all[2], d.all[4]]));
+	});
+
+	it('waits out a short Discord slow-down and carries on in the same pass', async () => {
+		const d = fakeDiscord({
+			messages: [{ author: 'a' }, { author: 'b' }],
+			bulkRetryOnce: true,
+		});
+		await sweepVoiceChat(fakeDb(), 'tok');
+		expect(d.deleted).toHaveLength(2);
 	});
 });

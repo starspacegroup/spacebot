@@ -46,14 +46,41 @@ const SCAN_PAGES = 3;
 const VERIFY_MAX = 10;
 const BULK_MAX = 3;
 
-async function call(botToken: string, path: string, init: RequestInit = {}) {
-	return fetch(`${API}${path}`, {
+/**
+ * Most waits a pass may spend on Discord's "slow down" (429). A short wait is cheaper than a
+ * minute's delay, but each retry is another subrequest, so it is capped.
+ */
+const MAX_RETRIES = 3;
+const MAX_WAIT_MS = 4000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function call(
+	botToken: string,
+	path: string,
+	init: RequestInit = {},
+	budget: { retries: number } = { retries: 0 }
+): Promise<Response> {
+	const res = await fetch(`${API}${path}`, {
 		...init,
 		headers: {
 			Authorization: `Bot ${botToken}`,
 			...(init.body ? { 'Content-Type': 'application/json' } : {}),
 		},
 	});
+	if (res.status !== 429 || budget.retries <= 0) return res;
+	// Wait out a short retry-after once; a long one (or none) is left to the next run.
+	const wait = Number(
+		(
+			(await res
+				.clone()
+				.json()
+				.catch(() => null)) as any
+		)?.retry_after
+	);
+	if (!(wait > 0) || wait * 1000 > MAX_WAIT_MS) return res;
+	budget.retries--;
+	await sleep(Math.ceil(wait * 1000) + 100);
+	return call(botToken, path, init, budget);
 }
 
 type Pass = { deleted: number; kept: number; text: string; more: boolean; blocked: boolean };
@@ -147,16 +174,22 @@ async function clearWith(
 	const messages = await readMessages(botToken, channelId);
 	if (isPass(messages)) return messages;
 	const plan = await pick(messages);
+	const budget = { retries: MAX_RETRIES };
 	const chunks = bulkChunks(plan.bulk);
 	const single = [...chunks.single, ...plan.single];
 	const kept = messages.filter((m) => m.pinned).length;
 	let deleted = 0;
 	let limited = false;
 	for (const ids of chunks.bulk.slice(0, BULK_MAX)) {
-		const res = await call(botToken, `/channels/${channelId}/messages/bulk-delete`, {
-			method: 'POST',
-			body: JSON.stringify({ messages: ids }),
-		});
+		const res = await call(
+			botToken,
+			`/channels/${channelId}/messages/bulk-delete`,
+			{
+				method: 'POST',
+				body: JSON.stringify({ messages: ids }),
+			},
+			budget
+		);
 		if (res.ok) deleted += ids.length;
 		else if (res.status === 403) return fail('I need Manage Messages in that channel.', true);
 		else if (res.status === 429) {
@@ -165,9 +198,14 @@ async function clearWith(
 		} else log.warn('[ClearChat] bulk delete failed:', res.status);
 	}
 	for (const id of limited ? [] : single) {
-		const res = await call(botToken, `/channels/${channelId}/messages/${id}`, {
-			method: 'DELETE',
-		});
+		const res = await call(
+			botToken,
+			`/channels/${channelId}/messages/${id}`,
+			{
+				method: 'DELETE',
+			},
+			budget
+		);
 		if (res.ok) deleted++;
 		else if (res.status === 429) {
 			limited = true;
@@ -257,7 +295,7 @@ export function handleClearChatCommand(
  * (pinned and bot messages in the newest window are never deleted, so "nothing left" can mean
  * "only what stays"). A rate limit or a full pass leaves it for the next run.
  */
-const MAX_PASSES = 8;
+const MAX_PASSES = 200;
 
 export async function sweepVoiceChat(db: any, botToken: string) {
 	const pending = await listPendingSweeps(db, 1);

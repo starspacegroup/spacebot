@@ -47,7 +47,7 @@ The `sweepGame` workflow operation ("Minute Game Sweep", every minute, in `super
   messages one by one: about 35 calls. A test holds it under 40.
 - **It cannot loop.** A pass that deleted something runs again next minute; a pass that finds
   nothing stamps the channel swept (`swept_at`). A rate limit leaves it for the next run, a
-  channel the bot cannot reach is stamped at once, and after 8 passes it stops anyway.
+  channel the bot cannot reach is stamped at once, and after 200 passes (a few hours at one a minute) it stops anyway. A pass waits out a Discord "slow down" of up to 4 seconds, at most 3 times, so a pass deletes several hundred messages instead of 100.
 - **Every bot message goes** in this first sweep, whoever it answered. Only people are checked against Discord. Pinned messages stay. Only the newest 300 messages are looked at per pass,
   so a very long chat is cleared newest first, a few passes at a time.
 
