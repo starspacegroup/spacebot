@@ -34,7 +34,7 @@ Switching a channel on also removes what people who are **not in the voice chann
 posted there. Channels ticked before this existed get it too. This cannot be undone, and the page
 says so.
 
-A job inside `sweep_game` (every minute) takes one unswept channel per run. For safety:
+The `sweepGame` workflow operation ("Minute Game Sweep", every minute, in `superadmin-workflow-operations.ts`; the legacy cron route mirrors it) takes one unswept channel per run. For safety:
 
 - **It asks Discord who is in the channel.** The live voice snapshot picks the candidates, then
   Discord's own `GET /guilds/{id}/voice-states/{user}` is asked about each one (up to 10).
