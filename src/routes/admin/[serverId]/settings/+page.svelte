@@ -1036,6 +1036,20 @@
 	</a>
 </section>
 
+<section class="api-keys-section">
+	<h2>
+		<span class="section-icon">🧹</span>
+		Voice chat cleanup
+	</h2>
+	<p class="section-desc">
+		Delete what a person posted in a voice channel's chat when they leave the channel.
+	</p>
+	<a href="/admin/{data.serverId}/voice-chat" class="btn btn-secondary">
+		<span class="btn-icon">🧹</span>
+		Set up voice chat cleanup
+	</a>
+</section>
+
 <!-- Danger zone: delete the server and its data, on its own page -->
 {#if data.isServerOwner}
 	<section class="settings-section" id="delete-server">

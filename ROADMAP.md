@@ -130,6 +130,9 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
       scene, resvg, Yahoo Finance data); compare up to four as percent change, show prices in any currency with period, style, volume and theme options and buttons to change them;
       off until a server turns it on. Charts pick up the server's icon color or a clear theme from
       its description, with owner overrides (`docs/stock-command.md`, migrations 0109 and 0110)
+- [x] Voice chat cleanup — an owner picks voice channels whose chat clears a person's messages
+      when they leave; `/clearchat` (Manage Server, off until turned on) deletes a voice
+      channel's chat on demand (`docs/voice-chat-cleanup.md`, migrations 0111 and 0112)
 - [x] Personality tests — `/personality` links to free online personality tests (Myers-Briggs
       style, Big Five, autism, BDSM, attachment and about thirty more), off until a server
       turns it on; every test shows by default, a server hides some or adds its own links;

@@ -34,6 +34,7 @@ import { buildHelpEmbed, buildHelpEntries } from '$lib/discord/help.js';
 import { collectGuildCommands } from '$lib/discord/commands.js';
 import { buildGuildChannels, createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { handleQuorumCommand, handleQuorumComponent } from '$lib/server/quorum.js';
+import { handleClearChatCommand } from '$lib/server/clearchat-command.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
 import {
 	handleStockCommand,
@@ -413,6 +414,23 @@ export async function POST({ request, platform: rawPlatform }) {
 						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
 						else
 							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
+					}
+				)
+			);
+		}
+
+		// `/clearchat`: delete a voice channel's chat (Manage Server; off until a server turns it on).
+		if (data.name === 'clearchat' && guildId) {
+			return json(
+				handleClearChatCommand(
+					body,
+					{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) =>
+								log.error('[ClearChat] after-reply work failed:', err)
+							);
 					}
 				)
 			);

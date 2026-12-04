@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import {
+	BULK_MAX_AGE_MS,
+	MAX_SINGLE_DELETES,
+	bulkChunks,
+	planCleanup,
+	type ChatMessage,
+} from '../lib/server/voice-chat-cleanup.js';
+
+const NOW = 1_800_000_000_000;
+const msg = fc.record({
+	id: fc.stringMatching(/^[0-9]{18}$/),
+	authorId: fc.constantFrom('a', 'b', 'c'),
+	createdAt: fc.integer({ min: NOW - 40 * 86400_000, max: NOW }),
+	pinned: fc.boolean(),
+});
+const uniq = (list: ChatMessage[]) => [...new Map(list.map((m) => [m.id, m])).values()];
+
+describe('planCleanup', () => {
+	it("takes only the leaver's unpinned messages, each once, in the right pile", () => {
+		fc.assert(
+			fc.property(fc.array(msg, { maxLength: 200 }), (raw) => {
+				const list = uniq(raw);
+				const { bulk, single } = planCleanup(list, 'a', NOW);
+				const byId = new Map(list.map((m) => [m.id, m]));
+				for (const id of [...bulk, ...single]) {
+					const m = byId.get(id)!;
+					expect(m.authorId).toBe('a');
+					expect(m.pinned).toBeFalsy();
+				}
+				for (const id of bulk)
+					expect(NOW - byId.get(id)!.createdAt).toBeLessThan(BULK_MAX_AGE_MS);
+				for (const id of single)
+					expect(NOW - byId.get(id)!.createdAt).toBeGreaterThanOrEqual(BULK_MAX_AGE_MS);
+				expect(new Set([...bulk, ...single]).size).toBe(bulk.length + single.length);
+				expect(single.length).toBeLessThanOrEqual(MAX_SINGLE_DELETES);
+			})
+		);
+	});
+
+	it("takes everyone's when no user is given, still sparing pins", () => {
+		const list: ChatMessage[] = [
+			{ id: '1', authorId: 'a', createdAt: NOW },
+			{ id: '2', authorId: 'b', createdAt: NOW },
+			{ id: '3', authorId: 'b', createdAt: NOW, pinned: true },
+		];
+		expect(planCleanup(list, null, NOW).bulk).toEqual(['1', '2']);
+	});
+});
+
+describe('bulkChunks', () => {
+	it('covers every id once, in chunks of 2 to 100, with a lone id sent single', () => {
+		fc.assert(
+			fc.property(fc.array(fc.nat(), { maxLength: 450 }), (nums) => {
+				const ids = nums.map((n, i) => `${i}-${n}`);
+				const { bulk, single } = bulkChunks(ids);
+				expect([...bulk.flat(), ...single].sort()).toEqual([...ids].sort());
+				for (const c of bulk) {
+					expect(c.length).toBeGreaterThanOrEqual(2);
+					expect(c.length).toBeLessThanOrEqual(100);
+				}
+			})
+		);
+	});
+});

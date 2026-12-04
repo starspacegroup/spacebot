@@ -29,6 +29,7 @@ import {
 	PermissionFlagsBits,
 } from 'discord.js';
 import { log } from '../log.js';
+import { MAX_SCAN, bulkChunks, planCleanup } from '../server/voice-chat-cleanup.js';
 import { couldBeAMove, isDefineReaction, stripBotMention } from '../server/shiritori.js';
 
 /**
@@ -1650,6 +1651,65 @@ async function handleLobbyJoin(guild, member, channelId) {
 		}
 	} catch (error) {
 		log.warn(`[Rooms] Lobby handling failed for guild ${guild.id}: ${error.message}`);
+	}
+}
+
+/**
+ * Voice chat cleanup: voice channels whose chat is cleared per member when they leave. The app
+ * holds the list; the gateway caches it per guild like the lobby list, so a leave in a guild
+ * with no cleanup channels costs nothing until the entry ages out.
+ */
+const guildCleanupCache = new Map();
+const CLEANUP_CACHE_MS = 5 * 60_000;
+
+async function cleanupChannelIds(guildId) {
+	const cached = guildCleanupCache.get(guildId);
+	if (cached && Date.now() - cached.fetchedAt < CLEANUP_CACHE_MS) return cached.ids;
+	const response = await fetch(`${API_BASE}/api/voice-chat/${guildId}/leave`, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+		},
+		body: '{}',
+	});
+	if (!response.ok) throw new Error(`status ${response.status}`);
+	const result = await response.json();
+	const ids = new Set((result?.channel_ids || []).map(String));
+	guildCleanupCache.set(guildId, { ids, fetchedAt: Date.now() });
+	return ids;
+}
+
+/** Delete what a member posted in a voice channel's chat now that they have left it. */
+async function handleVoiceChatCleanup(guild, userId, voiceChannel) {
+	try {
+		if (!userId || !voiceChannel) return;
+		const ids = await cleanupChannelIds(guild.id);
+		if (!ids.has(String(voiceChannel.id))) return;
+
+		const messages = [];
+		let before;
+		while (messages.length < MAX_SCAN) {
+			const page = await voiceChannel.messages.fetch({ limit: 100, before });
+			for (const m of page.values()) {
+				messages.push({
+					id: m.id,
+					authorId: m.author?.id,
+					createdAt: m.createdTimestamp,
+					pinned: m.pinned,
+				});
+			}
+			if (page.size < 100) break;
+			before = page.lastKey();
+		}
+		const plan = planCleanup(messages, userId, Date.now());
+		const chunks = bulkChunks(plan.bulk);
+		for (const batch of chunks.bulk) await voiceChannel.bulkDelete(batch, true);
+		for (const id of [...chunks.single, ...plan.single]) {
+			await voiceChannel.messages.delete(id).catch(() => {});
+		}
+	} catch (error) {
+		log.warn(`[VoiceChat] Cleanup failed in guild ${guild.id}: ${error.message}`);
 	}
 }
 
@@ -3848,6 +3908,7 @@ function setupEventHandlers(client, logFn) {
 			});
 			scheduleLiveVoiceSync();
 			await emitVoiceOccupancy(guild, oldState.channel, -1, actorIsBot);
+			if (!actorIsBot) void handleVoiceChatCleanup(guild, actorId, oldState.channel);
 			return;
 		}
 
@@ -3904,6 +3965,8 @@ function setupEventHandlers(client, logFn) {
 			});
 			await emitVoiceOccupancy(guild, oldState.channel, -1, actorIsBot);
 			await emitVoiceOccupancy(guild, newState.channel, 1, actorIsBot);
+			// Moving out of a cleanup channel is leaving it.
+			if (!actorIsBot) void handleVoiceChatCleanup(guild, actorId, oldState.channel);
 			// Moving out of a place the server holds, or between channels, settles a pending lift.
 			if (actorId && !actorIsBot)
 				void liftTimeboxOnJoin(guildId, actorId, newState.channel.id, false);
