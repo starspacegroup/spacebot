@@ -43,11 +43,11 @@ The `sweepGame` workflow operation ("Minute Game Sweep", every minute, in `super
   or the eleventh author. The snapshot alone is not trusted, because a gateway outage looks
   like an empty channel.
 - **It stays inside Cloudflare's 50-subrequest limit.** A pass reads at most 300 messages (3
-  calls), checks at most 10 authors, makes at most 3 bulk deletes and deletes at most 25 old
+  calls), checks at most 10 authors, makes at most 3 bulk deletes and deletes at most 20 old
   messages one by one: about 40 calls at most. A test holds it under 45.
 - **It cannot loop.** A pass that deleted something runs again next minute; a pass that finds
   nothing stamps the channel swept (`swept_at`). A rate limit leaves it for the next run, a
-  channel the bot cannot reach is stamped at once, and after 200 passes (a few hours at one a minute) it stops anyway. A pass waits out a Discord "slow down" of up to 4 seconds, at most 3 times. Once Discord names its pace (about half a second between deletes of old messages) the pass keeps to it, so it does not run into more limits. Old messages (over 14 days) cannot be bulk deleted and are the slow part.
+  channel the bot cannot reach is stamped at once, and after 200 passes (a few hours at one a minute) it stops anyway. A pass waits out a Discord "slow down" of up to 4 seconds, at most 3 times. Once Discord has rate limited a pass, the pass deletes old messages about one a second (observed: its retry-after of under a second still ran into the next limit after about ten deletes), so a pass takes roughly 20 to 25 seconds. Old messages (over 14 days) cannot be bulk deleted and are the slow part.
 - **Every bot message goes** in this first sweep, whoever it answered. Only people are checked against Discord. Pinned messages stay. Only the newest 300 messages are looked at per pass,
   so a very long chat is cleared newest first, a few passes at a time.
 
