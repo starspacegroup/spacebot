@@ -34,7 +34,13 @@ import { buildHelpEmbed, buildHelpEntries } from '$lib/discord/help.js';
 import { collectGuildCommands } from '$lib/discord/commands.js';
 import { buildGuildChannels, createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { handleQuorumCommand, handleQuorumComponent } from '$lib/server/quorum.js';
+import { handleClearChatCommand } from '$lib/server/clearchat-command.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
+import {
+	handleStockCommand,
+	handleStockComponent,
+	isStockComponent,
+} from '$lib/server/stock-command.js';
 import { handlePersonalityCommand } from '$lib/server/personality-command.js';
 import { handleOldestCommand } from '$lib/server/oldest.js';
 import { handleWordCommand, isWordCommand } from '$lib/server/word-commands.js';
@@ -394,6 +400,42 @@ export async function POST({ request, platform: rawPlatform }) {
 			);
 		}
 
+		// `/chart`: a price chart with buttons (off until a server turns it on).
+		if (data.name === 'chart' && guildId) {
+			return json(
+				handleStockCommand(
+					body,
+					{
+						botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'),
+						origin: new URL(request.url).origin,
+						db,
+					},
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
+					}
+				)
+			);
+		}
+
+		// `/clearchat`: delete a voice channel's chat (Manage Server; off until a server turns it on).
+		if (data.name === 'clearchat' && guildId) {
+			return json(
+				handleClearChatCommand(
+					body,
+					{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) =>
+								log.error('[ClearChat] after-reply work failed:', err)
+							);
+					}
+				)
+			);
+		}
+
 		// `/topic`: a random conversation starter (off until a server turns it on).
 		if (data.name === 'topic' && guildId) {
 			const token = getEnv(platform, 'DISCORD_BOT_TOKEN');
@@ -570,6 +612,23 @@ export async function POST({ request, platform: rawPlatform }) {
 	// Type 3: MESSAGE_COMPONENT - Button clicks, select menus
 	if (body.type === InteractionType.MESSAGE_COMPONENT) {
 		if (body.data?.custom_id === ACTIVITY_OPEN_ID) return json(LAUNCH_ACTIVITY_RESPONSE);
+		if (isStockComponent(body.data?.custom_id)) {
+			return json(
+				handleStockComponent(
+					body,
+					{
+						botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'),
+						origin: new URL(request.url).origin,
+						db,
+					},
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
+					}
+				)
+			);
+		}
 		if (String(body.data?.custom_id || '').startsWith('quorum:')) {
 			const token = getEnv(platform, 'DISCORD_BOT_TOKEN');
 			const reply = await handleQuorumComponent(

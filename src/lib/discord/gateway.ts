@@ -29,6 +29,7 @@ import {
 	PermissionFlagsBits,
 } from 'discord.js';
 import { log } from '../log.js';
+import { MAX_SCAN, bulkChunks, planCleanup } from '../server/voice-chat-cleanup.js';
 import { couldBeAMove, isDefineReaction, stripBotMention } from '../server/shiritori.js';
 
 /**
@@ -1650,6 +1651,138 @@ async function handleLobbyJoin(guild, member, channelId) {
 		}
 	} catch (error) {
 		log.warn(`[Rooms] Lobby handling failed for guild ${guild.id}: ${error.message}`);
+	}
+}
+
+/**
+ * Voice chat cleanup: voice channels whose chat is cleared per member when they leave. The app
+ * holds the list; the gateway caches it per guild like the lobby list, so a leave in a guild
+ * with no cleanup channels costs nothing until the entry ages out.
+ */
+const guildCleanupCache = new Map();
+const CLEANUP_CACHE_MS = 5 * 60_000;
+/** If the app cannot be reached, do not ask again for this long (a leave storm must not hammer it). */
+const CLEANUP_RETRY_MS = 30_000;
+
+async function cleanupChannelIds(guildId) {
+	const cached = guildCleanupCache.get(guildId);
+	if (cached && Date.now() < cached.expiresAt) return cached.ids;
+	try {
+		const response = await fetch(`${API_BASE}/api/voice-chat/${guildId}/leave`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+			},
+			body: '{}',
+			signal: AbortSignal.timeout(10_000),
+		});
+		if (!response.ok) throw new Error(`status ${response.status}`);
+		const result = await response.json();
+		const ids = new Set((result?.channel_ids || []).map(String));
+		guildCleanupCache.set(guildId, { ids, expiresAt: Date.now() + CLEANUP_CACHE_MS });
+		return ids;
+	} catch (error) {
+		// Keep the last known list through an outage; with none, assume nothing is ticked.
+		const ids = cached?.ids || new Set();
+		guildCleanupCache.set(guildId, { ids, expiresAt: Date.now() + CLEANUP_RETRY_MS });
+		throw error;
+	}
+}
+
+// A leaver's messages go a little after they leave, not at once: a dropped connection that
+// rejoins in seconds keeps its messages. Everyone who left a channel in that time is cleaned in
+// one pass over the chat, and a channel never has two passes running at the same time.
+const CLEANUP_GRACE_MS = 45_000;
+const cleanupQueues = new Map(); // channelId -> { users:Set, timer, running }
+
+function queueVoiceChatCleanup(guild, userId, voiceChannel) {
+	let q = cleanupQueues.get(voiceChannel.id);
+	if (!q) {
+		q = { users: new Set(), timer: null, running: false };
+		cleanupQueues.set(voiceChannel.id, q);
+	}
+	q.users.add(userId);
+	if (q.timer || q.running) return;
+	q.timer = setTimeout(() => runVoiceChatCleanup(guild, voiceChannel, q), CLEANUP_GRACE_MS);
+}
+
+async function runVoiceChatCleanup(guild, voiceChannel, q) {
+	q.timer = null;
+	q.running = true;
+	const users: Set<string> = new Set(q.users);
+	q.users.clear();
+	try {
+		// Anyone back in the channel by now keeps their messages.
+		for (const id of [...users]) {
+			if (guild.voiceStates.cache.get(id)?.channelId === voiceChannel.id) users.delete(id);
+		}
+		if (!users.size) return;
+
+		const messages = [];
+		let before;
+		while (messages.length < MAX_SCAN) {
+			const page = await voiceChannel.messages.fetch({ limit: 100, before });
+			for (const m of page.values()) {
+				// A bot's message belongs to whoever ran the command or whose message it answers.
+				const bot = Boolean(m.author?.bot) || Boolean(m.applicationId);
+				messages.push({
+					id: m.id,
+					authorId: m.author?.id,
+					createdAt: m.createdTimestamp,
+					pinned: m.pinned,
+					bot,
+					triggeredBy: bot
+						? m.interactionMetadata?.user?.id || m.interaction?.user?.id || null
+						: null,
+					replyTo: bot ? m.reference?.messageId || null : null,
+				});
+			}
+			if (page.size < 100) break;
+			before = page.lastKey();
+		}
+		// A reply to someone's message belongs to that someone, when that message is in view.
+		const authorOf = new Map(messages.map((m) => [m.id, m.authorId]));
+		for (const m of messages) {
+			if (m.replyTo && !m.triggeredBy) m.triggeredBy = authorOf.get(m.replyTo) || null;
+		}
+		for (const userId of users) {
+			const plan = planCleanup(messages, userId, Date.now());
+			const chunks = bulkChunks(plan.bulk);
+			// discord.js queues around Discord's rate limits; a failed batch must not stop the rest.
+			for (const batch of chunks.bulk)
+				await voiceChannel.bulkDelete(batch, true).catch(() => {});
+			for (const id of [...chunks.single, ...plan.single]) {
+				await voiceChannel.messages.delete(id).catch(() => {});
+			}
+		}
+	} catch (error) {
+		log.warn(`[VoiceChat] Cleanup failed in guild ${guild.id}: ${error.message}`);
+	} finally {
+		q.running = false;
+		// People who left during the pass get their own.
+		if (q.users.size) {
+			q.timer = setTimeout(
+				() => runVoiceChatCleanup(guild, voiceChannel, q),
+				CLEANUP_GRACE_MS
+			);
+		} else {
+			cleanupQueues.delete(voiceChannel.id);
+		}
+	}
+}
+
+/** A member left a voice channel: schedule their cleanup if the owner ticked the channel. */
+async function handleVoiceChatCleanup(guild, userId, voiceChannel) {
+	try {
+		if (!userId || !voiceChannel) return;
+		const ids = await cleanupChannelIds(guild.id);
+		if (!ids.has(String(voiceChannel.id))) return;
+		queueVoiceChatCleanup(guild, userId, voiceChannel);
+	} catch (error) {
+		log.warn(
+			`[VoiceChat] Could not check cleanup channels for guild ${guild.id}: ${error.message}`
+		);
 	}
 }
 
@@ -3848,6 +3981,7 @@ function setupEventHandlers(client, logFn) {
 			});
 			scheduleLiveVoiceSync();
 			await emitVoiceOccupancy(guild, oldState.channel, -1, actorIsBot);
+			if (!actorIsBot) void handleVoiceChatCleanup(guild, actorId, oldState.channel);
 			return;
 		}
 
@@ -3904,6 +4038,8 @@ function setupEventHandlers(client, logFn) {
 			});
 			await emitVoiceOccupancy(guild, oldState.channel, -1, actorIsBot);
 			await emitVoiceOccupancy(guild, newState.channel, 1, actorIsBot);
+			// Moving out of a cleanup channel is leaving it.
+			if (!actorIsBot) void handleVoiceChatCleanup(guild, actorId, oldState.channel);
 			// Moving out of a place the server holds, or between channels, settles a pending lift.
 			if (actorId && !actorIsBot)
 				void liftTimeboxOnJoin(guildId, actorId, newState.channel.id, false);

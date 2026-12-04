@@ -147,6 +147,20 @@
 				keywords: ['api', 'tokens', 'keys', 'rest', 'access', 'claves'],
 			},
 			{
+				label: 'Stock charts',
+				icon: '📈',
+				path: '/stock',
+				desc: 'Style the /chart command: colors, defaults and server branding',
+				keywords: ['stock', 'chart', 'finance', 'ticker', 'colors', 'branding', 'theme'],
+			},
+			{
+				label: 'Voice chat cleanup',
+				icon: '🧹',
+				path: '/voice-chat',
+				desc: "Delete a person's messages in a voice channel chat when they leave",
+				keywords: ['voice', 'chat', 'cleanup', 'delete', 'messages', 'leave', 'privacy'],
+			},
+			{
 				label: 'Bot name and image',
 				icon: '🪪',
 				path: '/bot-identity',
