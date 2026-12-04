@@ -17,6 +17,7 @@ export interface ChatMessage {
 	authorId: string;
 	createdAt: number;
 	pinned?: boolean;
+	bot?: boolean;
 }
 
 /**
@@ -49,4 +50,18 @@ export function bulkChunks(ids: string[]): { bulk: string[][]; single: string[] 
 		return { bulk, single: last };
 	}
 	return { bulk, single: [] };
+}
+
+/**
+ * When cleanup is switched on for a channel: everything people who are not in the voice channel
+ * right now have posted there. Bots' messages (this bot's included) and pinned ones stay.
+ */
+export function planAbsent(
+	messages: ChatMessage[],
+	present: Set<string>,
+	now: number,
+	maxSingle = MAX_SINGLE_DELETES
+) {
+	const rest = messages.filter((m) => !m.bot && !present.has(m.authorId));
+	return planCleanup(rest, null, now, maxSingle);
 }

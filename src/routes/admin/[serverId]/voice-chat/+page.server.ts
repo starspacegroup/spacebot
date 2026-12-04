@@ -2,7 +2,13 @@ import { fail, redirect } from '@sveltejs/kit';
 import { hasFullAdminPermission } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { CHANNEL_TYPES, getGuildChannels } from '$lib/db/guild-channels.js';
-import { listCleanupChannels, replaceCleanupChannels } from '$lib/db/voice-chat-cleanup.js';
+import {
+	listCleanupChannels,
+	listPresentUsers,
+	replaceCleanupChannels,
+} from '$lib/db/voice-chat-cleanup.js';
+import { clearAbsent } from '$lib/server/clearchat-command.js';
+import { log } from '$lib/log.js';
 
 const VOICE_TYPES = new Set<number>([CHANNEL_TYPES.VOICE, CHANNEL_TYPES.STAGE]);
 
@@ -42,7 +48,25 @@ export const actions = {
 		if (!db) return fail(500, { success: false, message: 'Database not available' });
 		const fd = await request.formData();
 		const ids = fd.getAll('channel').map(String);
+		const before = new Set(await listCleanupChannels(db, params.serverId));
 		await replaceCleanupChannels(db, params.serverId, ids, userId);
+		// A channel just switched on is swept: what people not in it right now posted goes.
+		const added = ids.filter((id) => !before.has(id));
+		const token = platform?.env?.DISCORD_BOT_TOKEN;
+		if (added.length && token) {
+			const sweep = (async () => {
+				for (const id of added) {
+					try {
+						const present = await listPresentUsers(db, params.serverId, id);
+						await clearAbsent(token, id, present);
+					} catch (err) {
+						log.warn('[VoiceChat] Sweep failed:', err);
+					}
+				}
+			})();
+			if (platform?.context?.waitUntil) platform.context.waitUntil(sweep);
+			else sweep.catch(() => {});
+		}
 		return {
 			success: true,
 			message: ids.length

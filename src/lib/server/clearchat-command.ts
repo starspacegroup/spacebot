@@ -6,7 +6,13 @@
 
 import { log } from '../log.js';
 import { getCommandByName } from '../db/commands.js';
-import { MAX_SCAN, bulkChunks, planCleanup, type ChatMessage } from './voice-chat-cleanup.js';
+import {
+	MAX_SCAN,
+	bulkChunks,
+	planAbsent,
+	planCleanup,
+	type ChatMessage,
+} from './voice-chat-cleanup.js';
 
 const ADMINISTRATOR = 1n << 3n;
 const MANAGE_GUILD = 1n << 5n;
@@ -61,6 +67,7 @@ async function readMessages(botToken: string, channelId: string): Promise<ChatMe
 				authorId: String(m.author?.id ?? ''),
 				createdAt: createdAt(String(m.id)),
 				pinned: Boolean(m.pinned),
+				bot: Boolean(m.author?.bot),
 			});
 		}
 		if (page.length < 100) break;
@@ -69,10 +76,14 @@ async function readMessages(botToken: string, channelId: string): Promise<ChatMe
 	return out;
 }
 
-async function clear(botToken: string, channelId: string, userId: string | null): Promise<string> {
+async function clearWith(
+	botToken: string,
+	channelId: string,
+	pick: (messages: ChatMessage[]) => { bulk: string[]; single: string[] }
+): Promise<string> {
 	const messages = await readMessages(botToken, channelId);
 	if (typeof messages === 'string') return messages;
-	const plan = planCleanup(messages, userId, Date.now(), MAX_SINGLE);
+	const plan = pick(messages);
 	const chunks = bulkChunks(plan.bulk);
 	const single = [...chunks.single, ...plan.single];
 	let deleted = 0;
@@ -95,6 +106,13 @@ async function clear(botToken: string, channelId: string, userId: string | null)
 	if (!deleted) return 'There was nothing to delete.';
 	return `Deleted ${deleted} message${deleted === 1 ? '' : 's'}${kept ? `. ${kept} pinned ${kept === 1 ? 'message was' : 'messages were'} kept` : ''}.`;
 }
+
+const clear = (botToken: string, channelId: string, userId: string | null) =>
+	clearWith(botToken, channelId, (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
+
+/** Cleanup was just switched on for this channel: remove what people who are not in it posted. */
+export const clearAbsent = (botToken: string, channelId: string, present: Set<string>) =>
+	clearWith(botToken, channelId, (m) => planAbsent(m, present, Date.now(), MAX_SINGLE));
 
 export function handleClearChatCommand(
 	body: any,

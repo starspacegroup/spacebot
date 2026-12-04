@@ -4,6 +4,7 @@ import {
 	BULK_MAX_AGE_MS,
 	MAX_SINGLE_DELETES,
 	bulkChunks,
+	planAbsent,
 	planCleanup,
 	type ChatMessage,
 } from '../lib/server/voice-chat-cleanup.js';
@@ -62,5 +63,20 @@ describe('bulkChunks', () => {
 				}
 			})
 		);
+	});
+});
+
+describe('planAbsent', () => {
+	it('removes only people who are not present, never bots or pins', () => {
+		const list: ChatMessage[] = [
+			{ id: '1', authorId: 'here', createdAt: NOW },
+			{ id: '2', authorId: 'gone', createdAt: NOW },
+			{ id: '3', authorId: 'bot', createdAt: NOW, bot: true },
+			{ id: '4', authorId: 'gone', createdAt: NOW, pinned: true },
+			{ id: '5', authorId: 'gone2', createdAt: NOW - 30 * 86400_000 },
+		];
+		const plan = planAbsent(list, new Set(['here']), NOW);
+		expect(plan.bulk).toEqual(['2']);
+		expect(plan.single).toEqual(['5']);
 	});
 });

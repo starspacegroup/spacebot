@@ -15,6 +15,9 @@ clear themselves. When someone leaves a ticked channel, or moves out of it into 
 the bot deletes the messages that person posted in its chat. Other people's messages and
 pinned messages stay.
 
+- **When you tick a channel**, the app sweeps it once: messages from people who are not in that
+  voice channel right now go (judged from the live voice snapshot, so it can lag a minute).
+  Bots' messages and pinned ones stay. Same 500-message look and deletion caps as below.
 - The gateway asks the app which channels are ticked (`POST /api/voice-chat/{guildId}/leave`)
   and caches the list for 5 minutes, so a change takes up to 5 minutes to apply and a leave in
   a server with nothing ticked costs nothing.
