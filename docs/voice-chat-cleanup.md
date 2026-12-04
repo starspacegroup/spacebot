@@ -13,7 +13,9 @@ server owner turns them on.
 **Settings → Voice chat cleanup** lists the server's voice channels. Tick the ones that should
 clear themselves. When someone leaves a ticked channel, or moves out of it into another one,
 the bot deletes the messages that person posted in its chat. Other people's messages and
-pinned messages stay. The bot needs Manage Messages and Read Message History on the channel.
+pinned messages stay. **SpaceBot's own replies to that person go too**: answers to their slash
+commands, and replies to their messages (when the message is still in the chat). Other bots'
+messages are never touched. The bot needs Manage Messages and Read Message History on the channel.
 
 - **Grace period.** Cleanup runs 45 seconds after the leave, not at once. A dropped connection
   that rejoins in that time keeps its messages. Everyone who left in that time is cleaned in one
@@ -47,7 +49,7 @@ The `sweepGame` workflow operation ("Minute Game Sweep", every minute, in `super
 - **It cannot loop.** A pass that deleted something runs again next minute; a pass that finds
   nothing stamps the channel swept (`swept_at`). A rate limit leaves it for the next run, a
   channel the bot cannot reach is stamped at once, and after 8 passes it stops anyway.
-- Bots' messages and pinned messages stay. Only the newest 300 messages are looked at per pass,
+- Other bots' messages and pinned messages stay; SpaceBot's replies to someone who is gone are swept with them (the Discord check asks about the person it answered). Only the newest 300 messages are looked at per pass,
   so a very long chat is cleared newest first, a few passes at a time.
 
 Tables: `voice_chat_cleanup` (migrations 0111, 0113). Rules: `src/lib/server/voice-chat-cleanup.ts`
@@ -57,7 +59,7 @@ Tables: `voice_chat_cleanup` (migrations 0111, 0113). Rules: `src/lib/server/voi
 ## `/clearchat`
 
 `/clearchat channel:<voice channel> [user:<member>]` deletes the messages in a voice channel's
-chat: everyone's, or one person's if `user` is given. Pinned messages stay. Only people with
+chat: everyone's, or one person's if `user` is given. Pinned messages stay. With `user`, SpaceBot's replies to that person go too. Only people with
 Manage Server can run it, and a server turns the command on from Commands (migration 0112,
 shipped off). The reply is private and says how many messages went. One run looks through the
 newest 300 messages and deletes at most 30 older than 14 days one by one; if Discord asks it to

@@ -12,7 +12,14 @@ import {
 	listPresentUsers,
 	markSwept,
 } from '../db/voice-chat-cleanup.js';
-import { bulkChunks, planAbsent, planCleanup, type ChatMessage } from './voice-chat-cleanup.js';
+import {
+	botIdFromToken,
+	bulkChunks,
+	ownerOf,
+	planAbsent,
+	planCleanup,
+	type ChatMessage,
+} from './voice-chat-cleanup.js';
 
 const ADMINISTRATOR = 1n << 3n;
 const MANAGE_GUILD = 1n << 5n;
@@ -59,7 +66,11 @@ async function call(botToken: string, path: string, init: RequestInit = {}) {
 type Pass = { deleted: number; kept: number; text: string; more: boolean; blocked: boolean };
 
 /** Read the channel's newest SCAN_PAGES * 100 messages. */
-async function readMessages(botToken: string, channelId: string): Promise<ChatMessage[] | Pass> {
+async function readMessages(
+	botToken: string,
+	channelId: string,
+	botId: string | null
+): Promise<ChatMessage[] | Pass> {
 	const out: ChatMessage[] = [];
 	let before = '';
 	for (let page = 0; page < SCAN_PAGES; page++) {
@@ -78,12 +89,24 @@ async function readMessages(botToken: string, channelId: string): Promise<ChatMe
 		if (!res.ok) return fail("I couldn't read that chat. Try again soon.", false);
 		const rows = (await res.json()) as any[];
 		for (const m of rows) {
+			const authorId = String(m.author?.id ?? '');
+			const ours =
+				Boolean(botId) && (authorId === botId || String(m.application_id) === botId);
 			out.push({
 				id: String(m.id),
-				authorId: String(m.author?.id ?? ''),
+				authorId,
 				createdAt: createdAt(String(m.id)),
 				pinned: Boolean(m.pinned),
-				bot: Boolean(m.author?.bot),
+				// Another bot's messages stay out of every cleanup; this bot's belong to who it answered.
+				bot: Boolean(m.author?.bot) || ours,
+				triggeredBy: ours
+					? String(
+							m.interaction_metadata?.user?.id ??
+								m.interaction?.user?.id ??
+								m.referenced_message?.author?.id ??
+								''
+						) || null
+					: null,
 			});
 		}
 		if (rows.length < 100) break;
@@ -134,7 +157,7 @@ async function clearWith(
 	channelId: string,
 	pick: (messages: ChatMessage[]) => Promise<{ bulk: string[]; single: string[] }>
 ): Promise<Pass> {
-	const messages = await readMessages(botToken, channelId);
+	const messages = await readMessages(botToken, channelId, botIdFromToken(botToken));
 	if (isPass(messages)) return messages;
 	const plan = await pick(messages);
 	const chunks = bulkChunks(plan.bulk);
@@ -186,9 +209,13 @@ const clearAbsent = (botToken: string, guildId: string, channelId: string, prese
 	clearWith(botToken, channelId, async (m) => {
 		const candidates = planAbsent(m, present, Date.now(), SWEEP_SINGLE);
 		const doomed = new Set([...candidates.bulk, ...candidates.single]);
-		const authors = [...new Set(m.filter((x) => doomed.has(x.id)).map((x) => x.authorId))];
+		const authors = [
+			...new Set(m.filter((x) => doomed.has(x.id)).map((x) => ownerOf(x) ?? x.authorId)),
+		];
 		const spare = await stillHere(botToken, guildId, channelId, authors);
-		const keepIds = new Set(m.filter((x) => spare.has(x.authorId)).map((x) => x.id));
+		const keepIds = new Set(
+			m.filter((x) => spare.has(ownerOf(x) ?? x.authorId)).map((x) => x.id)
+		);
 		return {
 			bulk: candidates.bulk.filter((id) => !keepIds.has(id)),
 			single: candidates.single.filter((id) => !keepIds.has(id)),

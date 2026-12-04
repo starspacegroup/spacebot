@@ -4,6 +4,8 @@ import {
 	BULK_MAX_AGE_MS,
 	MAX_SINGLE_DELETES,
 	bulkChunks,
+	botIdFromToken,
+	ownerOf,
 	planAbsent,
 	planCleanup,
 	type ChatMessage,
@@ -78,5 +80,27 @@ describe('planAbsent', () => {
 		const plan = planAbsent(list, new Set(['here']), NOW);
 		expect(plan.bulk).toEqual(['2']);
 		expect(plan.single).toEqual(['5']);
+	});
+});
+
+describe("this bot's own replies", () => {
+	const list: ChatMessage[] = [
+		{ id: '1', authorId: 'u', createdAt: NOW },
+		{ id: '2', authorId: 'spacebot', createdAt: NOW, bot: true, triggeredBy: 'u' },
+		{ id: '3', authorId: 'spacebot', createdAt: NOW, bot: true, triggeredBy: 'v' },
+		{ id: '4', authorId: 'otherbot', createdAt: NOW, bot: true },
+		{ id: '5', authorId: 'spacebot', createdAt: NOW, bot: true },
+	];
+	it('goes with the person it answered, and nothing else bot-made does', () => {
+		expect(planCleanup(list, 'u', NOW).bulk).toEqual(['1', '2']);
+		expect(ownerOf(list[3])).toBeNull();
+	});
+	it('is swept when the person it answered is gone, spared when they are here', () => {
+		expect(planAbsent(list, new Set(['v']), NOW).bulk).toEqual(['1', '2']);
+		expect(planAbsent(list, new Set(['u']), NOW).bulk).toEqual(['3']);
+	});
+	it('reads the bot id from its token', () => {
+		expect(botIdFromToken(btoa('123456789012345678') + '.x.y')).toBe('123456789012345678');
+		expect(botIdFromToken('nonsense')).toBeNull();
 	});
 });

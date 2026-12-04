@@ -32,7 +32,13 @@ function fakeDb(present: string[] = []) {
 
 /** A fake Discord: messages by author, voice states by user, with call counting. */
 function fakeDiscord(opts: {
-	messages: Array<{ author: string; bot?: boolean; ageDays?: number; pinned?: boolean }>;
+	messages: Array<{
+		author: string;
+		bot?: boolean;
+		ageDays?: number;
+		pinned?: boolean;
+		interactionUser?: string;
+	}>;
 	voice?: Record<string, number | string>;
 	bulkStatus?: number;
 }) {
@@ -40,12 +46,18 @@ function fakeDiscord(opts: {
 	const deleted: string[] = [];
 	const now = Date.now();
 	const epoch = 1420070400000;
-	const rows: Array<{ id: string; author: { id: string; bot: boolean }; pinned: boolean }> =
-		opts.messages.map((m, i) => {
-			const ts = now - (m.ageDays ?? 0) * 86_400_000 - i * 1000;
-			const id = String((BigInt(ts - epoch) << 22n) + BigInt(i));
-			return { id, author: { id: m.author, bot: Boolean(m.bot) }, pinned: Boolean(m.pinned) };
-		});
+	const rows: Array<Record<string, any>> = opts.messages.map((m, i) => {
+		const ts = now - (m.ageDays ?? 0) * 86_400_000 - i * 1000;
+		const id = String((BigInt(ts - epoch) << 22n) + BigInt(i));
+		return {
+			id,
+			author: { id: m.author, bot: Boolean(m.bot) },
+			pinned: Boolean(m.pinned),
+			...(m.interactionUser
+				? { interaction_metadata: { user: { id: m.interactionUser } } }
+				: {}),
+		};
+	});
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (url: string, init: any = {}) => {
@@ -93,6 +105,9 @@ function fakeDiscord(opts: {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+const BOT_ID = '300000000000000003';
+const BOT_TOKEN = `${btoa(BOT_ID)}.x.y`;
 
 describe('sweepVoiceChat', () => {
 	it('deletes people who are gone, spares those Discord says are in the channel, bots and pins', async () => {
@@ -153,5 +168,19 @@ describe('sweepVoiceChat', () => {
 		const db = fakeDb();
 		await sweepVoiceChat(db, 'tok');
 		expect(db.state.swept).toBe(true);
+	});
+
+	it("removes this bot's replies to someone who is gone, not another bot's, nor a present person's", async () => {
+		const d = fakeDiscord({
+			messages: [
+				{ author: BOT_ID, bot: true, interactionUser: 'gone' },
+				{ author: BOT_ID, bot: true, interactionUser: 'here' },
+				{ author: 'musicbot', bot: true, interactionUser: 'gone' },
+				{ author: 'gone' },
+			],
+			voice: { here: CHAN },
+		});
+		await sweepVoiceChat(fakeDb(), BOT_TOKEN);
+		expect(new Set(d.deleted)).toEqual(new Set([d.all[0], d.all[3]]));
 	});
 });
