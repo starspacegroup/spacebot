@@ -24,7 +24,8 @@
 		Pick the voice channels whose chat should clear itself per person. When someone leaves one
 		of them, the bot deletes the messages that person posted in that channel's chat. Other
 		people's messages and pinned messages stay. Off for every channel until you pick it. When
-		you pick one, messages from people who are not in it right now are deleted straight away.
+		you pick one, messages from people who are not in it right now are deleted within a few
+		minutes. Deleted messages cannot be brought back.
 	</p>
 
 	<form

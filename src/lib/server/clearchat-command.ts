@@ -1,25 +1,23 @@
 /**
  * /clearchat channel:<voice channel> [user:<member>]: delete the messages in a voice channel's
  * chat. For server owners: off until a server turns it on from Commands, and only people with
- * Manage Server may run it. Pinned messages stay. Looks through the latest MAX_SCAN messages.
+ * Manage Server may run it. Pinned messages stay. Looks through the newest 300 messages per run.
  */
 
 import { log } from '../log.js';
 import { getCommandByName } from '../db/commands.js';
 import {
-	MAX_SCAN,
-	bulkChunks,
-	planAbsent,
-	planCleanup,
-	type ChatMessage,
-} from './voice-chat-cleanup.js';
+	bumpSweepTries,
+	listPendingSweeps,
+	listPresentUsers,
+	markSwept,
+} from '../db/voice-chat-cleanup.js';
+import { bulkChunks, planAbsent, planCleanup, type ChatMessage } from './voice-chat-cleanup.js';
 
 const ADMINISTRATOR = 1n << 3n;
 const MANAGE_GUILD = 1n << 5n;
 const API = 'https://discord.com/api/v10';
 const NO_MENTIONS = { parse: [] as string[] };
-/** The slash command may delete more singly than the automatic cleanup: a person asked for it. */
-const MAX_SINGLE = 50;
 
 const say = (content: string) => ({
 	type: 4,
@@ -38,6 +36,16 @@ function mayManage(permissions: unknown): boolean {
 const DISCORD_EPOCH = 1420070400000n;
 const createdAt = (id: string) => Number((BigInt(id) >> 22n) + DISCORD_EPOCH);
 
+/**
+ * One Cloudflare request may make only so many subrequests (50 on the strictest plan), and every
+ * Discord call is one. Each pass here stays near 35 including the checks, so it fits with room
+ * for the database calls: at most SCAN_PAGES reads, VERIFY_MAX voice checks, BULK_MAX bulk
+ * deletes and a cap on single deletes. What a pass cannot finish, the next pass does.
+ */
+const SCAN_PAGES = 3;
+const VERIFY_MAX = 10;
+const BULK_MAX = 3;
+
 async function call(botToken: string, path: string, init: RequestInit = {}) {
 	return fetch(`${API}${path}`, {
 		...init,
@@ -48,20 +56,28 @@ async function call(botToken: string, path: string, init: RequestInit = {}) {
 	});
 }
 
-/** Read up to MAX_SCAN of the channel's newest messages. */
-async function readMessages(botToken: string, channelId: string): Promise<ChatMessage[] | string> {
+type Pass = { deleted: number; kept: number; text: string; more: boolean; blocked: boolean };
+
+/** Read the channel's newest SCAN_PAGES * 100 messages. */
+async function readMessages(botToken: string, channelId: string): Promise<ChatMessage[] | Pass> {
 	const out: ChatMessage[] = [];
 	let before = '';
-	while (out.length < MAX_SCAN) {
+	for (let page = 0; page < SCAN_PAGES; page++) {
 		const res = await call(
 			botToken,
 			`/channels/${channelId}/messages?limit=100${before ? `&before=${before}` : ''}`
 		);
-		if (res.status === 403)
-			return 'I need View Channel, Read Message History and Manage Messages there.';
-		if (!res.ok) return "I couldn't read that chat. Try again soon.";
-		const page = (await res.json()) as any[];
-		for (const m of page) {
+		if (res.status === 403 || res.status === 404) {
+			return fail(
+				'I need View Channel, Read Message History and Manage Messages there.',
+				true
+			);
+		}
+		if (res.status === 429)
+			return fail('Discord asked me to slow down. Try again soon.', false);
+		if (!res.ok) return fail("I couldn't read that chat. Try again soon.", false);
+		const rows = (await res.json()) as any[];
+		for (const m of rows) {
 			out.push({
 				id: String(m.id),
 				authorId: String(m.author?.id ?? ''),
@@ -70,49 +86,114 @@ async function readMessages(botToken: string, channelId: string): Promise<ChatMe
 				bot: Boolean(m.author?.bot),
 			});
 		}
-		if (page.length < 100) break;
-		before = String(page[page.length - 1].id);
+		if (rows.length < 100) break;
+		before = String(rows[rows.length - 1].id);
 	}
 	return out;
+}
+
+const fail = (text: string, blocked: boolean): Pass => ({
+	deleted: 0,
+	kept: 0,
+	text,
+	more: false,
+	blocked,
+});
+const isPass = (v: ChatMessage[] | Pass): v is Pass => !Array.isArray(v);
+
+/**
+ * People who are in this voice channel right now, asked of Discord itself, for the few people
+ * a sweep is about to delete. A snapshot of who is in voice can lag or be missing (the gateway
+ * down looks the same as an empty channel), and deleting a person who is in the call is the
+ * mistake that matters, so anyone Discord does not clearly say is gone is spared.
+ */
+async function stillHere(
+	botToken: string,
+	guildId: string,
+	channelId: string,
+	authors: string[]
+): Promise<Set<string>> {
+	const spare = new Set<string>();
+	const checked = authors.slice(0, VERIFY_MAX);
+	for (const id of authors.slice(VERIFY_MAX)) spare.add(id);
+	for (const id of checked) {
+		try {
+			const res = await call(botToken, `/guilds/${guildId}/voice-states/${id}`);
+			if (res.status === 404) continue; // not in voice at all
+			if (!res.ok) spare.add(id);
+			else if (String(((await res.json()) as any)?.channel_id) === channelId) spare.add(id);
+		} catch {
+			spare.add(id);
+		}
+	}
+	return spare;
 }
 
 async function clearWith(
 	botToken: string,
 	channelId: string,
-	pick: (messages: ChatMessage[]) => { bulk: string[]; single: string[] }
-): Promise<string> {
+	pick: (messages: ChatMessage[]) => Promise<{ bulk: string[]; single: string[] }>
+): Promise<Pass> {
 	const messages = await readMessages(botToken, channelId);
-	if (typeof messages === 'string') return messages;
-	const plan = pick(messages);
+	if (isPass(messages)) return messages;
+	const plan = await pick(messages);
 	const chunks = bulkChunks(plan.bulk);
 	const single = [...chunks.single, ...plan.single];
+	const kept = messages.filter((m) => m.pinned).length;
 	let deleted = 0;
-	for (const ids of chunks.bulk) {
+	let limited = false;
+	for (const ids of chunks.bulk.slice(0, BULK_MAX)) {
 		const res = await call(botToken, `/channels/${channelId}/messages/bulk-delete`, {
 			method: 'POST',
 			body: JSON.stringify({ messages: ids }),
 		});
 		if (res.ok) deleted += ids.length;
-		else if (res.status === 403) return 'I need Manage Messages in that channel.';
-		else log.warn('[ClearChat] bulk delete failed:', res.status);
+		else if (res.status === 403) return fail('I need Manage Messages in that channel.', true);
+		else if (res.status === 429) {
+			limited = true;
+			break;
+		} else log.warn('[ClearChat] bulk delete failed:', res.status);
 	}
-	for (const id of single) {
+	for (const id of limited ? [] : single) {
 		const res = await call(botToken, `/channels/${channelId}/messages/${id}`, {
 			method: 'DELETE',
 		});
 		if (res.ok) deleted++;
+		else if (res.status === 429) {
+			limited = true;
+			break;
+		}
 	}
-	const kept = messages.filter((m) => m.pinned).length;
-	if (!deleted) return 'There was nothing to delete.';
-	return `Deleted ${deleted} message${deleted === 1 ? '' : 's'}${kept ? `. ${kept} pinned ${kept === 1 ? 'message was' : 'messages were'} kept` : ''}.`;
+	const text = limited
+		? `Deleted ${deleted}. Discord asked me to slow down, so run it again in a minute.`
+		: deleted
+			? `Deleted ${deleted} message${deleted === 1 ? '' : 's'}${kept ? `. ${kept} pinned ${kept === 1 ? 'message was' : 'messages were'} kept` : ''}.`
+			: 'There was nothing to delete.';
+	// Progress or a rate limit means another pass may find more; a pass that deletes nothing is done.
+	return { deleted, kept, text, more: limited || deleted > 0, blocked: false };
 }
 
+/** A single pass can delete this many older-than-14-days messages one by one. */
+const MAX_SINGLE = 30;
+/** The minute job is cheaper per pass: it shares its request with other jobs. */
+const SWEEP_SINGLE = 15;
+
 const clear = (botToken: string, channelId: string, userId: string | null) =>
-	clearWith(botToken, channelId, (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
+	clearWith(botToken, channelId, async (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
 
 /** Cleanup was just switched on for this channel: remove what people who are not in it posted. */
-export const clearAbsent = (botToken: string, channelId: string, present: Set<string>) =>
-	clearWith(botToken, channelId, (m) => planAbsent(m, present, Date.now(), MAX_SINGLE));
+const clearAbsent = (botToken: string, guildId: string, channelId: string, present: Set<string>) =>
+	clearWith(botToken, channelId, async (m) => {
+		const candidates = planAbsent(m, present, Date.now(), SWEEP_SINGLE);
+		const doomed = new Set([...candidates.bulk, ...candidates.single]);
+		const authors = [...new Set(m.filter((x) => doomed.has(x.id)).map((x) => x.authorId))];
+		const spare = await stillHere(botToken, guildId, channelId, authors);
+		const keepIds = new Set(m.filter((x) => spare.has(x.authorId)).map((x) => x.id));
+		return {
+			bulk: candidates.bulk.filter((id) => !keepIds.has(id)),
+			single: candidates.single.filter((id) => !keepIds.has(id)),
+		};
+	});
 
 export function handleClearChatCommand(
 	body: any,
@@ -141,7 +222,7 @@ export function handleClearChatCommand(
 				if (!(await getCommandByName(env.db, 'clearchat', guildId))) {
 					text = '/clearchat is not turned on in this server.';
 				} else {
-					text = await clear(token, channelId, target);
+					text = (await clear(token, channelId, target)).text;
 				}
 			} catch (err) {
 				log.error('[ClearChat] failed:', err);
@@ -155,4 +236,33 @@ export function handleClearChatCommand(
 		})()
 	);
 	return { type: 5, data: { flags: 64 } };
+}
+
+/**
+ * The minute job: sweep one unswept cleanup channel per run. A channel is stamped swept when a
+ * pass finds nothing left to delete, when the bot cannot reach it, or after MAX_PASSES passes
+ * (pinned and bot messages in the newest window are never deleted, so "nothing left" can mean
+ * "only what stays"). A rate limit or a full pass leaves it for the next run.
+ */
+const MAX_PASSES = 8;
+
+export async function sweepVoiceChat(db: any, botToken: string) {
+	const pending = await listPendingSweeps(db, 1);
+	const done: Array<{ channelId: string; result: string }> = [];
+	for (const { guildId, channelId } of pending) {
+		let pass: Pass;
+		try {
+			const present = await listPresentUsers(db, guildId, channelId);
+			pass = await clearAbsent(botToken, guildId, channelId, present);
+		} catch (err: any) {
+			log.warn('[VoiceChat] Sweep failed:', err);
+			pass = fail('failed', false);
+		}
+		const tries = await bumpSweepTries(db, guildId, channelId);
+		if (pass.blocked || !pass.more || tries >= MAX_PASSES) {
+			await markSwept(db, guildId, channelId);
+		}
+		done.push({ channelId, result: pass.text });
+	}
+	return { swept: done.length, done };
 }

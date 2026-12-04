@@ -13,27 +13,52 @@ server owner turns them on.
 **Settings → Voice chat cleanup** lists the server's voice channels. Tick the ones that should
 clear themselves. When someone leaves a ticked channel, or moves out of it into another one,
 the bot deletes the messages that person posted in its chat. Other people's messages and
-pinned messages stay.
+pinned messages stay. The bot needs Manage Messages and Read Message History on the channel.
 
-- **When you tick a channel**, the app sweeps it once: messages from people who are not in that
-  voice channel right now go (judged from the live voice snapshot, so it can lag a minute).
-  Bots' messages and pinned ones stay. Same 500-message look and deletion caps as below.
-- The gateway asks the app which channels are ticked (`POST /api/voice-chat/{guildId}/leave`)
-  and caches the list for 5 minutes, so a change takes up to 5 minutes to apply and a leave in
-  a server with nothing ticked costs nothing.
-- It looks through the newest 500 messages in the chat. Messages under 14 days old go in bulk;
-  older ones are deleted one at a time, at most 25 per leave (Discord's rate limits).
-- The bot needs Manage Messages and Read Message History on the channel.
-- Bots leaving a channel do not trigger it.
-- Only channels everyone can see appear in the list (the same channel directory `/topic` uses).
+- **Grace period.** Cleanup runs 45 seconds after the leave, not at once. A dropped connection
+  that rejoins in that time keeps its messages. Everyone who left in that time is cleaned in one
+  pass, and a channel never has two passes at once, so a whole event ending costs one read of
+  the chat. Pending cleanups are held in the gateway's memory: a gateway restart inside the 45
+  seconds drops them.
+- **List and cache.** The gateway asks the app which channels are ticked
+  (`POST /api/voice-chat/{guildId}/leave`) and caches the answer for 5 minutes. If the app is
+  down it keeps the last list and retries after 30 seconds. A change takes up to 5 minutes.
+- **Scope.** The gateway looks through the newest 500 messages. Messages under 14 days old go in
+  bulk, older ones one at a time; Discord's rate limits are queued by discord.js.
+- Bots leaving a channel do not trigger it. Only channels everyone can see are listed (the
+  channel directory `/topic` uses).
 
-Table: `voice_chat_cleanup` (migration 0111). Rules: `src/lib/server/voice-chat-cleanup.ts`
-(property-tested). Hook: `handleVoiceChatCleanup` in `src/lib/discord/gateway.ts`.
+## The first sweep
+
+Switching a channel on also removes what people who are **not in the voice channel right now**
+posted there. Channels ticked before this existed get it too. This cannot be undone, and the page
+says so.
+
+A job inside `sweep_game` (every minute) takes one unswept channel per run. For safety:
+
+- **It asks Discord who is in the channel.** The live voice snapshot picks the candidates, then
+  Discord's own `GET /guilds/{id}/voice-states/{user}` is asked about each one (up to 10).
+  Anyone Discord does not clearly say is gone is spared: someone the snapshot missed, an error,
+  or the eleventh author. The snapshot alone is not trusted, because a gateway outage looks
+  like an empty channel.
+- **It stays inside Cloudflare's 50-subrequest limit.** A pass reads at most 300 messages (3
+  calls), checks at most 10 authors, makes at most 3 bulk deletes and deletes at most 15 old
+  messages one by one: about 35 calls. A test holds it under 40.
+- **It cannot loop.** A pass that deleted something runs again next minute; a pass that finds
+  nothing stamps the channel swept (`swept_at`). A rate limit leaves it for the next run, a
+  channel the bot cannot reach is stamped at once, and after 8 passes it stops anyway.
+- Bots' messages and pinned messages stay. Only the newest 300 messages are looked at per pass,
+  so a very long chat is cleared newest first, a few passes at a time.
+
+Tables: `voice_chat_cleanup` (migrations 0111, 0113). Rules: `src/lib/server/voice-chat-cleanup.ts`
+(property-tested). Sweep: `src/lib/server/clearchat-command.ts`. Hook:
+`handleVoiceChatCleanup` in `src/lib/discord/gateway.ts`.
 
 ## `/clearchat`
 
 `/clearchat channel:<voice channel> [user:<member>]` deletes the messages in a voice channel's
 chat: everyone's, or one person's if `user` is given. Pinned messages stay. Only people with
 Manage Server can run it, and a server turns the command on from Commands (migration 0112,
-shipped off). The reply is private and says how many messages went. It looks through the
-newest 500 messages and deletes up to 50 older than 14 days singly; run it again for more.
+shipped off). The reply is private and says how many messages went. One run looks through the
+newest 300 messages and deletes at most 30 older than 14 days one by one; if Discord asks it to
+slow down it says so. Run it again for more.

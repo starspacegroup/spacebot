@@ -1,0 +1,157 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sweepVoiceChat } from '../lib/server/clearchat-command.js';
+
+const GUILD = '100000000000000001';
+const CHAN = '200000000000000002';
+
+/** A fake D1: one pending channel, tracks the stamp and tries. */
+function fakeDb(present: string[] = []) {
+	const state = { swept: false, tries: 0 };
+	const db = {
+		state,
+		prepare(sql: string) {
+			return {
+				bind: () => ({
+					all: async () => ({
+						results: sql.includes('FROM live_voice_states')
+							? present.map((user_id) => ({ user_id }))
+							: state.swept
+								? []
+								: [{ guild_id: GUILD, channel_id: CHAN }],
+					}),
+					first: async () => ({ sweep_tries: ++state.tries }),
+					run: async () => {
+						state.swept = true;
+					},
+				}),
+			};
+		},
+	};
+	return db;
+}
+
+/** A fake Discord: messages by author, voice states by user, with call counting. */
+function fakeDiscord(opts: {
+	messages: Array<{ author: string; bot?: boolean; ageDays?: number; pinned?: boolean }>;
+	voice?: Record<string, number | string>;
+	bulkStatus?: number;
+}) {
+	const calls: string[] = [];
+	const deleted: string[] = [];
+	const now = Date.now();
+	const epoch = 1420070400000;
+	const rows: Array<{ id: string; author: { id: string; bot: boolean }; pinned: boolean }> =
+		opts.messages.map((m, i) => {
+			const ts = now - (m.ageDays ?? 0) * 86_400_000 - i * 1000;
+			const id = String((BigInt(ts - epoch) << 22n) + BigInt(i));
+			return { id, author: { id: m.author, bot: Boolean(m.bot) }, pinned: Boolean(m.pinned) };
+		});
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string, init: any = {}) => {
+			const path = String(url).replace('https://discord.com/api/v10', '');
+			calls.push(`${init.method ?? 'GET'} ${path}`);
+			const json = (body: unknown, status = 200) =>
+				new Response(JSON.stringify(body), { status });
+			if (path.startsWith(`/channels/${CHAN}/messages?`)) {
+				const before = new URL(`http://x${path}`).searchParams.get('before');
+				const start = before ? rows.findIndex((r) => r.id === before) + 1 : 0;
+				return json(rows.slice(start, start + 100));
+			}
+			if (path.includes('/voice-states/')) {
+				const user = path.split('/').pop()!;
+				const v = opts.voice?.[user];
+				if (v === undefined) return json({ message: 'Unknown Voice State' }, 404);
+				if (typeof v === 'number') return json({}, v);
+				return json({ channel_id: v });
+			}
+			if (path.endsWith('/bulk-delete')) {
+				if (opts.bulkStatus && opts.bulkStatus !== 204) return json({}, opts.bulkStatus);
+				const gone: string[] = JSON.parse(init.body).messages;
+				deleted.push(...gone);
+				for (const g of gone)
+					rows.splice(
+						rows.findIndex((r) => r.id === g),
+						1
+					);
+				return new Response(null, { status: 204 });
+			}
+			if (init.method === 'DELETE') {
+				const g = path.split('/').pop()!;
+				deleted.push(g);
+				rows.splice(
+					rows.findIndex((r) => r.id === g),
+					1
+				);
+				return new Response(null, { status: 204 });
+			}
+			return json({}, 404);
+		})
+	);
+	const all = rows.map((r) => r.id);
+	return { calls, deleted, rows, all };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('sweepVoiceChat', () => {
+	it('deletes people who are gone, spares those Discord says are in the channel, bots and pins', async () => {
+		const d = fakeDiscord({
+			messages: [
+				{ author: 'gone1' },
+				{ author: 'gone2' },
+				{ author: 'inchan' },
+				{ author: 'flaky' },
+				{ author: 'botty', bot: true },
+				{ author: 'gone1', pinned: true },
+			],
+			voice: { inchan: CHAN, flaky: 500 },
+		});
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		const ids = d.all;
+		expect(new Set(d.deleted)).toEqual(new Set([ids[0], ids[1]]));
+		// It made progress, so the next run checks again; that one finds nothing and finishes.
+		expect(db.state.swept).toBe(false);
+		await sweepVoiceChat(db, 'tok');
+		expect(db.state.swept).toBe(true);
+	});
+
+	it('spares someone the snapshot lacks but Discord says is in the channel', async () => {
+		const d = fakeDiscord({
+			messages: [{ author: 'late' }, { author: 'gone' }],
+			voice: { late: CHAN },
+		});
+		await sweepVoiceChat(fakeDb([]), 'tok');
+		expect(d.deleted).toEqual([d.all[1]]);
+	});
+
+	it('stays inside the subrequest budget even for a huge, busy chat', async () => {
+		const messages = Array.from({ length: 300 }, (_, i) => ({
+			author: `u${i % 80}`,
+			ageDays: i % 3 === 0 ? 30 : 1,
+		}));
+		const d = fakeDiscord({ messages });
+		await sweepVoiceChat(fakeDb(), 'tok');
+		expect(d.calls.length).toBeLessThanOrEqual(40);
+	});
+
+	it('leaves the channel for the next run when Discord rate limits, and gives up after the retry cap', async () => {
+		fakeDiscord({ messages: [{ author: 'a' }, { author: 'b' }], bulkStatus: 429 });
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		expect(db.state.swept).toBe(false);
+		for (let i = 0; i < 10; i++) await sweepVoiceChat(db, 'tok');
+		expect(db.state.swept).toBe(true);
+	});
+
+	it('stamps a channel it cannot read, so it is not retried every minute', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response('{}', { status: 403 }))
+		);
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		expect(db.state.swept).toBe(true);
+	});
+});
