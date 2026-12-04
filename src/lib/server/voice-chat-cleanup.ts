@@ -19,30 +19,12 @@ export interface ChatMessage {
 	pinned?: boolean;
 	bot?: boolean;
 	/**
-	 * For a message from this bot only: the person it answered, by slash command (interaction) or by
-	 * replying to their message. Their cleanup removes these too.
+	 * For a bot's message: the person it answered, by slash command (interaction) or by replying
+	 * to their message. That person's cleanup removes these too.
 	 */
 	triggeredBy?: string | null;
 	/** Gateway only: the message this one replies to, resolved to triggeredBy once all are read. */
 	replyTo?: string | null;
-}
-
-/** The bot's own user id: the first segment of a bot token is that id in base64. */
-export function botIdFromToken(token: string): string | null {
-	try {
-		const id = atob(String(token).split('.')[0] ?? '');
-		return /^\d{17,20}$/.test(id) ? id : null;
-	} catch {
-		return null;
-	}
-}
-
-/**
- * Whose message this counts as: a person's own, or the person this bot's message answered.
- * Null for any other bot's message, which no cleanup touches.
- */
-export function ownerOf(m: ChatMessage): string | null {
-	return m.bot ? (m.triggeredBy ?? null) : m.authorId;
 }
 
 /**
@@ -80,8 +62,9 @@ export function bulkChunks(ids: string[]): { bulk: string[][]; single: string[] 
 }
 
 /**
- * When cleanup is switched on for a channel: everything people who are not in the voice channel
- * right now have posted there. Other bots' messages and pinned ones stay; this bot's replies to someone who is gone go too.
+ * When cleanup is switched on for a channel: every bot message (nobody can say a bot's old post
+ * belongs to someone in the call), and everything people who are not in the voice channel right
+ * now posted. Pinned messages stay.
  */
 export function planAbsent(
 	messages: ChatMessage[],
@@ -89,9 +72,6 @@ export function planAbsent(
 	now: number,
 	maxSingle = MAX_SINGLE_DELETES
 ) {
-	const rest = messages.filter((m) => {
-		const owner = ownerOf(m);
-		return owner !== null && !present.has(owner);
-	});
+	const rest = messages.filter((m) => m.bot || !present.has(m.authorId));
 	return planCleanup(rest, null, now, maxSingle);
 }

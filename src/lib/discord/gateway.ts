@@ -1719,24 +1719,23 @@ async function runVoiceChatCleanup(guild, voiceChannel, q) {
 		}
 		if (!users.size) return;
 
-		const botId = guild.client?.user?.id;
 		const messages = [];
 		let before;
 		while (messages.length < MAX_SCAN) {
 			const page = await voiceChannel.messages.fetch({ limit: 100, before });
 			for (const m of page.values()) {
-				// Our own messages (slash replies, webhook posts) belong to the person they answered.
-				const ours = m.author?.id === botId || m.applicationId === botId;
+				// A bot's message belongs to whoever ran the command or whose message it answers.
+				const bot = Boolean(m.author?.bot) || Boolean(m.applicationId);
 				messages.push({
 					id: m.id,
 					authorId: m.author?.id,
 					createdAt: m.createdTimestamp,
 					pinned: m.pinned,
-					bot: Boolean(m.author?.bot) || ours,
-					triggeredBy: ours
+					bot,
+					triggeredBy: bot
 						? m.interactionMetadata?.user?.id || m.interaction?.user?.id || null
 						: null,
-					replyTo: ours ? m.reference?.messageId || null : null,
+					replyTo: bot ? m.reference?.messageId || null : null,
 				});
 			}
 			if (page.size < 100) break;

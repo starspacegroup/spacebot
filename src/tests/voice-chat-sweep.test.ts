@@ -106,11 +106,8 @@ function fakeDiscord(opts: {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const BOT_ID = '300000000000000003';
-const BOT_TOKEN = `${btoa(BOT_ID)}.x.y`;
-
 describe('sweepVoiceChat', () => {
-	it('deletes people who are gone, spares those Discord says are in the channel, bots and pins', async () => {
+	it('deletes people who are gone and bot messages, spares those Discord says are in the channel and pins', async () => {
 		const d = fakeDiscord({
 			messages: [
 				{ author: 'gone1' },
@@ -125,7 +122,8 @@ describe('sweepVoiceChat', () => {
 		const db = fakeDb();
 		await sweepVoiceChat(db, 'tok');
 		const ids = d.all;
-		expect(new Set(d.deleted)).toEqual(new Set([ids[0], ids[1]]));
+		// Bot messages go in the first sweep too (ids[4]); pins and the person in the call stay.
+		expect(new Set(d.deleted)).toEqual(new Set([ids[0], ids[1], ids[4]]));
 		// It made progress, so the next run checks again; that one finds nothing and finishes.
 		expect(db.state.swept).toBe(false);
 		await sweepVoiceChat(db, 'tok');
@@ -170,17 +168,18 @@ describe('sweepVoiceChat', () => {
 		expect(db.state.swept).toBe(true);
 	});
 
-	it("removes this bot's replies to someone who is gone, not another bot's, nor a present person's", async () => {
+	it('deletes every bot message, whoever it answered, and still spares a person in the call', async () => {
 		const d = fakeDiscord({
 			messages: [
-				{ author: BOT_ID, bot: true, interactionUser: 'gone' },
-				{ author: BOT_ID, bot: true, interactionUser: 'here' },
-				{ author: 'musicbot', bot: true, interactionUser: 'gone' },
+				{ author: 'spacebot', bot: true, interactionUser: 'gone' },
+				{ author: 'spacebot', bot: true, interactionUser: 'here' },
+				{ author: 'musicbot', bot: true },
+				{ author: 'here' },
 				{ author: 'gone' },
 			],
 			voice: { here: CHAN },
 		});
-		await sweepVoiceChat(fakeDb(), BOT_TOKEN);
-		expect(new Set(d.deleted)).toEqual(new Set([d.all[0], d.all[3]]));
+		await sweepVoiceChat(fakeDb(), 'tok');
+		expect(new Set(d.deleted)).toEqual(new Set([d.all[0], d.all[1], d.all[2], d.all[4]]));
 	});
 });

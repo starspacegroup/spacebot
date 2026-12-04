@@ -4,8 +4,6 @@ import {
 	BULK_MAX_AGE_MS,
 	MAX_SINGLE_DELETES,
 	bulkChunks,
-	botIdFromToken,
-	ownerOf,
 	planAbsent,
 	planCleanup,
 	type ChatMessage,
@@ -69,7 +67,7 @@ describe('bulkChunks', () => {
 });
 
 describe('planAbsent', () => {
-	it('removes only people who are not present, never bots or pins', () => {
+	it('removes people who are not present and every bot message, never pins', () => {
 		const list: ChatMessage[] = [
 			{ id: '1', authorId: 'here', createdAt: NOW },
 			{ id: '2', authorId: 'gone', createdAt: NOW },
@@ -78,29 +76,34 @@ describe('planAbsent', () => {
 			{ id: '5', authorId: 'gone2', createdAt: NOW - 30 * 86400_000 },
 		];
 		const plan = planAbsent(list, new Set(['here']), NOW);
-		expect(plan.bulk).toEqual(['2']);
+		expect(plan.bulk).toEqual(['2', '3']);
 		expect(plan.single).toEqual(['5']);
 	});
 });
 
-describe("this bot's own replies", () => {
+describe("bots' messages", () => {
 	const list: ChatMessage[] = [
 		{ id: '1', authorId: 'u', createdAt: NOW },
 		{ id: '2', authorId: 'spacebot', createdAt: NOW, bot: true, triggeredBy: 'u' },
-		{ id: '3', authorId: 'spacebot', createdAt: NOW, bot: true, triggeredBy: 'v' },
-		{ id: '4', authorId: 'otherbot', createdAt: NOW, bot: true },
+		{ id: '3', authorId: 'musicbot', createdAt: NOW, bot: true, triggeredBy: 'u' },
+		{ id: '4', authorId: 'spacebot', createdAt: NOW, bot: true, triggeredBy: 'v' },
 		{ id: '5', authorId: 'spacebot', createdAt: NOW, bot: true },
 	];
-	it('goes with the person it answered, and nothing else bot-made does', () => {
-		expect(planCleanup(list, 'u', NOW).bulk).toEqual(['1', '2']);
-		expect(ownerOf(list[3])).toBeNull();
+	it("a leaver's cleanup takes any bot's message that person triggered, no others", () => {
+		expect(planCleanup(list, 'u', NOW).bulk).toEqual(['1', '2', '3']);
 	});
-	it('is swept when the person it answered is gone, spared when they are here', () => {
-		expect(planAbsent(list, new Set(['v']), NOW).bulk).toEqual(['1', '2']);
-		expect(planAbsent(list, new Set(['u']), NOW).bulk).toEqual(['3']);
+	it("the first sweep takes every bot message and gone people's, not a present person's", () => {
+		expect(planAbsent(list, new Set(['u']), NOW).bulk).toEqual(['2', '3', '4', '5']);
+		expect(planAbsent(list, new Set(), NOW).bulk).toEqual(['1', '2', '3', '4', '5']);
 	});
-	it('reads the bot id from its token', () => {
-		expect(botIdFromToken(btoa('123456789012345678') + '.x.y')).toBe('123456789012345678');
-		expect(botIdFromToken('nonsense')).toBeNull();
+	it('never takes a pinned bot message', () => {
+		const pinned: ChatMessage = {
+			id: '9',
+			authorId: 'b',
+			createdAt: NOW,
+			bot: true,
+			pinned: true,
+		};
+		expect(planAbsent([pinned], new Set(), NOW).bulk).toEqual([]);
 	});
 });
