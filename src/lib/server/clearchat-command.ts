@@ -58,7 +58,7 @@ async function call(
 	botToken: string,
 	path: string,
 	init: RequestInit = {},
-	budget: { retries: number } = { retries: 0 }
+	budget: { retries: number; lastRetryAfter?: number } = { retries: 0 }
 ): Promise<Response> {
 	const res = await fetch(`${API}${path}`, {
 		...init,
@@ -67,7 +67,7 @@ async function call(
 			...(init.body ? { 'Content-Type': 'application/json' } : {}),
 		},
 	});
-	if (res.status !== 429 || budget.retries <= 0) return res;
+	if (res.status !== 429) return res;
 	// Wait out a short retry-after once; a long one (or none) is left to the next run.
 	const wait = Number(
 		(
@@ -77,7 +77,8 @@ async function call(
 				.catch(() => null)) as any
 		)?.retry_after
 	);
-	if (!(wait > 0) || wait * 1000 > MAX_WAIT_MS) return res;
+	if (wait > 0) budget.lastRetryAfter = wait; // reported, so the real limit can be seen
+	if (budget.retries <= 0 || !(wait > 0) || wait * 1000 > MAX_WAIT_MS) return res;
 	budget.retries--;
 	await sleep(Math.ceil(wait * 1000) + 100);
 	return call(botToken, path, init, budget);
@@ -174,12 +175,14 @@ async function clearWith(
 	const messages = await readMessages(botToken, channelId);
 	if (isPass(messages)) return messages;
 	const plan = await pick(messages);
-	const budget = { retries: MAX_RETRIES };
+	const budget: { retries: number; lastRetryAfter?: number } = { retries: MAX_RETRIES };
 	const chunks = bulkChunks(plan.bulk);
 	const single = [...chunks.single, ...plan.single];
 	const kept = messages.filter((m) => m.pinned).length;
 	let deleted = 0;
 	let limited = false;
+	let where = '';
+	let singles = 0;
 	for (const ids of chunks.bulk.slice(0, BULK_MAX)) {
 		const res = await call(
 			botToken,
@@ -194,6 +197,7 @@ async function clearWith(
 		else if (res.status === 403) return fail('I need Manage Messages in that channel.', true);
 		else if (res.status === 429) {
 			limited = true;
+			where = 'bulk delete';
 			break;
 		} else log.warn('[ClearChat] bulk delete failed:', res.status);
 	}
@@ -206,14 +210,17 @@ async function clearWith(
 			},
 			budget
 		);
-		if (res.ok) deleted++;
-		else if (res.status === 429) {
+		if (res.ok) {
+			deleted++;
+			singles++;
+		} else if (res.status === 429) {
 			limited = true;
+			where = 'single delete';
 			break;
 		}
 	}
 	const text = limited
-		? `Deleted ${deleted}. Discord asked me to slow down, so run it again in a minute.`
+		? `Deleted ${deleted} (${singles} one by one). Discord asked me to slow down on ${where}, retry after ${budget.lastRetryAfter ?? '?'}s; ${plan.bulk.length} recent and ${plan.single.length}+ old messages were in this pass. Run it again in a minute.`
 		: deleted
 			? `Deleted ${deleted} message${deleted === 1 ? '' : 's'}${kept ? `. ${kept} pinned ${kept === 1 ? 'message was' : 'messages were'} kept` : ''}.`
 			: 'There was nothing to delete.';
