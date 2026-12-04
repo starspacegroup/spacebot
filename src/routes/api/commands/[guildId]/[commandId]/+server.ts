@@ -53,7 +53,10 @@ export async function PATCH({ params, request, cookies, platform }) {
 	}
 
 	try {
-		const body = await request.json();
+		const body = await request.json().catch(() => null);
+		if (!body || typeof body !== 'object' || Array.isArray(body)) {
+			return json({ error: 'Request body must be a JSON object' }, { status: 400 });
+		}
 		const id = parseInt(commandId);
 
 		// Check command exists and belongs to guild
