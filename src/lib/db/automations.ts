@@ -567,6 +567,38 @@ export const ACTION_TYPES = {
 			},
 		},
 	},
+	RENAME_CHANNEL: {
+		name: 'Rename Channel',
+		description:
+			'Rename a channel, for example a voice channel after whoever is in it. The name can use variables and filters; "Put the original name back" undoes it.',
+		icon: '✏️',
+		configSchema: {
+			mode: {
+				type: 'select',
+				required: true,
+				label: 'What to do',
+				options: ['set', 'restore'],
+				default: 'set',
+				description:
+					'"set" gives the channel the name below. "restore" puts back the name it had before.',
+			},
+			channel_id: {
+				type: 'channel',
+				required: false,
+				label: 'Channel',
+				description:
+					'Leave empty to use the channel the event happened in (the voice channel someone joined or left).',
+			},
+			name: {
+				type: 'text',
+				required: false,
+				label: 'New name',
+				description:
+					'Up to 100 characters. Try {user.name | first | title}\'s room, or Lounge ({channel.count}), or {channel.members | join(", ")}. Not used by "restore".',
+				supportsVariables: true,
+			},
+		},
+	},
 	CREATE_MANAGED_CHANNEL: {
 		name: 'Create Member Room',
 		description: 'Create a member-owned channel from a room preset',

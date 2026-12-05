@@ -2195,6 +2195,18 @@ function startVoiceSessionPolling(client) {
  * level. `delta` is +1 when the actor entered the channel and -1 when they
  * left, which gives the count before the change without a second read.
  */
+/** Who is in a voice channel right now, for the automation variables {channel.members} and {channel.count}. */
+function voiceChannelRoster(guild, channel) {
+	const names = [];
+	for (const voiceState of guild.voiceStates.cache.values()) {
+		if (voiceState.channelId !== channel?.id) continue;
+		const member = voiceState.member;
+		if (member?.user?.bot) continue;
+		names.push(member?.displayName || member?.user?.username || 'Someone');
+	}
+	return { channel_members: names.slice(0, 50), channel_count: names.length };
+}
+
 async function emitVoiceOccupancy(guild, channel, delta, actorIsBot) {
 	if (!channel) return;
 	let totalCount = 0;
@@ -2994,6 +3006,25 @@ async function executeAutomationAction(automation, event) {
 				autoArchiveDuration: autoArchive,
 			});
 			return { threadId: thread.id, threadName: threadName.substring(0, 100) };
+		}
+
+		case 'RENAME_CHANNEL': {
+			// The rename needs the database (original name, rate limit), which the gateway lacks:
+			// the app does it. It renders the name from the event, so variables work here too.
+			const response = await fetch(`${API_BASE}/api/automations/${event.guild_id}/rename`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+				},
+				body: JSON.stringify({ event, action_config }),
+				signal: AbortSignal.timeout(15_000),
+			});
+			const result = await response.json().catch(() => ({}));
+			if (!response.ok || result?.success === false) {
+				throw new Error(result?.message || `Rename failed (${response.status})`);
+			}
+			return { outcome: result.outcome, message: result.message };
 		}
 
 		case 'SET_CHANNEL_TOPIC': {
@@ -3944,6 +3975,7 @@ function setupEventHandlers(client, logFn) {
 				channel_id: newState.channel.id,
 				channel_name: newState.channel.name,
 				details: {
+					...voiceChannelRoster(guild, newState.channel),
 					selfMute: newState.selfMute,
 					selfDeaf: newState.selfDeaf,
 					streaming: newState.streaming,
@@ -4009,6 +4041,7 @@ function setupEventHandlers(client, logFn) {
 				channel_id: oldState.channel.id,
 				channel_name: oldState.channel.name,
 				details: {
+					...voiceChannelRoster(guild, oldState.channel),
 					// Include final state when leaving
 					wasMuted: oldState.selfMute,
 					wasDeafened: oldState.selfDeaf,
@@ -4069,6 +4102,7 @@ function setupEventHandlers(client, logFn) {
 				channel_id: newState.channel.id,
 				channel_name: newState.channel.name,
 				details: {
+					...voiceChannelRoster(guild, newState.channel),
 					fromChannelId: oldState.channel.id,
 					fromChannelName: oldState.channel.name,
 					actor_roles: actorRoles,

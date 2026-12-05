@@ -4,6 +4,7 @@
  */
 
 import { renderTemplate } from './template-language.js';
+import { requestRename } from './channel-rename.js';
 import { fetchGuildChannel } from './channel-scope.js';
 import { safeRegexTest } from './safe-regex.js';
 import { getTriggeredAutomations, logAutomationExecution } from '../db/automations.js';
@@ -725,6 +726,11 @@ export function buildContext(event, guildInfo: Record<string, any> = {}) {
 			id: event.channel_id,
 			name: event.channel_name,
 			mention: event.channel_id ? `<#${event.channel_id}>` : '',
+			// Who is in a voice channel after a join, leave or move (the gateway adds these).
+			members: Array.isArray(event.details?.channel_members)
+				? event.details.channel_members
+				: [],
+			count: event.details?.channel_count ?? 0,
 		},
 		guild: {
 			id: event.guild_id,
@@ -1636,6 +1642,53 @@ export async function executeAction(automation, event, context, discord, db: any
 				});
 
 				return { success: true, result: { threadId: thread.id } };
+			}
+
+			case 'RENAME_CHANNEL': {
+				const channelId = action_config.channel_id || event.channel_id;
+				if (!channelId) return { success: false, error: 'No channel to rename' };
+				if (!db) return { success: false, error: 'Database not available' };
+				const mode = action_config.mode === 'restore' ? 'restore' : 'set';
+				const result = await requestRename({
+					db,
+					guildId: String(event.guild_id),
+					channelId: String(channelId),
+					mode,
+					name:
+						mode === 'set' ? processTemplate(action_config.name ?? '', context) : null,
+					io: {
+						getName: async (id) => {
+							const ch = await fetchGuildChannel(discord, id, event.guild_id);
+							return ch && typeof ch.name === 'string' ? ch.name : null;
+						},
+						setName: async (id, name) => {
+							const ch = await fetchGuildChannel(discord, id, event.guild_id);
+							if (!ch || typeof ch.edit !== 'function') {
+								return { ok: false, error: 'This channel cannot be renamed' };
+							}
+							try {
+								await ch.edit({ name }, 'Renamed by an automation');
+								return { ok: true };
+							} catch (err: any) {
+								const code = err?.status ?? err?.code;
+								if (code === 429) return { ok: false, limited: true };
+								return {
+									ok: false,
+									error:
+										code === 403 || code === 50013 || code === 50001
+											? 'SpaceBot needs Manage Channels in that channel to rename it.'
+											: `Could not rename the channel: ${err?.message ?? err}`,
+								};
+							}
+						},
+					},
+				});
+				return result.success
+					? {
+							success: true,
+							result: { outcome: result.outcome, message: result.message },
+						}
+					: { success: false, error: result.message ?? 'Could not rename the channel' };
 			}
 
 			case 'SET_CHANNEL_TOPIC': {

@@ -46,6 +46,8 @@ import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepTimebox } from '$lib/server/timebox.js';
 import { sweepGame } from '$lib/server/game.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
+import { drainRenames } from '$lib/automation/channel-rename.js';
+import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
 import { sweepShiritori } from '$lib/server/shiritori-game.js';
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { sweepCommandSync } from '$lib/discord/commands.js';
@@ -432,7 +434,11 @@ const OPERATIONS = {
 			const voiceChat = await sweepVoiceChat(ctx.db, token).catch((err: any) => ({
 				error: String(err?.message ?? err),
 			}));
-			return { ...game, shiritori, voiceChat };
+			// Renames Discord would not take yet (two per channel per ten minutes) go out when allowed.
+			const renames = await drainRenames(ctx.db, (guildId) =>
+				restRenameIO(token, guildId)
+			).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			return { ...game, shiritori, voiceChat, renames };
 		},
 	},
 	sweepQuorum: {

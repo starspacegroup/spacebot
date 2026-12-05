@@ -19,6 +19,8 @@ import { processAnniversaryTimelines } from '$lib/db/anniversary-timeline.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
+import { drainRenames } from '$lib/automation/channel-rename.js';
+import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
 import { sweepTimebox } from '$lib/server/timebox.js';
 import { sweepGame } from '$lib/server/game.js';
 import { sweepShiritori } from '$lib/server/shiritori-game.js';
@@ -595,7 +597,10 @@ export async function POST({ request, cookies, platform }) {
 			const voiceChat = await sweepVoiceChat(db, botToken).catch((err: any) => ({
 				error: String(err?.message ?? err),
 			}));
-			result = { ...gameResult, shiritori, voiceChat };
+			const renames = await drainRenames(db, (guildId) =>
+				restRenameIO(botToken, guildId)
+			).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			result = { ...gameResult, shiritori, voiceChat, renames };
 		} else if (jobName === 'sync_commands') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');
