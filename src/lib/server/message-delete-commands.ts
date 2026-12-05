@@ -30,7 +30,7 @@ const say = (content: string) => ({
 
 /**
  * A message from what someone typed: a bare id (in this channel) or a message link. A link to
- * another server is refused, so the command can only touch this server's messages.
+ * another server is refused here; the handler also refuses a link to another channel.
  */
 export function parseMessageRef(
 	input: unknown,
@@ -73,6 +73,13 @@ export async function handleMessageDeleteCommand(
 			? { channelId, messageId: String(data.target_id) }
 			: parseMessageRef(opts.message, guildId, channelId);
 		if (!ref) return say('Give me a message link from this server, or a message id.');
+		// The permission check above is for the channel the command was run in, so it can only
+		// reach messages there: a link or id from another channel (or server) is refused.
+		if (ref.channelId !== channelId) {
+			return say(
+				'That message is in another channel. Run this in the same channel as the message.'
+			);
+		}
 		try {
 			const res = await fetch(`${API}/channels/${ref.channelId}/messages/${ref.messageId}`, {
 				method: 'DELETE',

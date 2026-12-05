@@ -414,6 +414,13 @@ export function evaluate(expression: string, ctx: unknown): Value {
 /** Whether the expression is a plain value path (`user.name`), which keeps its original behaviour. */
 export const isPlainPath = (s: string) => /^[\w-]+(?:\.[\w-]+)*$/.test(s);
 
+/** A quote starts a string only where a value can start, so the ' in "don't" is just a letter. */
+function opensString(text: string, at: number): boolean {
+	let k = at - 1;
+	while (k >= 0 && /\s/.test(text[k])) k--;
+	return k < 0 || !/[\w.]/.test(text[k]);
+}
+
 /**
  * Split a template into text and `{...}` pieces. A `}` inside a quoted string does not end the
  * expression. A `{` that never closes is plain text.
@@ -434,7 +441,7 @@ export function splitTemplate(template: string): Array<{ text: string; expr?: st
 			if (quote) {
 				if (c === '\\') j++;
 				else if (c === quote) quote = '';
-			} else if (c === '"' || c === "'") quote = c;
+			} else if ((c === '"' || c === "'") && opensString(template, j)) quote = c;
 			else if (c === '}') break;
 			j++;
 		}

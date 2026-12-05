@@ -14,7 +14,9 @@ export function restRenameIO(botToken: string, guildId: string): RenameIO {
 		async getName(channelId) {
 			if (!/^\d{17,20}$/.test(channelId)) return null;
 			const res = await fetch(`${API}/channels/${channelId}`, { headers });
-			if (!res.ok) return null;
+			// Only a channel that is truly gone reads as missing; a 429 or 5xx is "try again later".
+			if (res.status === 404) return null;
+			if (!res.ok) throw new Error(`channel read failed (${res.status})`);
 			const ch = (await res.json()) as any;
 			if (String(ch?.guild_id) !== String(guildId) || typeof ch?.name !== 'string')
 				return null;

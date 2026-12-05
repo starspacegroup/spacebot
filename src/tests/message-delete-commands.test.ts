@@ -80,6 +80,50 @@ describe('handleMessageDeleteCommand', () => {
 		);
 	});
 
+	it('refuses a message in another channel, or another server, in the slash form', async () => {
+		const fetchMock = vi.fn(async (..._a: unknown[]) => new Response(null, { status: 204 }));
+		vi.stubGlobal('fetch', fetchMock);
+		const OTHER = '600000000000000006';
+		for (const message of [
+			`https://discord.com/channels/${GUILD}/${OTHER}/${MSG}`,
+			`https://discord.com/channels/700000000000000007/${CHAN}/${MSG}`,
+		]) {
+			const res: any = await handleMessageDeleteCommand(
+				{
+					...menu('delete-message'),
+					data: {
+						name: 'delete-message',
+						type: 1,
+						options: [{ name: 'message', value: message }],
+					},
+				},
+				{ botToken: 'tok', db: fakeDb(true) },
+				() => {}
+			);
+			expect(res.data.content).toMatch(/another channel|link from this server/);
+		}
+		expect(fetchMock).not.toHaveBeenCalled();
+		// A link to a message in the channel the command was run in still works.
+		const ok: any = await handleMessageDeleteCommand(
+			{
+				...menu('delete-message'),
+				data: {
+					name: 'delete-message',
+					type: 1,
+					options: [
+						{
+							name: 'message',
+							value: `https://discord.com/channels/${GUILD}/${CHAN}/${MSG}`,
+						},
+					],
+				},
+			},
+			{ botToken: 'tok', db: fakeDb(true) },
+			() => {}
+		);
+		expect(ok.data.content).toBe('Deleted.');
+	});
+
 	it('does nothing when the server has not turned the command on', async () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);

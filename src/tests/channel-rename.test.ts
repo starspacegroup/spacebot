@@ -249,3 +249,60 @@ describe('requestRename', () => {
 		).toBe('unchanged');
 	});
 });
+
+describe('drainRenames: safety', () => {
+	const queued = async () => {
+		const d = io('Lounge');
+		const ask = (name: string, now: number) =>
+			requestRename({ db: {}, io: d, guildId: G, channelId: C, mode: 'set', name, now });
+		await ask('one', 1000);
+		await ask('two', 2000);
+		await ask('three', 3000);
+		return d;
+	};
+
+	it('keeps the row, and the original name, when the channel cannot be read this time', async () => {
+		const d = await queued();
+		const flaky = {
+			...d,
+			getName: async () => {
+				throw new Error('429');
+			},
+		};
+		const out = await drainRenames({}, () => flaky, 5, 1000 + RENAME_WINDOW_MS);
+		expect(out.applied).toBe(0);
+		expect(store.get(`${G}/${C}`).originalName).toBe('Lounge');
+		expect(store.get(`${G}/${C}`).pendingName).toBe('three');
+	});
+
+	it('drops the row only when the channel is really gone', async () => {
+		const d = await queued();
+		const gone = { ...d, getName: async () => null };
+		await drainRenames({}, () => gone, 5, 1000 + RENAME_WINDOW_MS);
+		expect(store.has(`${G}/${C}`)).toBe(false);
+	});
+
+	it('counts attempts, not only successes, so a pass stays small', async () => {
+		for (let i = 0; i < 12; i++) {
+			store.set(`${G}/${i}`, {
+				guildId: G,
+				channelId: String(i),
+				originalName: 'x',
+				pendingName: 'y',
+				restoring: false,
+				appliedLog: [],
+			});
+		}
+		let reads = 0;
+		const failing = {
+			getName: async () => {
+				reads++;
+				throw new Error('500');
+			},
+			setName: async () => ({ ok: true }),
+		};
+		const out = await drainRenames({}, () => failing as any, 5, Date.now());
+		expect(out.tried).toBe(5);
+		expect(reads).toBe(5);
+	});
+});

@@ -168,6 +168,14 @@ describe('safety', () => {
 		expect(processTemplate(`{v | upper}`, { v: big }).length).toBeLessThanOrEqual(2000);
 	});
 
+	it('does not take an apostrophe inside a word for the start of a string', () => {
+		expect(r("{ don't post here } {user.id} isn't {user.id}")).toBe(
+			"{ don't post here } 42 isn't 42"
+		);
+		expect(r('{user.name | suffix("\'s room")}')).toBe("alice jones's room");
+		expect(r("{missing | default('it''s')}")).toBe("{missing | default('it''s')}");
+	});
+
 	it('does not end an expression at a } inside a quoted string', () => {
 		expect(splitTemplate('a {x | default("}")} b').map((p) => p.expr)).toEqual([
 			undefined,

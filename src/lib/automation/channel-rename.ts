@@ -44,7 +44,7 @@ export function cleanChannelName(raw: unknown): string | null {
 }
 
 export type RenameIO = {
-	/** The channel's name right now, or null if it cannot be read (gone, no access). */
+	/** The channel's name right now; null if the channel is gone or in another server; throws if it could not be read this time. */
 	getName(channelId: string): Promise<string | null>;
 	/** Set the name. `limited` means Discord refused for the rate limit. */
 	setName(
@@ -58,6 +58,8 @@ export type RenameResult = {
 	/** applied now, queued for later, nothing to do, or failed */
 	outcome: 'applied' | 'queued' | 'unchanged' | 'failed';
 	message?: string;
+	/** The channel no longer exists (or is not this server's): nothing will ever be renamed. */
+	gone?: boolean;
 };
 
 type Request = {
@@ -74,8 +76,19 @@ type Request = {
 export async function requestRename(req: Request): Promise<RenameResult> {
 	const { db, io, guildId, channelId } = req;
 	const now = req.now ?? Date.now();
-	const live = await io.getName(channelId);
-	if (live === null) return { success: false, outcome: 'failed', message: 'Channel not found' };
+	let live: string | null;
+	try {
+		live = await io.getName(channelId);
+	} catch {
+		return {
+			success: false,
+			outcome: 'failed',
+			message: 'Could not read the channel right now',
+		};
+	}
+	if (live === null) {
+		return { success: false, outcome: 'failed', message: 'Channel not found', gone: true };
+	}
 
 	let row = await getRename(db, guildId, channelId);
 	let desired: string;
@@ -139,7 +152,11 @@ export async function requestRename(req: Request): Promise<RenameResult> {
 	};
 }
 
-/** The minute job: apply waiting renames whose window has opened. At most `max` per run. */
+/**
+ * The minute job: apply waiting renames whose window has opened. Each attempt costs two Discord
+ * requests, so at most `max` attempts (not just successes) run per pass, and a row that cannot be
+ * done right now goes to the back of the line. Only a channel that is gone loses its row.
+ */
 export async function drainRenames(
 	db: any,
 	ioFor: (guildId: string) => RenameIO,
@@ -148,9 +165,11 @@ export async function drainRenames(
 ) {
 	const waiting = await listPendingRenames(db, 20);
 	let applied = 0;
+	let tried = 0;
 	for (const row of waiting) {
-		if (applied >= max) break;
+		if (tried >= max) break;
 		if (!row.pendingName || !renameAllowance(row.appliedLog, now).ok) continue;
+		tried++;
 		const res = await requestRename({
 			db,
 			io: ioFor(row.guildId),
@@ -161,10 +180,12 @@ export async function drainRenames(
 			now,
 		});
 		if (res.outcome === 'applied') applied++;
-		// A channel that is gone or unreadable will never take the name: forget it.
-		if (res.outcome === 'failed') await deleteRename(db, row.guildId, row.channelId);
+		else if (res.outcome === 'failed') {
+			if (res.gone) await deleteRename(db, row.guildId, row.channelId);
+			else await saveRename(db, row); // touches updated_at: it waits behind the others
+		}
 	}
-	return { applied, waiting: waiting.length };
+	return { applied, tried, waiting: waiting.length };
 }
 
 export type { RenameRow };

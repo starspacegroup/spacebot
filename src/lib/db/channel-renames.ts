@@ -73,7 +73,9 @@ export async function deleteRename(db: any, guildId: string, channelId: string):
 /** Renames that are waiting for the limit to open. */
 export async function listPendingRenames(db: any, limit: number): Promise<RenameRow[]> {
 	const { results } = await db
-		.prepare('SELECT * FROM channel_renames WHERE pending_name IS NOT NULL LIMIT ?')
+		.prepare(
+			'SELECT * FROM channel_renames WHERE pending_name IS NOT NULL ORDER BY updated_at ASC LIMIT ?'
+		)
 		.bind(limit)
 		.all();
 	return (results || []).map(parse);
