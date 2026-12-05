@@ -3,6 +3,7 @@
  * Processes events and executes matching automations
  */
 
+import { renderTemplate } from './template-language.js';
 import { fetchGuildChannel } from './channel-scope.js';
 import { safeRegexTest } from './safe-regex.js';
 import { getTriggeredAutomations, logAutomationExecution } from '../db/automations.js';
@@ -170,16 +171,26 @@ async function sendChannelImage(channel, pngData, filename, content = '') {
  * @param {Object} context - Variable context
  * @returns {string}
  */
+const UNSAFE_PATH_PARTS = new Set(['constructor', '__proto__', 'prototype']);
+
 export function processTemplate(template, context) {
 	if (!template) return template;
 
-	return template.replace(/\{([^}]+)\}/g, (match, path) => {
+	// A bare path ({user.name}) works exactly as it always did; anything else ({user.name | first},
+	// {n > 3 ? "a" : "b"}) goes through the template language (template-language.ts).
+	return renderTemplate(template, context, (path, match) => {
 		const parts = path.split('.');
 		let value = context;
 		let pathExists = true;
 
 		for (const part of parts) {
+			// Never walk into the prototype chain: {constructor} must not print Object's source.
 			if (value === undefined || value === null) {
+				pathExists = false;
+				break;
+			}
+			if (UNSAFE_PATH_PARTS.has(part)) {
+				value = undefined;
 				pathExists = false;
 				break;
 			}
