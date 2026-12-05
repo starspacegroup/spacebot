@@ -148,7 +148,8 @@ export const actions = {
 			const activeResult = await getAutomations(db, guildId, { enabled: true, limit: 1000 });
 			const activeCount = activeResult.automations?.length || 0;
 			const planCheck = await checkPlanLimit(db, guildId, 'automations', activeCount);
-			const enabledByDefault = planCheck.allowed;
+			// The editor's "start switched on" choice can only lower this, never raise it past the plan.
+			const enabledByDefault = planCheck.allowed && formData.get('start_enabled') !== 'false';
 
 			const result = await createAutomation(db, {
 				guild_id: guildId,
