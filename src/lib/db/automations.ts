@@ -1809,6 +1809,46 @@ export async function getAutomationLogs(
 }
 
 /**
+ * The most recent logged run of each given automation, keyed by automation id.
+ * One query for the whole list page; automations that never ran are absent.
+ * @param {D1Database} db
+ * @param {string} guildId
+ * @param {number[]} automationIds
+ * @returns {Promise<Record<number, {success: boolean, error_message: string|null, created_at: string}>>}
+ */
+export async function getLastRunsForAutomations(db, guildId, automationIds) {
+	const ids = (automationIds || []).map(Number).filter((n) => Number.isInteger(n));
+	if (!db || ids.length === 0) return {};
+	try {
+		const marks = ids.map(() => '?').join(',');
+		const rows = await db
+			.prepare(
+				`SELECT automation_id, success, error_message, created_at
+         FROM automation_logs
+         WHERE id IN (
+           SELECT MAX(id) FROM automation_logs
+           WHERE guild_id = ? AND automation_id IN (${marks})
+           GROUP BY automation_id
+         )`
+			)
+			.bind(guildId, ...ids)
+			.all();
+		const out = {};
+		for (const r of rows.results || []) {
+			out[r.automation_id] = {
+				success: !!r.success,
+				error_message: r.error_message || null,
+				created_at: r.created_at,
+			};
+		}
+		return out;
+	} catch (error) {
+		log.error('Failed to get last automation runs:', error);
+		return {};
+	}
+}
+
+/**
  * Toggle automation enabled state (supports both numeric ID and public_id hash)
  * @param {D1Database} db
  * @param {number|string} id - Numeric ID or public_id hash

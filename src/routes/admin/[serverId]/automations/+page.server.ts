@@ -7,6 +7,7 @@ import {
 	FILTER_TYPES,
 	getAutomationLogs,
 	getAutomations,
+	getLastRunsForAutomations,
 	TEMPLATE_VARIABLES,
 	updateAutomation,
 } from '$lib/db/automations.js';
@@ -46,6 +47,8 @@ export async function load({ cookies, platform, parent, url, params }) {
 	let automations = [];
 	let total = 0;
 	let recentLogs = [];
+	let lastRuns = {};
+	let counts = { total: 0, enabled: 0 };
 
 	log.info(`[Automations Page] Loading automations for guild: ${guildId}, db available: ${!!db}`);
 
@@ -66,6 +69,15 @@ export async function load({ cookies, platform, parent, url, params }) {
 			// Get recent automation logs
 			const logsResult = await getAutomationLogs(db, guildId, { limit: 10 });
 			recentLogs = logsResult.logs;
+
+			lastRuns = await getLastRunsForAutomations(
+				db,
+				guildId,
+				automations.map((a) => a.id)
+			);
+			const enabledResult = await getAutomations(db, guildId, { enabled: true, limit: 1 });
+			const allResult = await getAutomations(db, guildId, { limit: 1 });
+			counts = { total: allResult.total, enabled: enabledResult.total };
 		} catch (error) {
 			log.error('Failed to fetch automations:', error);
 		}
@@ -84,6 +96,8 @@ export async function load({ cookies, platform, parent, url, params }) {
 			hasPrev: page > 1,
 		},
 		recentLogs,
+		lastRuns,
+		counts,
 		// Meta info for the UI
 		actionTypes: ACTION_TYPES,
 		filterTypes: FILTER_TYPES,

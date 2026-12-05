@@ -6,13 +6,24 @@
 	import { getDiscordEventTypeMeta } from '$lib/discord/event-metadata.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
 	import { formatChartDate, formatDate as tzFormatDate, parseUTCDate } from '$lib/timezone.js';
+	import { fetchChannelsWithCache, fetchRolesWithCache } from '$lib/discord/cache.js';
+	import { getTranslator } from '$lib/i18n.js';
+	import {
+		BOT_COMMAND_FILTER_KEYS,
+		nameLookup,
+		normalizeStoredFilters,
+		normalizeTriggers,
+		parseStoredActions,
+		relativeTime,
+		summarize,
+	} from '$lib/automation/editor.js';
 
 	let { data, form } = $props();
+	const tr = getTranslator();
 
-	let showLogs = $state(false);
+	let showLogs = $state(page.url.searchParams.has('logs'));
 	let processingId = $state(null);
 	let expandedLogId = $state(null);
-	const MAX_VISIBLE_TRIGGERS = 3;
 
 	function toggleLogExpand(logId) {
 		expandedLogId = expandedLogId === logId ? null : logId;
@@ -123,65 +134,72 @@
 		}
 	});
 
-	// Get event category for an event type
-	function getEventCategory(eventType) {
-		return data.eventTypes[eventType]?.category || 'other';
+	// Names for the plain-words summaries (channels and roles are fetched once).
+	let sharedChannels = $state<any>(null);
+	let sharedRoles = $state<any>(null);
+	$effect(() => {
+		const id = data.selectedGuildId;
+		if (!id || data.automations.length === 0) return;
+		fetchChannelsWithCache(id)
+			.then((c) => (sharedChannels = c))
+			.catch(() => (sharedChannels = []));
+		fetchRolesWithCache(id)
+			.then((r) => (sharedRoles = r))
+			.catch(() => (sharedRoles = []));
+	});
+
+	let query = $state('');
+	const now = new Date();
+	const names = $derived(nameLookup(sharedChannels, sharedRoles));
+
+	function summaryFor(automation) {
+		const filters = normalizeStoredFilters(automation.trigger_filters, data.filterTypes);
+		const bot = {
+			bot: filters.target_bot_id,
+			command: filters.command_name,
+			result: filters.command_result,
+		};
+		for (const k of BOT_COMMAND_FILTER_KEYS) delete filters[k];
+		return summarize(
+			{
+				name: automation.name,
+				triggers: normalizeTriggers(
+					automation.trigger_events?.length
+						? automation.trigger_events
+						: automation.trigger_event
+				),
+				filters,
+				actions: parseStoredActions(automation, data.actionTypes),
+				bot,
+			},
+			{
+				eventTypes: data.eventTypes,
+				actionTypes: data.actionTypes,
+				filterTypes: data.filterTypes,
+			},
+			names,
+			tr
+		);
 	}
 
-	// Get category info
-	function getCategoryInfo(category) {
-		return data.eventCategories[category] || { name: category, icon: '📌', color: '#888' };
-	}
+	const cards = $derived(
+		data.automations.map((automation) => ({
+			automation,
+			summary: summaryFor(automation),
+			run: data.lastRuns?.[automation.id] ?? null,
+		}))
+	);
 
-	// Get action type info
-	function getActionInfo(actionType) {
-		return data.actionTypes[actionType] || { name: actionType, icon: '⚡', description: '' };
-	}
-
-	// Collapse triggers: if all events in a category are selected, show "CATEGORY: *" instead
-	function collapseTriggers(triggers) {
-		// Group triggers by category
-		const byCategory: Record<string, any[]> = {};
-		for (const trigger of triggers) {
-			const cat = getEventCategory(trigger);
-			if (!byCategory[cat]) byCategory[cat] = [];
-			byCategory[cat].push(trigger);
-		}
-
-		// Count total events per category from the full event type list
-		const totalPerCategory = {};
-		for (const [_eventType, info] of Object.entries(data.eventTypes)) {
-			const cat = info.category || 'other';
-			totalPerCategory[cat] = (totalPerCategory[cat] || 0) + 1;
-		}
-
-		const result = [];
-		const handledCategories = new Set();
-
-		for (const [cat, catTriggers] of Object.entries(byCategory)) {
-			if (totalPerCategory[cat] && catTriggers.length >= totalPerCategory[cat]) {
-				// All events in this category are selected — collapse
-				result.push({ label: `${cat.toUpperCase()}: *`, category: cat, collapsed: true });
-				handledCategories.add(cat);
-			}
-		}
-
-		// Add individual triggers for non-collapsed categories
-		for (const trigger of triggers) {
-			const cat = getEventCategory(trigger);
-			if (!handledCategories.has(cat)) {
-				const eventMeta = getDiscordEventTypeMeta(trigger, { fallbackCategory: cat });
-				result.push({
-					label: eventMeta.description,
-					icon: eventMeta.icon,
-					category: cat,
-					collapsed: false,
-				});
-			}
-		}
-
-		return result;
-	}
+	const visibleAutomations = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		if (!q) return cards;
+		return cards.filter(
+			({ automation, summary }) =>
+				automation.name?.toLowerCase().includes(q) ||
+				automation.description?.toLowerCase().includes(q) ||
+				summary.sentence.toLowerCase().includes(q)
+		);
+	});
 
 	// Format relative time
 	function formatRelativeTime(dateString) {
@@ -205,31 +223,32 @@
 </script>
 
 <svelte:head>
-	<title>Automations | SpaceBot Admin</title>
+	<title>{tr('automations.list.title')} | SpaceBot Admin</title>
 </svelte:head>
 
 <div class="automations-page">
-	<a href="/admin/{selectedGuildId}" class="back-link">← Back to Dashboard</a>
+	<a href="/admin/{selectedGuildId}" class="back-link">← {tr('automations.list.backDashboard')}</a
+	>
 
 	<header class="page-header">
 		<div class="header-content">
 			<h1>
 				<span class="header-icon">⚡</span>
-				Automations
+				{tr('automations.list.title')}
 			</h1>
-			<p class="header-subtitle">Create automatic actions triggered by Discord events</p>
+			<p class="header-subtitle">{tr('automations.list.subtitle')}</p>
 		</div>
 		<div class="header-actions">
 			<button class="btn btn-secondary" onclick={() => (showLogs = !showLogs)}>
 				<span>📋</span>
-				{showLogs ? 'Hide Logs' : 'View Logs'}
+				{showLogs ? tr('automations.list.hideLogs') : tr('automations.list.viewLogs')}
 			</button>
 			<a href="/admin/{selectedGuildId}/automations/templates" class="btn btn-secondary">
-				Templates
+				{tr('automations.list.templates')}
 			</a>
 			<a href="/admin/{selectedGuildId}/automations/new" class="btn btn-primary">
 				<span>➕</span>
-				Create Automation
+				{tr('automations.list.create')}
 			</a>
 		</div>
 	</header>
@@ -427,51 +446,63 @@
 
 	<!-- Automations List -->
 	<section class="automations-list">
-		{#if data.automations.length === 0}
+		{#if data.automations.length === 0 && !data.filters.enabled && !data.filters.eventType}
 			<div class="empty-state-card">
 				<div class="empty-icon">🤖</div>
-				<h2>No Automations Yet</h2>
-				<p>Create your first automation to get started.</p>
-				<a
-					href="/admin/{selectedGuildId}/automations/templates"
-					class="btn btn-primary btn-lg"
-				>
-					Start from a template
-				</a>
-				<a href="/admin/{selectedGuildId}/automations/new" class="btn btn-secondary btn-lg">
-					<span>➕</span>
-					Create Your First Automation
-				</a>
+				<h2>{tr('automations.list.emptyTitle')}</h2>
+				<p>{tr('automations.list.emptyBody')}</p>
+				<div class="empty-ctas">
+					<a
+						href="/admin/{selectedGuildId}/automations/templates"
+						class="btn btn-primary btn-lg"
+					>
+						{tr('automations.list.fromTemplate')}
+					</a>
+					<a
+						href="/admin/{selectedGuildId}/automations/new"
+						class="btn btn-secondary btn-lg"
+					>
+						{tr('automations.list.createFirst')}
+					</a>
+				</div>
 			</div>
 		{:else}
-			<div class="automation-grid">
-				{#each data.automations as automation}
-					{@const triggers =
-						automation.trigger_events ||
-						(automation.trigger_event ? [automation.trigger_event] : [])}
-					{@const displayTriggers = collapseTriggers(triggers)}
-					{@const visibleTriggers = displayTriggers.slice(0, MAX_VISIBLE_TRIGGERS)}
-					{@const hasMoreTriggers = displayTriggers.length > MAX_VISIBLE_TRIGGERS}
-					{@const actionInfo = getActionInfo(automation.action_type)}
-					<div class="automation-card {automation.enabled ? '' : 'disabled'}">
-						<div class="automation-header">
-							<div class="automation-triggers">
-								{#each visibleTriggers as trigger}
-									{@const triggerCategoryInfo = getCategoryInfo(trigger.category)}
-									<div
-										class="automation-trigger"
-										style="--category-color: {triggerCategoryInfo.color}"
-									>
-										<span class="trigger-icon"
-											>{trigger.icon || triggerCategoryInfo.icon}</span
-										>
-										<span class="trigger-event">{trigger.label}</span>
-									</div>
-								{/each}
-								{#if hasMoreTriggers}
-									<div class="automation-trigger-more">and more</div>
-								{/if}
-							</div>
+			<div class="toolbar">
+				<input
+					type="search"
+					class="search"
+					bind:value={query}
+					placeholder={tr('automations.list.search')}
+					aria-label={tr('automations.list.search')}
+				/>
+				<div class="seg" role="group" aria-label={tr('automations.list.filter')}>
+					<a href="?" class:active={!data.filters.enabled}>
+						{tr('automations.list.all')}
+						<span>{data.counts?.total ?? data.total}</span>
+					</a>
+					<a href="?enabled=true" class:active={data.filters.enabled === 'true'}>
+						{tr('automations.on')}
+						<span>{data.counts?.enabled ?? ''}</span>
+					</a>
+					<a href="?enabled=false" class:active={data.filters.enabled === 'false'}>
+						{tr('automations.off')}
+						<span>{data.counts ? data.counts.total - data.counts.enabled : ''}</span>
+					</a>
+				</div>
+			</div>
+
+			{#if visibleAutomations.length === 0}
+				<div class="empty-state-card slim">
+					<p>{tr('automations.list.noMatches')}</p>
+				</div>
+			{/if}
+
+			<ul class="automation-grid">
+				{#each visibleAutomations as { automation, summary, run } (automation.id)}
+					{@const editHref = `/admin/${selectedGuildId}/automations/${automation.public_id || automation.id}`}
+					<li class="automation-card" class:disabled={!automation.enabled}>
+						<div class="card-top">
+							<a class="automation-name" href={editHref}>{automation.name}</a>
 							<form
 								method="POST"
 								action="?/toggle"
@@ -496,55 +527,73 @@
 								<input type="hidden" name="enabled" value={!automation.enabled} />
 								<button
 									type="submit"
-									class="toggle-btn {automation.enabled ? 'enabled' : ''}"
-									title={automation.enabled ? 'Disable' : 'Enable'}
+									class="switch {automation.enabled ? 'on' : ''}"
+									role="switch"
+									aria-checked={automation.enabled}
+									aria-label="{automation.name}: {automation.enabled
+										? tr('automations.on')
+										: tr('automations.off')}"
+									title={automation.enabled
+										? tr('automations.list.turnOff')
+										: tr('automations.list.turnOn')}
 									disabled={processingId === automation.id}
 								>
-									<span class="toggle-track">
-										<span class="toggle-thumb"></span>
-									</span>
+									<span class="toggle-track"
+										><span class="toggle-thumb"></span></span
+									>
+									<span class="switch-label"
+										>{automation.enabled
+											? tr('automations.on')
+											: tr('automations.off')}</span
+									>
 								</button>
 							</form>
 						</div>
 
-						<div class="automation-body">
-							<h3 class="automation-name">{automation.name}</h3>
-							{#if automation.description}
-								<p class="automation-description">{automation.description}</p>
-							{/if}
+						{#if automation.description}
+							<p class="automation-description">{automation.description}</p>
+						{/if}
 
-							<div class="automation-action">
-								<span class="action-icon">{actionInfo.icon}</span>
-								<span class="action-name">{actionInfo.name}</span>
-							</div>
+						<p class="sentence" class:incomplete={summary.incomplete}>
+							{summary.sentence}
+						</p>
 
-							{#if automation.trigger_filters && Object.keys(automation.trigger_filters).length > 0}
-								<div class="automation-filters">
-									<span class="filter-label">🎯 Filters:</span>
-									{#each Object.entries(automation.trigger_filters) as [key, value]}
-										<span class="filter-tag">{key}: {value}</span>
-									{/each}
-								</div>
-							{/if}
-						</div>
-
-						<div class="automation-footer">
-							<div class="automation-stats">
-								<span class="stat" title="Times triggered">
-									🔄 {automation.trigger_count || 0}
-								</span>
-								<span class="stat" title="Last triggered">
-									🕐 {formatRelativeTime(automation.last_triggered_at)}
+						<div class="card-foot">
+							<div class="run-status">
+								{#if run}
+									<span class="badge {run.success ? 'ok' : 'bad'}">
+										{run.success
+											? tr('automations.list.lastOk')
+											: tr('automations.list.lastFailed')}
+									</span>
+									<span class="when"
+										>{relativeTime(run.created_at, now, tr) ??
+											run.created_at}</span
+									>
+								{:else if automation.last_triggered_at}
+									<span class="when"
+										>{tr('automations.lastRun', {
+											when:
+												relativeTime(
+													automation.last_triggered_at,
+													now,
+													tr
+												) ?? '',
+										})}</span
+									>
+								{:else}
+									<span class="when">{tr('automations.neverRun')}</span>
+								{/if}
+								<span class="when" title={tr('automations.list.timesRun')}>
+									· {tr('automations.timesRun', {
+										count: automation.trigger_count || 0,
+									})}
 								</span>
 							</div>
 							<div class="automation-actions">
-								<a
-									href="/admin/{selectedGuildId}/automations/{automation.public_id ||
-										automation.id}"
-									class="btn btn-sm btn-secondary"
+								<a href={editHref} class="btn btn-sm btn-secondary"
+									>{tr('automations.list.edit')}</a
 								>
-									✏️ Edit
-								</a>
 								<form
 									method="POST"
 									action="?/delete"
@@ -560,7 +609,14 @@
 										};
 									}}
 									onsubmit={(e) => {
-										if (!confirm('Delete this automation?')) e.preventDefault();
+										if (
+											!confirm(
+												tr('automations.list.confirmDelete', {
+													name: automation.name,
+												})
+											)
+										)
+											e.preventDefault();
 									}}
 								>
 									<input
@@ -571,32 +627,38 @@
 									<input type="hidden" name="guild_id" value={selectedGuildId} />
 									<button
 										type="submit"
-										class="btn btn-sm btn-danger"
+										class="btn btn-sm btn-danger-outline"
 										disabled={processingId === automation.id}
 									>
-										{processingId === automation.id ? '...' : '🗑️ Delete'}
+										{tr('automations.delete')}
 									</button>
 								</form>
 							</div>
 						</div>
-					</div>
+						{#if run && !run.success && run.error_message}
+							<p class="run-error">{run.error_message}</p>
+						{/if}
+					</li>
 				{/each}
-			</div>
+			</ul>
 
 			<!-- Pagination -->
 			{#if data.pagination.totalPages > 1}
 				<div class="pagination">
 					{#if data.pagination.hasPrev}
 						<a href="?page={data.pagination.page - 1}" class="btn btn-secondary"
-							>← Previous</a
+							>← {tr('automations.list.prev')}</a
 						>
 					{/if}
 					<span class="pagination-info">
-						Page {data.pagination.page} of {data.pagination.totalPages}
+						{tr('automations.list.page', {
+							page: data.pagination.page,
+							total: data.pagination.totalPages,
+						})}
 					</span>
 					{#if data.pagination.hasNext}
 						<a href="?page={data.pagination.page + 1}" class="btn btn-secondary"
-							>Next →</a
+							>{tr('automations.list.next')} →</a
 						>
 					{/if}
 				</div>
@@ -727,160 +789,213 @@
 	/* Empty State */
 	.empty-state-card {
 		text-align: center;
-		padding: 4rem 2rem;
-		background: var(--bg-secondary, #2f3136);
-		border-radius: 16px;
-		border: 2px dashed var(--border-color, #40444b);
+		padding: 3rem 1.25rem;
+		background: var(--color-surface);
+		border-radius: var(--radius-xl);
+		border: 2px dashed var(--color-border-strong);
+	}
+
+	.empty-state-card.slim {
+		padding: 1.25rem;
+		margin-bottom: 1rem;
 	}
 
 	.empty-icon {
-		font-size: 4rem;
-		margin-bottom: 1rem;
+		font-size: 3.5rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.empty-state-card h2 {
 		margin: 0 0 0.5rem;
-		font-size: 1.5rem;
+		font-size: 1.4rem;
 	}
 
 	.empty-state-card p {
 		color: var(--text-muted);
-		margin: 0 0 1.5rem;
+		margin: 0 auto 1.25rem;
+		max-width: 32rem;
 	}
 
-	/* Automation Grid */
-	.automation-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 1rem;
+	.empty-state-card.slim p {
+		margin: 0;
+	}
+
+	.empty-ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		justify-content: center;
+	}
+
+	/* Toolbar */
+	.toolbar {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		margin-bottom: 1rem;
 	}
 
 	@media (min-width: 640px) {
-		.automation-grid {
-			gap: 1.5rem;
+		.toolbar {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.search {
+			max-width: 22rem;
 		}
 	}
 
-	@media (min-width: 768px) {
+	.search {
+		width: 100%;
+		padding: 0.6rem 0.8rem;
+		background: var(--color-surface-elevated);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		color: var(--color-text);
+		font-size: 1rem;
+	}
+
+	.seg {
+		display: inline-flex;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		align-self: flex-start;
+	}
+
+	.seg a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.85rem;
+		font-size: 0.85rem;
+		color: var(--color-text-secondary);
+		text-decoration: none;
+		background: var(--color-surface);
+	}
+
+	.seg a + a {
+		border-left: 1px solid var(--color-border);
+	}
+
+	.seg a span {
+		font-size: 0.75rem;
+		color: var(--color-text-muted);
+	}
+
+	.seg a.active {
+		background: var(--color-primary-soft);
+		color: var(--color-text);
+		font-weight: 600;
+	}
+
+	/* Automation cards */
+	.automation-grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 0.9rem;
+	}
+
+	@media (min-width: 900px) {
 		.automation-grid {
-			grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 1500px) {
+		.automation-grid {
+			grid-template-columns: 1fr 1fr 1fr;
 		}
 	}
 
 	.automation-card {
-		background: var(--bg-secondary, #2f3136);
-		border-radius: 12px;
-		overflow: hidden;
-		border: 1px solid var(--border-color, #40444b);
-		transition:
-			transform 0.2s,
-			box-shadow 0.2s;
-	}
-
-	.automation-card:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-	}
-
-	.automation-card.disabled {
-		opacity: 0.6;
-	}
-
-	.automation-header {
 		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: 0.75rem;
-		background: var(--bg-tertiary, #36393f);
-		border-bottom: 1px solid var(--border-color, #40444b);
-		gap: 0.5rem;
-	}
-
-	@media (min-width: 640px) {
-		.automation-header {
-			padding: 1rem;
-		}
-	}
-
-	.automation-triggers {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.375rem;
-		align-items: center;
-		flex: 1;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 1rem;
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-left: 4px solid var(--color-success);
+		border-radius: var(--radius-lg);
 		min-width: 0;
 	}
 
-	.automation-trigger {
+	.automation-card.disabled {
+		border-left-color: var(--color-border-strong);
+	}
+
+	.automation-card.disabled .sentence {
+		opacity: 0.65;
+	}
+
+	.card-top {
 		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0.25rem 0.5rem;
-		background: color-mix(in srgb, var(--category-color) 20%, transparent);
-		border: 1px solid color-mix(in srgb, var(--category-color) 30%, transparent);
-		border-radius: 6px;
-		font-size: 0.675rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.5px;
-		/* Mix with --color-text so light categories stay readable in light mode
-		   and dark categories stay readable in dark mode */
-		color: color-mix(in srgb, var(--category-color) 40%, var(--color-text));
-		overflow: hidden;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 0.75rem;
 	}
 
-	@media (min-width: 640px) {
-		.automation-trigger {
-			font-size: 0.75rem;
-			gap: 0.5rem;
-			padding: 0.25rem 0.75rem;
-		}
-	}
-
-	.automation-trigger-more {
-		font-size: 0.675rem;
+	.automation-name {
+		font-size: 1.05rem;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.5px;
-		color: var(--text-muted, #9ca3af);
+		color: var(--color-text);
+		text-decoration: none;
+		overflow-wrap: anywhere;
 	}
 
-	@media (min-width: 640px) {
-		.automation-trigger-more {
-			font-size: 0.75rem;
-		}
+	.automation-name:hover {
+		color: var(--color-primary);
 	}
 
-	.trigger-event {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.automation-description {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--text-muted);
 	}
 
-	.trigger-icon {
-		font-size: 1rem;
+	.sentence {
+		margin: 0;
+		padding: 0.6rem 0.75rem;
+		font-size: 0.92rem;
+		line-height: 1.45;
+		background: var(--color-background-alt);
+		border-radius: var(--radius-md);
+		overflow-wrap: anywhere;
 	}
 
-	/* Toggle Button */
-	.toggle-btn {
+	.sentence.incomplete {
+		border: 1px dashed var(--color-warning);
+	}
+
+	.switch {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex: none;
 		background: none;
 		border: none;
+		padding: 0.15rem;
+		color: var(--color-text-muted);
+		font-size: 0.8rem;
 		cursor: pointer;
-		padding: 0;
+	}
+
+	.switch:disabled {
+		opacity: 0.6;
 	}
 
 	.toggle-track {
-		display: block;
+		position: relative;
 		width: 44px;
 		height: 24px;
-		background: var(--bg-primary, #202225);
 		border-radius: 12px;
-		position: relative;
-		transition: background 0.2s;
-	}
-
-	.toggle-btn.enabled .toggle-track {
-		background: var(--accent-color, #5865f2);
+		background: var(--color-border-strong);
+		transition: background var(--transition-normal);
 	}
 
 	.toggle-thumb {
@@ -889,118 +1004,76 @@
 		left: 2px;
 		width: 20px;
 		height: 20px;
-		background: white;
 		border-radius: 50%;
-		transition: transform 0.2s;
+		background: white;
+		transition: transform var(--transition-normal);
 	}
 
-	.toggle-btn.enabled .toggle-thumb {
+	.switch.on .toggle-track {
+		background: var(--color-success);
+	}
+
+	.switch.on .toggle-thumb {
 		transform: translateX(20px);
 	}
 
-	.automation-body {
-		padding: 1rem;
-	}
-
-	.automation-name {
-		margin: 0 0 0.5rem;
-		font-size: 1.1rem;
-	}
-
-	.automation-description {
-		color: var(--text-muted);
-		font-size: 0.875rem;
-		margin: 0 0 1rem;
-	}
-
-	.automation-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.375rem 0.75rem;
-		background: var(--bg-tertiary, #36393f);
-		border-radius: 6px;
-		font-size: 0.875rem;
-	}
-
-	.automation-filters {
-		margin-top: 1rem;
-		font-size: 0.75rem;
-	}
-
-	.filter-label {
-		color: var(--text-muted);
-	}
-
-	.filter-tag {
-		display: inline-block;
-		padding: 0.125rem 0.5rem;
-		background: var(--bg-primary, #202225);
-		border-radius: 4px;
-		margin-left: 0.5rem;
-		font-family: monospace;
-	}
-
-	.automation-footer {
+	.card-foot {
 		display: flex;
 		flex-direction: column;
-		padding: 0.75rem;
-		border-top: 1px solid var(--border-color, #40444b);
-		gap: 0.75rem;
+		gap: 0.6rem;
 	}
 
 	@media (min-width: 480px) {
-		.automation-footer {
+		.card-foot {
 			flex-direction: row;
-			justify-content: space-between;
 			align-items: center;
-			padding: 1rem;
-			gap: 0.5rem;
+			justify-content: space-between;
 		}
 	}
 
-	.automation-stats {
+	.run-status {
 		display: flex;
-		gap: 1rem;
-		font-size: 0.75rem;
-		color: var(--text-muted);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.3rem 0.5rem;
+		font-size: 0.8rem;
+	}
+
+	.when {
+		color: var(--color-text-muted);
+	}
+
+	.badge {
+		padding: 0.1rem 0.5rem;
+		border-radius: var(--radius-full);
+		font-size: 0.72rem;
+		font-weight: 600;
+	}
+
+	.badge.ok {
+		background: var(--color-success-soft);
+		color: var(--color-success);
+	}
+
+	.badge.bad {
+		background: var(--color-danger-soft);
+		color: var(--color-danger);
+	}
+
+	.run-error {
+		margin: 0;
+		font-size: 0.8rem;
+		color: var(--color-danger);
+		overflow-wrap: anywhere;
 	}
 
 	.automation-actions {
 		display: flex;
-		gap: 0.5rem;
-		width: 100%;
-	}
-
-	.automation-actions .btn {
-		flex: 1;
+		gap: 0.4rem;
 	}
 
 	.automation-actions form {
-		display: inline;
-		flex: 1;
-	}
-
-	.automation-actions form .btn {
-		width: 100%;
-	}
-
-	@media (min-width: 480px) {
-		.automation-actions {
-			width: auto;
-		}
-
-		.automation-actions .btn {
-			flex: initial;
-		}
-
-		.automation-actions form {
-			flex: initial;
-		}
-
-		.automation-actions form .btn {
-			width: auto;
-		}
+		display: contents;
 	}
 
 	/* Logs Section */
