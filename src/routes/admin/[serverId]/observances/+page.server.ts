@@ -13,6 +13,7 @@ import {
 } from '$lib/anniversaries.js';
 import { CHANNEL_TYPES, getGuildChannels } from '$lib/db/guild-channels.js';
 import { hasFullAdminPermission } from '$lib/discord/guilds.js';
+import { observancesAvailable } from '$lib/observances-access.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { TIMEZONE_OPTIONS } from '$lib/timezone.js';
 
@@ -24,6 +25,8 @@ export async function load({ cookies, platform, parent, params }) {
 	if (!/^\d{17,20}$/.test(params.serverId)) {
 		throw redirect(302, '/admin');
 	}
+
+	if (!observancesAvailable(params.serverId)) throw redirect(302, `/admin/${params.serverId}`);
 
 	const parentData = await parent();
 	const userId = cookies.get('discord_user_id');
@@ -80,6 +83,8 @@ export async function load({ cookies, platform, parent, params }) {
 /** @type {import('./$types').Actions} */
 export const actions = {
 	save: async ({ request, cookies, platform, params }) => {
+		if (!observancesAvailable(params.serverId))
+			return fail(403, { error: 'Not available on this server' });
 		const userId = cookies.get('discord_user_id');
 		if (!userId) return fail(401, { error: 'Not signed in' });
 

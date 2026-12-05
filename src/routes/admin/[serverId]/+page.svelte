@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { observancesAvailable } from '$lib/observances-access.js';
 	import { toast } from '$lib/toast.svelte.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { formatChartDate } from '$lib/timezone.js';
@@ -315,14 +316,16 @@
 					</div>
 					<span class="quick-link-arrow">→</span>
 				</a>
-				<a href="/admin/{data.serverId}/observances" class="quick-link-card">
-					<div class="quick-link-icon">🕯️</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.observances')}</span>
-						<span class="quick-link-desc">{tr('adash.links.observancesDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
+				{#if observancesAvailable(data.serverId)}
+					<a href="/admin/{data.serverId}/observances" class="quick-link-card">
+						<div class="quick-link-icon">🕯️</div>
+						<div class="quick-link-info">
+							<span class="quick-link-title">{tr('adash.links.observances')}</span>
+							<span class="quick-link-desc">{tr('adash.links.observancesDesc')}</span>
+						</div>
+						<span class="quick-link-arrow">→</span>
+					</a>
+				{/if}
 				<a href="/admin/{data.serverId}/scheduled-server-events" class="quick-link-card">
 					<div class="quick-link-icon">📅</div>
 					<div class="quick-link-info">
