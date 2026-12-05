@@ -4,6 +4,14 @@
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { formatChartDate } from '$lib/timezone.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
+	import {
+		atLimit,
+		buildAttention,
+		buildChecklist,
+		buildDestinationGroups,
+		checklistDone,
+		filterGroups,
+	} from '$lib/dashboard-guide.js';
 
 	const tr = getTranslator();
 	const dateLocale = getLocale() === 'es' ? 'es-ES' : 'en-US';
@@ -52,10 +60,6 @@
 			});
 	});
 
-	const reauthUrl = $derived(
-		`/api/auth/discord?return_to=${encodeURIComponent(`/admin/${data.serverId}`)}`
-	);
-
 	// Merges the client-fetched stats (once loaded for the current server) over
 	// the shell/cached defaults from the page load.
 	const dashboard = $derived(
@@ -74,6 +78,13 @@
 	);
 
 	const isDashboardLoading = $derived(statsLoading);
+
+	// True once the numbers are real: live stats arrived, or the page load served them from the
+	// cache. In a cold shell the counts are placeholder zeros, and nothing below may treat them
+	// as fact.
+	const statsReady = $derived(
+		(liveStats !== null && statsServerId === data.serverId) || data.loadMeta?.source === 'cache'
+	);
 
 	// Fire a toast once per new form-action result (reference comparison, so a
 	// plain non-$state holder is intentional — $state would loop the effect).
@@ -148,6 +159,68 @@
 		if (value.length <= max) return value;
 		return `${value.slice(0, max - 1)}...`;
 	}
+
+	// ---- Guidance: what needs attention, what to set up, where to go ------------------------
+
+	const guideInput = $derived({
+		serverId: data.serverId,
+		botInGuild: data.botInGuild,
+		sessionExpired: statsSessionExpired,
+		isFullAdmin: !!data.hasFullAdminAccess,
+		commandSync: data.commandSync ?? null,
+		featureCounts: statsReady ? (dashboard.featureCounts ?? null) : null,
+		planLimits: statsReady ? (dashboard.planLimits ?? null) : null,
+		loggingChannelId: statsReady ? (dashboard.settings?.loggingChannelId ?? null) : undefined,
+		voiceCleanupChannels: data.voiceCleanupChannels ?? null,
+	});
+
+	const attention = $derived(buildAttention(guideInput));
+	const urgent = $derived(attention.filter((i) => i.severity !== 'info'));
+	const suggestions = $derived(attention.filter((i) => i.severity === 'info'));
+	const checklist = $derived(buildChecklist(guideInput));
+	const checklistComplete = $derived(
+		checklist.length > 0 && checklistDone(checklist) === checklist.length
+	);
+
+	const groups = $derived(
+		buildDestinationGroups({
+			serverId: data.serverId,
+			isFullAdmin: !!data.hasFullAdminAccess,
+			isSuperAdmin: !!data.isSuperAdmin,
+			observances: observancesAvailable(data.serverId),
+		})
+	);
+
+	let query = $state('');
+	const visibleGroups = $derived(
+		filterGroups(
+			groups,
+			query,
+			(id) => `${tr(`adash.links.${id}`)} ${tr(`adash.links.${id}Desc`)}`
+		)
+	);
+
+	const syncState = $derived(
+		data.commandSync?.lastError ? 'error' : data.commandSync?.syncedAt ? 'ok' : 'pending'
+	);
+	function syncedDate(value) {
+		if (!value) return '';
+		// D1 stores UTC as "YYYY-MM-DD HH:MM:SS".
+		const date = new Date(String(value).replace(' ', 'T') + 'Z');
+		return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(dateLocale);
+	}
+
+	function usageFor(kind) {
+		const fc = statsReady ? dashboard.featureCounts?.[kind] : null;
+		if (!fc) return null;
+		const limit =
+			kind === 'integrations'
+				? null
+				: (dashboard.planLimits?.[
+						kind === 'commands' ? 'max_commands' : 'max_automations'
+					] ?? null);
+		return { fc, limit, capped: atLimit(fc.active, limit) };
+	}
 </script>
 
 <svelte:head>
@@ -179,261 +252,259 @@
 			</div>
 		</div>
 	{:else}
-		<!-- Main Dashboard -->
+		<!-- Identity and health -->
 		<header class="dashboard-header">
-			<div class="header-content">
-				<div class="guild-header">
-					{#if data.guild?.icon}
-						<img
-							src="https://cdn.discordapp.com/icons/{data.serverId}/{data.guild
-								.icon}.png"
-							alt="{data.guild?.name} icon"
-							class="guild-icon"
-						/>
-					{:else}
-						<div class="guild-icon-placeholder">
-							{data.guild?.name?.charAt(0).toUpperCase() || '?'}
-						</div>
-					{/if}
-					<div class="guild-text">
-						<h1>{data.guild?.name || tr('adash.unknownServer')}</h1>
-						<span class="guild-id">ID: {data.serverId}</span>
+			<div class="guild-header">
+				{#if data.guild?.icon}
+					<img
+						src="https://cdn.discordapp.com/icons/{data.serverId}/{data.guild.icon}.png"
+						alt="{data.guild?.name} icon"
+						class="guild-icon"
+					/>
+				{:else}
+					<div class="guild-icon-placeholder">
+						{data.guild?.name?.charAt(0).toUpperCase() || '?'}
 					</div>
+				{/if}
+				<div class="guild-text">
+					<h1>{data.guild?.name || tr('adash.unknownServer')}</h1>
+					<span class="guild-id">ID: {data.serverId}</span>
 				</div>
 			</div>
+			<ul class="health" aria-label={tr('adash.attn.heading')}>
+				<li class="pill {data.botInGuild ? 'pill-ok' : 'pill-bad'}">
+					<span class="dot"></span>
+					{data.botInGuild ? tr('adash.health.botIn') : tr('adash.health.botOut')}
+				</li>
+				{#if data.botInGuild}
+					<li
+						class="pill {syncState === 'ok'
+							? 'pill-ok'
+							: syncState === 'error'
+								? 'pill-bad'
+								: 'pill-wait'}"
+						title={syncState === 'ok'
+							? tr('adash.health.syncedAt', {
+									date: syncedDate(data.commandSync?.syncedAt),
+								})
+							: undefined}
+					>
+						<span class="dot"></span>
+						{syncState === 'ok'
+							? tr('adash.health.synced')
+							: syncState === 'error'
+								? tr('adash.health.syncError')
+								: tr('adash.health.syncing')}
+					</li>
+				{/if}
+				{#if dashboard.planLimits?.plan && data.hasFullAdminAccess}
+					<li class="pill pill-plan plan-{dashboard.planLimits.plan}">
+						{dashboard.planLimits.plan}
+						{tr('adash.planWord')}
+					</li>
+				{/if}
+				{#if data.hasFullAdminAccess && statsReady && dashboard.settings?.loggingChannelName}
+					<li class="pill">
+						#{dashboard.settings.loggingChannelName ||
+							dashboard.settings.loggingChannelId}
+					</li>
+				{/if}
+			</ul>
 		</header>
 
-		{#if statsSessionExpired}
-			<div class="warning-banner">
-				<span class="warning-icon">🔑</span>
-				<div class="warning-content">
-					<strong>{tr('adash.sessionExpired')}</strong>
-					<p>{tr('adash.sessionExpiredDesc')}</p>
-				</div>
-				<a href={reauthUrl} class="btn btn-primary btn-sm">{tr('adash.signInAgain')}</a>
+		<!-- Needs attention -->
+		<section class="attention" aria-labelledby="attn-h">
+			<div class="section-head">
+				<h2 id="attn-h">{tr('adash.attn.heading')}</h2>
+				{#if urgent.length > 0}<span class="count">{urgent.length}</span>{/if}
 			</div>
-		{/if}
-
-		{#if !data.botInGuild}
-			<div class="warning-banner">
-				<span class="warning-icon">⚠️</span>
-				<div class="warning-content">
-					<strong>{tr('adash.botNotInstalled')}</strong>
-					<p>{tr('adash.botNotInstalledDesc')}</p>
-				</div>
-				<a href="/api/auth/discord?flow=install" class="btn btn-primary btn-sm"
-					>{tr('adash.addBotShort')}</a
-				>
-			</div>
-		{/if}
-
-		<!-- Quick Links Section -->
-		<section class="quick-links-section">
-			<h2>
-				<span class="section-icon">🔧</span>
-				{tr('adash.serverManagement')}
-			</h2>
-			<div class="quick-links-grid">
-				<a href="/admin/{data.serverId}/automations" class="quick-link-card">
-					<div class="quick-link-icon">⚡</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.automations')}</span>
-						<span class="quick-link-desc">{tr('adash.links.automationsDesc')}</span>
-						{#if dashboard.featureCounts?.automations}
-							{@const fc = dashboard.featureCounts.automations}
-							{@const limit = dashboard.planLimits?.max_automations}
-							<span
-								class="quick-link-usage"
-								class:at-limit={limit !== null && fc.active >= limit}
+			{#if urgent.length > 0}
+				<ul class="attn-list">
+					{#each urgent as item (item.id)}
+						<li class="attn-item sev-{item.severity}">
+							<span class="attn-mark" aria-hidden="true"
+								>{item.severity === 'critical' ? '!' : '•'}</span
 							>
-								<span class="usage-count"
-									>{fc.active}{limit !== null ? `/${limit}` : ''}</span
+							<div class="attn-text">
+								<strong>{tr(`adash.attn.${item.id}.title`)}</strong>
+								<p>{tr(`adash.attn.${item.id}.body`)}</p>
+							</div>
+							{#if item.href}
+								<a href={item.href} class="btn btn-primary btn-sm"
+									>{tr(`adash.attn.${item.id}.cta`)}</a
 								>
-								{tr('adash.usage.active')}{#if fc.inactive > 0}<span
-										class="usage-inactive"
-									>
-										{tr('adash.usage.disabled', { count: fc.inactive })}</span
-									>{/if}
-							</span>
-						{/if}
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/commands" class="quick-link-card">
-					<div class="quick-link-icon">💬</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.commands')}</span>
-						<span class="quick-link-desc">{tr('adash.links.commandsDesc')}</span>
-						{#if dashboard.featureCounts?.commands}
-							{@const fc = dashboard.featureCounts.commands}
-							{@const limit = dashboard.planLimits?.max_commands}
-							<span
-								class="quick-link-usage"
-								class:at-limit={limit !== null && fc.active >= limit}
-							>
-								<span class="usage-count"
-									>{fc.active}{limit !== null ? `/${limit}` : ''}</span
-								>
-								{tr('adash.usage.active')}{#if fc.inactive > 0}<span
-										class="usage-inactive"
-									>
-										{tr('adash.usage.disabled', { count: fc.inactive })}</span
-									>{/if}
-							</span>
-						{/if}
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/rooms" class="quick-link-card">
-					<div class="quick-link-icon">🚪</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.rooms')}</span>
-						<span class="quick-link-desc">{tr('adash.links.roomsDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/activity" class="quick-link-card">
-					<div class="quick-link-icon">🚀</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.activity')}</span>
-						<span class="quick-link-desc">{tr('adash.links.activityDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/topics" class="quick-link-card">
-					<div class="quick-link-icon">💬</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.topics')}</span>
-						<span class="quick-link-desc">{tr('adash.links.topicsDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/personality" class="quick-link-card">
-					<div class="quick-link-icon">🧩</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.personality')}</span>
-						<span class="quick-link-desc">{tr('adash.links.personalityDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				{#if observancesAvailable(data.serverId)}
-					<a href="/admin/{data.serverId}/observances" class="quick-link-card">
-						<div class="quick-link-icon">🕯️</div>
-						<div class="quick-link-info">
-							<span class="quick-link-title">{tr('adash.links.observances')}</span>
-							<span class="quick-link-desc">{tr('adash.links.observancesDesc')}</span>
-						</div>
-						<span class="quick-link-arrow">→</span>
-					</a>
-				{/if}
-				<a href="/admin/{data.serverId}/scheduled-server-events" class="quick-link-card">
-					<div class="quick-link-icon">📅</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.events')}</span>
-						<span class="quick-link-desc">{tr('adash.links.eventsDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/listing" class="quick-link-card">
-					<div class="quick-link-icon">🪐</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.listing')}</span>
-						<span class="quick-link-desc">{tr('adash.links.listingDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/integrations" class="quick-link-card">
-					<div class="quick-link-icon">🔌</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.integrations')}</span>
-						<span class="quick-link-desc">{tr('adash.links.integrationsDesc')}</span>
-						{#if dashboard.featureCounts?.integrations}
-							{@const fc = dashboard.featureCounts.integrations}
-							<span class="quick-link-usage">
-								<span class="usage-count">{fc.active}</span>
-								{tr('adash.usage.active')}{#if fc.inactive > 0}<span
-										class="usage-inactive"
-									>
-										{tr('adash.usage.available', { count: fc.inactive })}</span
-									>{/if}
-							</span>
-						{/if}
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/stats" class="quick-link-card">
-					<div class="quick-link-icon">📈</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.stats')}</span>
-						<span class="quick-link-desc">{tr('adash.links.statsDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/logs" class="quick-link-card">
-					<div class="quick-link-icon">🧾</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.logs')}</span>
-						<span class="quick-link-desc">{tr('adash.links.logsDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a href="/admin/{data.serverId}/import-export" class="quick-link-card">
-					<div class="quick-link-icon">📦</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.importExport')}</span>
-						<span class="quick-link-desc">{tr('adash.links.importExportDesc')}</span>
-					</div>
-					<span class="quick-link-arrow">→</span>
-				</a>
-				<a
-					href="/admin/{data.serverId}/chat"
-					class="quick-link-card quick-link-card-coming-soon"
-					class:quick-link-card-disabled={!data.isSuperAdmin}
-					aria-disabled={!data.isSuperAdmin}
-					onclick={(event) => {
-						if (!data.isSuperAdmin) event.preventDefault();
-					}}
-				>
-					<div class="quick-link-icon">
-						<img src="/logo.webp" alt="" class="inline-logo" />
-					</div>
-					<div class="quick-link-info">
-						<span class="quick-link-title">{tr('adash.links.ai')}</span>
-						<span class="quick-link-desc">{tr('adash.links.aiDesc')}</span>
-						{#if !data.isSuperAdmin}
-							<span class="quick-link-usage">{tr('adash.superadminPreview')}</span>
-						{/if}
-					</div>
-					<span class="quick-link-arrow">→</span>
-					<span class="coming-soon-badge">{tr('cmd.comingSoon')}</span>
-				</a>
-				{#if data.hasFullAdminAccess}
-					<a href="/admin/{data.serverId}/account" class="quick-link-card">
-						<div class="quick-link-icon">⚙️</div>
-						<div class="quick-link-info">
-							<span class="quick-link-title">{tr('adash.links.account')}</span>
-							<span class="quick-link-desc">{tr('adash.links.accountDesc')}</span>
-							{#if dashboard.planLimits?.plan}
-								<span class="quick-link-usage">
-									<span class="usage-plan-badge plan-{dashboard.planLimits.plan}"
-										>{dashboard.planLimits.plan}</span
-									>
-									{tr('adash.planWord')}
-								</span>
 							{/if}
-						</div>
-						<span class="quick-link-arrow">→</span>
+						</li>
+					{/each}
+				</ul>
+			{:else if checklist.length === 0 || checklistComplete}
+				<p class="all-clear">
+					<span class="ok-mark" aria-hidden="true">✓</span>
+					<span
+						><strong>{tr('adash.attn.allGood')}.</strong>
+						{tr('adash.attn.allGoodBody')}</span
+					>
+				</p>
+			{/if}
+
+			{#if checklist.length > 0 && !checklistComplete}
+				<div class="checklist">
+					<div class="checklist-head">
+						<strong>{tr('adash.checklist.title')}</strong>
+						<span class="muted"
+							>{tr('adash.checklist.progress', {
+								done: checklistDone(checklist),
+								total: checklist.length,
+							})}</span
+						>
+					</div>
+					<div
+						class="meter"
+						role="progressbar"
+						aria-valuemin="0"
+						aria-valuemax={checklist.length}
+						aria-valuenow={checklistDone(checklist)}
+					>
+						<span style="width: {(checklistDone(checklist) / checklist.length) * 100}%"
+						></span>
+					</div>
+					<ul class="steps">
+						{#each checklist as step (step.id)}
+							<li class:done={step.done}>
+								<span class="check" aria-hidden="true">{step.done ? '✓' : ''}</span>
+								<a href={step.href}>{tr(`adash.checklist.${step.id}`)}</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+
+			{#if suggestions.length > 0}
+				<details class="suggestions">
+					<summary>{tr('adash.attn.suggestions')} ({suggestions.length})</summary>
+					<ul class="sugg-list">
+						{#each suggestions as item (item.id)}
+							<li>
+								<div class="attn-text">
+									<strong>{tr(`adash.attn.${item.id}.title`)}</strong>
+									<p>{tr(`adash.attn.${item.id}.body`)}</p>
+								</div>
+								{#if item.href}
+									<a href={item.href} class="btn btn-secondary btn-sm"
+										>{tr(`adash.attn.${item.id}.cta`)}</a
+									>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</section>
+
+		<!-- Live numbers -->
+		{#if data.botInGuild}
+			<section class="tiles" aria-label={tr('adash.statistics')}>
+				{#each [{ k: 'members', v: dashboard.basicStats?.members, href: 'stats' }, { k: 'eventsToday', v: dashboard.basicStats?.eventsToday, href: 'logs' }, { k: 'commands', v: dashboard.featureCounts?.commands?.active, href: 'commands' }, { k: 'automations', v: dashboard.featureCounts?.automations?.active, href: 'automations' }] as tile (tile.k)}
+					<a class="tile" href="/admin/{data.serverId}/{tile.href}">
+						{#if isDashboardLoading || (!statsReady && tile.v === undefined)}
+							<span class="skeleton tile-skel"></span>
+						{:else}
+							<span class="tile-value">{(tile.v ?? 0).toLocaleString()}</span>
+						{/if}
+						<span class="tile-label">{tr(`adash.tiles.${tile.k}`)}</span>
 					</a>
-					<a href="/admin/{data.serverId}/settings" class="quick-link-card">
-						<div class="quick-link-icon">🛠️</div>
-						<div class="quick-link-info">
-							<span class="quick-link-title">{tr('adash.links.settings')}</span>
-							<span class="quick-link-desc">{tr('adash.links.settingsDesc')}</span>
-						</div>
-						<span class="quick-link-arrow">→</span>
-					</a>
-				{/if}
+				{/each}
+			</section>
+		{/if}
+
+		<!-- Destinations -->
+		<section class="destinations" aria-labelledby="dest-h">
+			<div class="section-head">
+				<h2 id="dest-h">{tr('adash.destinations')}</h2>
+				<div class="search">
+					<input
+						type="search"
+						bind:value={query}
+						placeholder={tr('adash.search.placeholder')}
+						aria-label={tr('adash.search.label')}
+						autocomplete="off"
+					/>
+					{#if query}
+						<button
+							type="button"
+							class="clear"
+							aria-label={tr('adash.search.clear')}
+							onclick={() => (query = '')}>×</button
+						>
+					{/if}
+				</div>
 			</div>
+
+			{#each visibleGroups as group (group.id)}
+				<div class="group">
+					<h3>{tr(`adash.group.${group.id}`)}</h3>
+					{#if !query}<p class="group-desc">{tr(`adash.group.${group.id}Desc`)}</p>{/if}
+					<div class="links-grid">
+						{#each group.items as item (item.id)}
+							{@const usage = item.usage ? usageFor(item.usage) : null}
+							<a
+								href={item.href}
+								class="link-card"
+								class:locked={item.locked}
+								aria-disabled={item.locked || undefined}
+								onclick={(event) => {
+									if (item.locked) event.preventDefault();
+								}}
+							>
+								<span class="link-icon">
+									{#if item.id === 'ai'}<img
+											src="/logo.webp"
+											alt=""
+											class="inline-logo"
+										/>{:else}{item.icon}{/if}
+								</span>
+								<span class="link-info">
+									<span class="link-title">{tr(`adash.links.${item.id}`)}</span>
+									<span class="link-desc">{tr(`adash.links.${item.id}Desc`)}</span
+									>
+									{#if usage}
+										<span class="link-usage" class:at-limit={usage.capped}>
+											<span class="usage-count"
+												>{usage.fc.active}{usage.limit !== null
+													? `/${usage.limit}`
+													: ''}</span
+											>
+											{tr(
+												'adash.usage.active'
+											)}{#if usage.fc.inactive > 0}<span
+													class="usage-inactive"
+												>
+													{tr(
+														item.usage === 'integrations'
+															? 'adash.usage.available'
+															: 'adash.usage.disabled',
+														{ count: usage.fc.inactive }
+													)}</span
+												>{/if}
+										</span>
+									{/if}
+									{#if item.id === 'ai' && item.locked}
+										<span class="link-usage"
+											>{tr('adash.superadminPreview')}</span
+										>
+									{/if}
+								</span>
+								<span class="link-arrow" aria-hidden="true">→</span>
+								{#if item.comingSoon}
+									<span class="coming-soon-badge">{tr('cmd.comingSoon')}</span>
+								{/if}
+							</a>
+						{/each}
+					</div>
+				</div>
+			{:else}
+				<p class="empty">{tr('adash.search.none', { query })}</p>
+			{/each}
 		</section>
 
 		{#if data.botInGuild && dashboard.localRunnerAssist?.enabled}
@@ -581,90 +652,18 @@
 					</ChartCard>
 				</div>
 			</section>
-
-			<!-- Server Settings Panel - Only visible to full administrators -->
-			{#if data.hasFullAdminAccess}
-				<section class="server-settings-section">
-					<h2>
-						<span class="section-icon">⚙️</span>
-						{tr('adash.serverSettings')}
-						<span class="admin-badge">{tr('adash.adminOnly')}</span>
-					</h2>
-					<div class="settings-card">
-						<div class="settings-grid">
-							<div class="setting-item">
-								<div class="setting-info">
-									<span class="setting-label">{tr('adash.loggingChannel')}</span>
-									<span class="setting-desc"
-										>{tr('adash.loggingChannelDesc')}</span
-									>
-								</div>
-								{#if dashboard.settings?.loggingChannelId}
-									<a
-										href="discord://discord.com/channels/{data.serverId}/{dashboard
-											.settings.loggingChannelId}"
-										target="_blank"
-										rel="noopener noreferrer"
-										class="setting-value setting-link"
-									>
-										#{dashboard.settings.loggingChannelName ||
-											dashboard.settings.loggingChannelId}
-									</a>
-								{:else}
-									<span class="setting-value">{tr('adash.notConfigured')}</span>
-								{/if}
-							</div>
-						</div>
-						<div class="settings-actions">
-							<a href="/admin/{data.serverId}/settings" class="btn btn-secondary">
-								<span class="btn-icon">⚙️</span>
-								{tr('adash.configureSettings')}
-							</a>
-						</div>
-					</div>
-				</section>
-			{/if}
 		{/if}
 	{/if}
 </div>
 
 <style>
-	/* Base Dashboard Styles */
 	.admin-dashboard {
 		width: 100%;
+		max-width: 1400px;
 		margin: 0 auto;
 		padding: 1rem;
 		min-height: 100vh;
-	}
-
-	.data-status {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin: 0.75rem 0 1rem;
-		padding: 0.65rem 0.9rem;
-		border-radius: 10px;
-		border: 1px solid var(--color-fixed-border-strong);
-		background: var(--color-overlay-scrim-soft);
-		color: var(--color-fixed-text-secondary);
-		font-size: 0.9rem;
-	}
-
-	.status-dot {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: #60a5fa;
-	}
-
-	@keyframes pulse {
-		0%,
-		100% {
-			opacity: 0.45;
-		}
-		50% {
-			opacity: 1;
-		}
+		box-sizing: border-box;
 	}
 
 	@media (min-width: 640px) {
@@ -679,10 +678,14 @@
 		}
 	}
 
-	@media (min-width: 1536px) {
-		.admin-dashboard {
-			padding: 2rem 4rem;
-		}
+	h2,
+	h3 {
+		color: var(--color-text);
+	}
+
+	.muted {
+		color: var(--color-text-muted);
+		font-size: 0.8rem;
 	}
 
 	/* Access Denied */
@@ -731,47 +734,20 @@
 		margin-bottom: 1.5rem;
 	}
 
-	/* Warning Banner */
-	.warning-banner {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		background: rgba(237, 166, 0, 0.1);
-		border: 1px solid rgba(237, 166, 0, 0.3);
-		border-radius: var(--radius-lg);
-		padding: 1rem 1.25rem;
-		margin-bottom: 1.5rem;
-	}
-
-	.warning-icon {
-		font-size: 1.5rem;
-		flex-shrink: 0;
-	}
-
-	.warning-content {
-		flex: 1;
-	}
-
-	.warning-content strong {
-		display: block;
-		color: var(--color-text);
-		margin-bottom: 0.25rem;
-	}
-
-	.warning-content p {
-		margin: 0;
-		color: var(--color-text-muted);
-		font-size: 0.875rem;
-	}
-
-	/* Dashboard Header */
+	/* Header */
 	.dashboard-header {
-		margin-bottom: 1.5rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
 	}
 
-	@media (min-width: 640px) {
+	@media (min-width: 900px) {
 		.dashboard-header {
-			margin-bottom: 2rem;
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+			margin-bottom: 1.5rem;
 		}
 	}
 
@@ -779,19 +755,22 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
+		min-width: 0;
+	}
+
+	.guild-icon,
+	.guild-icon-placeholder {
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		flex-shrink: 0;
 	}
 
 	.guild-icon {
-		width: 48px;
-		height: 48px;
-		border-radius: 50%;
 		object-fit: cover;
 	}
 
 	.guild-icon-placeholder {
-		width: 48px;
-		height: 48px;
-		border-radius: 50%;
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
 		display: flex;
@@ -801,16 +780,21 @@
 		font-weight: 600;
 	}
 
+	.guild-text {
+		min-width: 0;
+	}
+
 	.guild-text h1 {
 		font-size: 1.5rem;
 		font-weight: 700;
 		margin: 0;
 		color: var(--color-text);
+		overflow-wrap: anywhere;
 	}
 
 	@media (min-width: 640px) {
 		.guild-text h1 {
-			font-size: 2rem;
+			font-size: 1.9rem;
 		}
 	}
 
@@ -819,102 +803,495 @@
 		color: var(--color-text-muted);
 	}
 
-	.section-icon {
-		font-size: 1rem;
+	.health {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
 
-	/* Quick Links Section */
-	.quick-links-section {
-		margin-bottom: 1.5rem;
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.25rem 0.65rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		border-radius: var(--radius-full);
+		background: var(--color-surface-elevated);
+		border: 1px solid var(--color-border);
+		color: var(--color-text-secondary);
 	}
 
-	@media (min-width: 640px) {
-		.quick-links-section {
-			margin-bottom: 2rem;
-		}
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--color-text-muted);
 	}
 
-	.quick-links-section h2 {
-		font-size: 1.1rem;
-		font-weight: 600;
-		margin: 0 0 1rem;
+	.pill-ok .dot {
+		background: var(--color-success);
+	}
+	.pill-bad {
+		border-color: var(--color-danger);
+	}
+	.pill-bad .dot {
+		background: var(--color-danger);
+	}
+	.pill-wait .dot {
+		background: var(--color-warning);
+	}
+	.pill-plan {
+		text-transform: capitalize;
+	}
+	.pill-plan.plan-pro {
+		color: var(--color-primary);
+	}
+
+	/* Section heads */
+	.section-head {
 		display: flex;
 		align-items: center;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+		margin-bottom: 0.75rem;
+	}
+
+	.section-head h2 {
+		font-size: 1.1rem;
+		font-weight: 600;
+		margin: 0;
+	}
+
+	.count {
+		min-width: 1.4rem;
+		text-align: center;
+		padding: 0.05rem 0.4rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		border-radius: var(--radius-full);
+		background: var(--color-danger);
+		color: var(--color-fixed-text-bright);
+	}
+
+	/* Needs attention */
+	.attention {
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		padding: 1rem;
+		margin-bottom: 1.25rem;
+	}
+
+	.attn-list,
+	.sugg-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
 		gap: 0.5rem;
+	}
+
+	.attn-item {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		padding: 0.75rem;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-border);
+		border-left-width: 4px;
+		background: var(--color-surface-elevated);
+	}
+
+	.attn-item.sev-critical {
+		border-left-color: var(--color-danger);
+		background: var(--color-danger-soft);
+	}
+
+	.attn-item.sev-warning {
+		border-left-color: var(--color-warning);
+		background: var(--color-warning-soft);
+	}
+
+	.attn-mark {
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: 50%;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-weight: 800;
+		font-size: 0.85rem;
+		flex-shrink: 0;
+		color: var(--color-fixed-text-bright);
+		background: var(--color-warning);
+	}
+
+	.sev-critical .attn-mark {
+		background: var(--color-danger);
+	}
+
+	.attn-text {
+		flex: 1 1 14rem;
+		min-width: 0;
+	}
+
+	.attn-text strong {
+		color: var(--color-text);
+		font-size: 0.92rem;
+	}
+
+	.attn-text p {
+		margin: 0.15rem 0 0;
+		font-size: 0.82rem;
+		color: var(--color-text-muted);
+	}
+
+	.all-clear {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--color-text-secondary);
+	}
+
+	.ok-mark {
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: 50%;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 0.8rem;
+		background: var(--color-success-soft);
+		color: var(--color-success-text);
+		flex-shrink: 0;
+	}
+
+	.checklist {
+		margin-top: 1rem;
+		padding-top: 0.9rem;
+		border-top: 1px solid var(--color-border-light);
+	}
+
+	.checklist-head {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+		align-items: baseline;
 		color: var(--color-text);
 	}
 
-	.quick-links-grid {
+	.meter {
+		height: 6px;
+		margin: 0.5rem 0 0.75rem;
+		background: var(--color-surface-active);
+		border-radius: var(--radius-full);
+		overflow: hidden;
+	}
+
+	.meter span {
+		display: block;
+		height: 100%;
+		background: var(--color-primary);
+		border-radius: var(--radius-full);
+		transition: width 0.3s ease;
+	}
+
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.4rem;
+	}
+
+	@media (min-width: 720px) {
+		.steps {
+			grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		}
+	}
+
+	.steps li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.88rem;
+	}
+
+	.steps a {
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.steps a:hover {
+		color: var(--color-primary);
+		text-decoration: underline;
+	}
+
+	.steps .done a {
+		color: var(--color-text-muted);
+		text-decoration: line-through;
+	}
+
+	.check {
+		width: 1.15rem;
+		height: 1.15rem;
+		border-radius: 50%;
+		border: 2px solid var(--color-border-strong);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 0.7rem;
+		flex-shrink: 0;
+		color: var(--color-fixed-text-bright);
+	}
+
+	.done .check {
+		background: var(--color-success);
+		border-color: var(--color-success);
+	}
+
+	.suggestions {
+		margin-top: 1rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--color-border-light);
+	}
+
+	.suggestions summary {
+		cursor: pointer;
+		font-size: 0.88rem;
+		font-weight: 600;
+		color: var(--color-text-secondary);
+		padding: 0.25rem 0;
+	}
+
+	.sugg-list {
+		margin-top: 0.5rem;
+	}
+
+	.sugg-list li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		padding: 0.6rem 0.75rem;
+		border-radius: var(--radius-md);
+		background: var(--color-surface-elevated);
+	}
+
+	/* Tiles */
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+		margin-bottom: 1.5rem;
+	}
+
+	@media (min-width: 720px) {
+		.tiles {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.tile {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.8rem 1rem;
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		color: inherit;
+		transition: border-color var(--transition-fast);
+	}
+
+	.tile:hover {
+		border-color: var(--color-primary);
+	}
+
+	.tile-value {
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--color-text);
+	}
+
+	.tile-label {
+		font-size: 0.74rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--color-text-muted);
+	}
+
+	.skeleton {
+		display: block;
+		border-radius: var(--radius-sm);
+		background: var(--color-surface-active);
+		animation: pulse 1.4s ease-in-out infinite;
+	}
+
+	.tile-skel {
+		height: 1.5rem;
+		width: 3.5rem;
+	}
+
+	@keyframes pulse {
+		0%,
+		100% {
+			opacity: 0.5;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+
+	/* Destinations */
+	.destinations {
+		margin-bottom: 1.5rem;
+	}
+
+	.search {
+		position: relative;
+		margin-left: auto;
+		flex: 1 1 14rem;
+		max-width: 22rem;
+	}
+
+	.search input {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 0.5rem 2rem 0.5rem 0.8rem;
+		font-size: 0.9rem;
+		color: var(--color-text);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+	}
+
+	.search input:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 1px;
+	}
+
+	.clear {
+		position: absolute;
+		right: 0.3rem;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--color-text-muted);
+		font-size: 1.1rem;
+		cursor: pointer;
+	}
+
+	.group {
+		margin-bottom: 1.25rem;
+	}
+
+	.group h3 {
+		margin: 0;
+		font-size: 0.8rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--color-text-secondary);
+	}
+
+	.group-desc {
+		margin: 0.1rem 0 0.5rem;
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+	}
+
+	.group h3:not(:has(+ .group-desc)) {
+		margin-bottom: 0.5rem;
+	}
+
+	.links-grid {
 		display: grid;
 		grid-template-columns: 1fr;
 		gap: 0.5rem;
 	}
 
 	@media (min-width: 640px) {
-		.quick-links-grid {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 0.5rem;
+		.links-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
-	@media (min-width: 960px) {
-		.quick-links-grid {
-			grid-template-columns: repeat(4, 1fr);
-			gap: 0.5rem;
+	@media (min-width: 1100px) {
+		.links-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 
-	.quick-link-card {
+	@media (min-width: 1500px) {
+		.links-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.link-card {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.7rem;
 		position: relative;
-		padding: 0.625rem 0.75rem;
+		padding: 0.7rem 0.8rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		text-decoration: none;
 		color: inherit;
+		min-height: 3.25rem;
 		transition:
 			transform var(--transition-fast),
 			box-shadow var(--transition-fast),
 			border-color var(--transition-fast);
 	}
 
-	.quick-link-card:hover {
-		transform: translateY(-2px);
+	.link-card:hover,
+	.link-card:focus-visible {
+		transform: translateY(-1px);
 		box-shadow: var(--shadow-md);
 		border-color: var(--color-primary);
 	}
 
-	.quick-link-card-coming-soon {
-		overflow: hidden;
-	}
-
-	.quick-link-card-disabled {
+	.link-card.locked {
 		opacity: 0.7;
 		cursor: not-allowed;
 	}
 
-	.quick-link-card-disabled:hover {
+	.link-card.locked:hover {
 		transform: none;
 		box-shadow: none;
 		border-color: var(--color-border);
 	}
 
-	.quick-link-icon {
+	.link-icon {
 		font-size: 1.15rem;
 		width: 2.25rem;
 		height: 2.25rem;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(88, 101, 242, 0.15);
+		background: var(--color-primary-soft);
 		border-radius: var(--radius-sm);
 		flex-shrink: 0;
 	}
 
-	.quick-link-info {
+	.link-info {
 		flex: 1;
 		min-width: 0;
 		display: flex;
@@ -922,98 +1299,92 @@
 		gap: 0.1rem;
 	}
 
-	.quick-link-title {
+	.link-title {
 		font-weight: 600;
-		font-size: 0.85rem;
+		font-size: 0.9rem;
 		color: var(--color-text);
 	}
 
-	.quick-link-desc {
-		font-size: 0.75rem;
+	.link-desc {
+		font-size: 0.78rem;
+		line-height: 1.35;
 		color: var(--color-text-muted);
 	}
 
-	.quick-link-usage {
-		font-size: 0.7rem;
+	.link-usage {
+		font-size: 0.72rem;
 		color: var(--color-text-muted);
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-		margin-top: 0.15rem;
+		margin-top: 0.1rem;
 	}
 
-	.quick-link-usage .usage-count {
+	.usage-count {
 		font-weight: 600;
 		color: var(--color-primary);
 	}
 
-	.quick-link-usage.at-limit .usage-count {
-		color: var(--color-warning, #f59e0b);
+	.at-limit .usage-count {
+		color: var(--color-warning-text);
 	}
 
-	.quick-link-usage .usage-inactive {
-		opacity: 0.7;
+	.usage-inactive {
+		opacity: 0.8;
 	}
 
-	.usage-plan-badge {
-		font-weight: 600;
-		text-transform: capitalize;
-	}
-
-	.usage-plan-badge.plan-free {
-		color: var(--color-text-muted);
-	}
-
-	.usage-plan-badge.plan-pro {
-		color: var(--color-primary);
-	}
-
-	.usage-plan-badge.plan-enterprise {
-		color: #f59e0b;
-	}
-
-	.quick-link-arrow {
-		font-size: 1rem;
+	.link-arrow {
 		color: var(--color-text-muted);
 		transition:
 			transform var(--transition-fast),
 			color var(--transition-fast);
 	}
 
-	.quick-link-card:hover .quick-link-arrow {
-		transform: translateX(4px);
+	.link-card:hover .link-arrow {
+		transform: translateX(3px);
 		color: var(--color-primary);
 	}
 
-	.quick-link-card-disabled:hover .quick-link-arrow {
+	.locked:hover .link-arrow {
 		transform: none;
 		color: var(--color-text-muted);
 	}
 
 	.coming-soon-badge {
 		position: absolute;
-		top: 0.5rem;
+		top: 0.4rem;
 		right: 0.5rem;
 		font-size: 0.6rem;
 		font-weight: 700;
 		letter-spacing: 0.06em;
-		padding: 0.15rem 0.4rem;
+		padding: 0.1rem 0.4rem;
 		border-radius: 999px;
-		background: rgba(245, 158, 11, 0.18);
-		border: 1px solid rgba(245, 158, 11, 0.5);
-		color: #f59e0b;
+		background: var(--color-warning-soft);
+		border: 1px solid var(--color-warning);
+		color: var(--color-warning-text);
 		pointer-events: none;
 	}
 
-	/* Statistics Section */
-	.ai-autopilot-section {
-		margin-top: 1.5rem;
+	.empty {
+		padding: 1.5rem;
+		text-align: center;
+		color: var(--color-text-muted);
+		background: var(--color-surface);
+		border: 1px dashed var(--color-border);
+		border-radius: var(--radius-md);
 	}
 
-	@media (min-width: 640px) {
-		.ai-autopilot-section {
-			margin-top: 2rem;
-		}
+	.inline-logo {
+		height: 1.2em;
+		width: auto;
+		vertical-align: middle;
+		border-radius: 4px;
+	}
+
+	.section-icon {
+		font-size: 1rem;
+	}
+
+	/* AI autopilot */
+	.ai-autopilot-section {
+		margin-top: 1.5rem;
 	}
 
 	.ai-autopilot-header {
@@ -1031,7 +1402,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		color: var(--color-text);
 	}
 
 	.ai-autopilot-grid {
@@ -1087,6 +1457,7 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 0.75rem;
+		flex-wrap: wrap;
 	}
 
 	.ai-latest-top {
@@ -1100,6 +1471,7 @@
 		color: var(--color-text-muted);
 		line-height: 1.35;
 		margin-top: 0.2rem;
+		overflow-wrap: anywhere;
 	}
 
 	.ai-empty {
@@ -1108,14 +1480,9 @@
 		color: var(--color-text-muted);
 	}
 
+	/* Statistics */
 	.stats-section {
 		margin-top: 1.5rem;
-	}
-
-	@media (min-width: 640px) {
-		.stats-section {
-			margin-top: 2rem;
-		}
 	}
 
 	.stats-header {
@@ -1132,12 +1499,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		color: var(--color-text);
-	}
-
-	.btn-sm {
-		font-size: 0.8rem;
-		padding: 0.4rem 0.75rem;
 	}
 
 	.charts-grid {
@@ -1150,128 +1511,5 @@
 		.charts-grid {
 			grid-template-columns: 1fr 1fr;
 		}
-	}
-
-	/* Server Settings Section - Admin Only */
-	.server-settings-section {
-		margin-top: 1.5rem;
-	}
-
-	@media (min-width: 640px) {
-		.server-settings-section {
-			margin-top: 2rem;
-		}
-	}
-
-	.server-settings-section h2 {
-		font-size: 1.1rem;
-		font-weight: 600;
-		margin: 0 0 1rem;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		color: var(--color-text);
-	}
-
-	.admin-badge {
-		font-size: 0.65rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		padding: 0.25rem 0.5rem;
-		background: rgba(237, 66, 69, 0.15);
-		color: #ed4245;
-		border-radius: var(--radius-sm);
-		margin-left: auto;
-	}
-
-	.settings-card {
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
-		padding: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.settings-card {
-			padding: 1.25rem;
-		}
-	}
-
-	.settings-grid {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.setting-item {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1rem;
-		background: var(--color-surface-elevated);
-		border-radius: var(--radius-md);
-	}
-
-	.setting-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		min-width: 0;
-	}
-
-	.setting-label {
-		font-weight: 500;
-		color: var(--color-text);
-		font-size: 0.9rem;
-	}
-
-	.setting-desc {
-		font-size: 0.75rem;
-		color: var(--color-text-muted);
-	}
-
-	.setting-value {
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-		font-family: var(--font-mono, monospace);
-		background: var(--color-surface);
-		padding: 0.25rem 0.5rem;
-		border-radius: var(--radius-sm);
-		flex-shrink: 0;
-	}
-
-	.setting-value.setting-disabled {
-		color: var(--color-text-muted);
-		opacity: 0.7;
-	}
-
-	.setting-value.setting-link {
-		color: var(--color-primary);
-		text-decoration: none;
-		transition:
-			background var(--transition-fast),
-			color var(--transition-fast);
-	}
-
-	.setting-value.setting-link:hover {
-		background: var(--color-primary-soft);
-		color: var(--color-primary-hover);
-	}
-
-	.settings-actions {
-		margin-top: 1rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--color-border);
-		display: flex;
-		justify-content: flex-end;
-	}
-
-	.inline-logo {
-		height: 1.2em;
-		width: auto;
-		vertical-align: middle;
-		border-radius: 4px;
 	}
 </style>
