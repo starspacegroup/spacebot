@@ -160,7 +160,7 @@ describe('sweepVoiceChat', () => {
 		const db = fakeDb();
 		await sweepVoiceChat(db, 'tok');
 		expect(db.state.swept).toBe(false);
-		for (let i = 0; i < 200; i++) await sweepVoiceChat(db, 'tok');
+		for (let i = 0; i < 1000; i++) await sweepVoiceChat(db, 'tok');
 		expect(db.state.swept).toBe(true);
 	});
 

@@ -307,7 +307,7 @@ export function handleClearChatCommand(
  * (pinned and bot messages in the newest window are never deleted, so "nothing left" can mean
  * "only what stays"). A rate limit or a full pass leaves it for the next run.
  */
-const MAX_PASSES = 200;
+const MAX_PASSES = 1000;
 
 export async function sweepVoiceChat(db: any, botToken: string) {
 	const pending = await listPendingSweeps(db, 1);
