@@ -3399,7 +3399,7 @@
 	.table-header,
 	.table-row {
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1.4fr) minmax(0, 1fr) 6.5rem 6rem;
+		grid-template-columns: 4.5rem minmax(0, 1.4fr) minmax(0, 1fr) 10rem 6rem;
 		gap: 0.75rem;
 		padding: 0.75rem 1rem;
 		align-items: center;
@@ -3454,6 +3454,9 @@
 
 	.col-time,
 	.col-when {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
