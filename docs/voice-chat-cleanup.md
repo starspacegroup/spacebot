@@ -77,3 +77,12 @@ The first sweep removes them once. After that the gateway watches new messages i
 Two moderator commands show up when right-clicking a message, under Apps. `delete-message` deletes that message. `delete-messages-from` deletes what the message's author posted in that channel (the newest 300 are looked at, pinned messages stay, and bot messages their commands caused go too). Each also works as a slash command (`message:` takes a link from this server or an id; `user:` picks the person). They work in any channel, not just voice chats, and the bot needs Manage Messages there.
 
 They are built-ins and start off. A server turns them on from Commands, and decides who may use them there: the permission level (they start at Manage Messages) and role rules. The same gate as every command runs before the handler. Nothing is stored.
+
+## Safety rules added after review
+
+- The dashboard only accepts this server's voice and stage channels, and the sweep and the notice check again with Discord that a channel belongs to the server and is a voice or stage channel before touching it.
+- A read that Discord refuses for a passing reason (busy, 5xx) leaves the channel for the next run; it is not stamped done.
+- A pass checks at most 10 people with Discord (that is the subrequest budget); more than that are left alone that pass and the result says how many. When a window holds nothing to delete, the cursor moves on, so in the rare case of 10 or more stale-snapshot people in one window, some gone people's messages in that window can be missed; `/clearchat` or a later sweep covers them.
+- The notice is deleted if it cannot be pinned, and retried (3 tries), because an unpinned notice would be cleaned up like any bot message.
+- Before each person's deletes the gateway checks again that they have not rejoined.
+- When the voice sweep ran in a minute, waiting channel renames wait for the next minute (the Workers limit on requests per run).

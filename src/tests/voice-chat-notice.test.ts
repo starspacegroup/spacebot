@@ -35,10 +35,14 @@ describe('voice chat notice', () => {
 		const calls: string[] = [];
 		vi.stubGlobal(
 			'fetch',
-			vi.fn(async (url: string, init: any) => {
-				calls.push(
-					`${init.method} ${String(url).replace('https://discord.com/api/v10', '')}`
-				);
+			vi.fn(async (url: string, init: any = {}) => {
+				const path = String(url).replace('https://discord.com/api/v10', '');
+				if ((init.method ?? 'GET') === 'GET') {
+					return new Response(JSON.stringify({ id: CHAN, guild_id: GUILD, type: 2 }), {
+						status: 200,
+					});
+				}
+				calls.push(`${init.method} ${path}`);
 				return new Response(JSON.stringify({ id: MSG }), { status: 200 });
 			})
 		);
@@ -78,5 +82,49 @@ describe('voice chat notice', () => {
 		const db = fakeDb([{ channel_id: CHAN, notice_id: MSG }]);
 		await removeNotices(db, 'tok', GUILD, []);
 		expect(calls).toEqual([`DELETE /channels/${CHAN}/messages/${MSG}`]);
+	});
+
+	it('deletes a notice it cannot pin, and does not remember it', async () => {
+		const calls: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init: any = {}) => {
+				const path = String(url).replace('https://discord.com/api/v10', '');
+				const method = init.method ?? 'GET';
+				if (method === 'GET') {
+					return new Response(JSON.stringify({ guild_id: GUILD, type: 2 }), {
+						status: 200,
+					});
+				}
+				calls.push(`${method} ${path}`);
+				if (method === 'PUT') return new Response('{}', { status: 403 });
+				return new Response(JSON.stringify({ id: MSG }), { status: 200 });
+			})
+		);
+		const db = fakeDb([{ channel_id: CHAN, notice_id: null }]);
+		const out = await postNotices(db, 'tok');
+		expect(out.posted).toBe(0);
+		expect(calls).toContain(`DELETE /channels/${CHAN}/messages/${MSG}`);
+		expect(db.log.some((l) => l.includes('notice_id = ?'))).toBe(false);
+	});
+
+	it('never posts into a channel that is not a voice channel of the server', async () => {
+		const posted: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (_url: string, init: any = {}) => {
+				if ((init.method ?? 'GET') === 'GET') {
+					return new Response(
+						JSON.stringify({ guild_id: '999999999999999999', type: 2 }),
+						{ status: 200 }
+					);
+				}
+				posted.push(String(init.method));
+				return new Response(JSON.stringify({ id: MSG }), { status: 200 });
+			})
+		);
+		const out = await postNotices(fakeDb([{ channel_id: CHAN, notice_id: null }]), 'tok');
+		expect(out.posted).toBe(0);
+		expect(posted).toEqual([]);
 	});
 });

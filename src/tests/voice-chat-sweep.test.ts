@@ -76,6 +76,8 @@ function fakeDiscord(opts: {
 			calls.push(`${init.method ?? 'GET'} ${path}`);
 			const json = (body: unknown, status = 200) =>
 				new Response(JSON.stringify(body), { status });
+			// The sweep first checks the row really is a voice channel of this server.
+			if (path === `/channels/${CHAN}`) return json({ id: CHAN, guild_id: GUILD, type: 2 });
 			if (path.startsWith(`/channels/${CHAN}/messages?`)) {
 				const before = new URL(`http://x${path}`).searchParams.get('before');
 				const start = before ? rows.findIndex((r) => r.id === before) + 1 : 0;
@@ -222,6 +224,46 @@ describe('sweepVoiceChat', () => {
 		expect(d.deleted).toHaveLength(0);
 		for (let i = 0; i < 6 && !db.state.swept; i++) await sweepVoiceChat(db, 'tok');
 		expect(d.deleted).toHaveLength(20);
+		expect(db.state.swept).toBe(true);
+	});
+
+	it('leaves the channel for the next run when Discord is busy on the first read', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				const path = String(url).replace('https://discord.com/api/v10', '');
+				if (path === `/channels/${CHAN}`) {
+					return new Response(JSON.stringify({ guild_id: GUILD, type: 2 }), {
+						status: 200,
+					});
+				}
+				return new Response('{"retry_after":99}', { status: 429 });
+			})
+		);
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		expect(db.state.swept).toBe(false);
+	});
+
+	it('never sweeps a channel that belongs to another server', async () => {
+		const calls: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init: any = {}) => {
+				const path = String(url).replace('https://discord.com/api/v10', '');
+				calls.push(`${init.method ?? 'GET'} ${path}`);
+				if (path === `/channels/${CHAN}`) {
+					return new Response(
+						JSON.stringify({ guild_id: '999999999999999999', type: 2 }),
+						{ status: 200 }
+					);
+				}
+				return new Response('[]', { status: 200 });
+			})
+		);
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		expect(calls.some((c) => c.includes('/messages'))).toBe(false);
 		expect(db.state.swept).toBe(true);
 	});
 });

@@ -597,9 +597,13 @@ export async function POST({ request, cookies, platform }) {
 			const voiceChat = await sweepVoiceChat(db, botToken).catch((err: any) => ({
 				error: String(err?.message ?? err),
 			}));
-			const renames = await drainRenames(db, (guildId) =>
-				restRenameIO(botToken, guildId)
-			).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			// A big voice sweep has used most of this run's request budget: renames wait for the next minute.
+			const renames =
+				(voiceChat as any)?.swept > 0
+					? { skipped: 'voice sweep ran' }
+					: await drainRenames(db, (guildId) => restRenameIO(botToken, guildId), 3).catch(
+							(err: any) => ({ error: String(err?.message ?? err) })
+						);
 			result = { ...gameResult, shiritori, voiceChat, renames };
 		} else if (jobName === 'sync_commands') {
 			if (!botToken) {

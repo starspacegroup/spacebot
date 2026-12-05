@@ -1765,6 +1765,8 @@ async function runVoiceChatCleanup(guild, voiceChannel, q) {
 			if (m.replyTo && !m.triggeredBy) m.triggeredBy = authorOf.get(m.replyTo) || null;
 		}
 		for (const userId of users) {
+			// The read above takes seconds: someone who came back meanwhile keeps their messages.
+			if (guild.voiceStates.cache.get(userId)?.channelId === voiceChannel.id) continue;
 			const plan = planCleanup(messages, userId, Date.now());
 			const chunks = bulkChunks(plan.bulk);
 			// discord.js queues around Discord's rate limits; a failed batch must not stop the rest.

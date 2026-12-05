@@ -435,9 +435,15 @@ const OPERATIONS = {
 				error: String(err?.message ?? err),
 			}));
 			// Renames Discord would not take yet (two per channel per ten minutes) go out when allowed.
-			const renames = await drainRenames(ctx.db, (guildId) =>
-				restRenameIO(token, guildId)
-			).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			// A big voice sweep has used most of this run's request budget: renames wait for the next minute.
+			const renames =
+				(voiceChat as any)?.swept > 0
+					? { skipped: 'voice sweep ran' }
+					: await drainRenames(
+							ctx.db,
+							(guildId) => restRenameIO(token, guildId),
+							3
+						).catch((err: any) => ({ error: String(err?.message ?? err) }));
 			return { ...game, shiritori, voiceChat, renames };
 		},
 	},

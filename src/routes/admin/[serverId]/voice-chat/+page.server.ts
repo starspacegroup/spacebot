@@ -42,7 +42,17 @@ export const actions = {
 		const db = platform?.env?.DB;
 		if (!db) return fail(500, { success: false, message: 'Database not available' });
 		const fd = await request.formData();
-		const ids = fd.getAll('channel').map(String);
+		// Only this server's voice and stage channels: an id from another server, or a text channel,
+		// would make the sweep delete messages there.
+		const allowed = new Set(
+			(await getGuildChannels(db, params.serverId))
+				.filter((c) => VOICE_TYPES.has(c.type))
+				.map((c) => c.channelId)
+		);
+		const ids = fd
+			.getAll('channel')
+			.map(String)
+			.filter((id) => allowed.has(id));
 		// A channel being switched off loses its notice; best effort, the save goes ahead regardless.
 		const botToken = platform?.env?.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
 		if (botToken) await removeNotices(db, botToken, params.serverId, ids).catch(() => {});

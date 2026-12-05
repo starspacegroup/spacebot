@@ -14,10 +14,10 @@ import {
 } from '../db/voice-chat-cleanup.js';
 
 const API = 'https://discord.com/api/v10';
-/** Posting a notice is 2 requests; the minute job shares its request with other jobs. */
-const PER_RUN = 3;
+/** Posting a notice is 3 requests (check, post, pin); the minute job shares its request with other jobs. */
+const PER_RUN = 2;
 const MAX_TRIES = 3;
-const REMOVE_MAX = 10;
+const REMOVE_MAX = 40;
 
 export const NOTICE_TEXT =
 	'**This chat is cleaned up.** When someone leaves the voice channel, the messages they posted here ' +
@@ -29,6 +29,30 @@ const headers = (botToken: string) => ({
 	'Content-Type': 'application/json',
 });
 
+/**
+ * Is this a voice or stage channel of this server? 'unknown' when Discord could not say right now
+ * (so the channel is tried again, not stamped); 'no' for another server's channel or a text one.
+ */
+export async function channelBelongs(
+	botToken: string,
+	guildId: string,
+	channelId: string
+): Promise<'yes' | 'no' | 'unknown'> {
+	try {
+		const res = await fetch(`${API}/channels/${channelId}`, {
+			headers: { Authorization: `Bot ${botToken}` },
+		});
+		if (res.status === 404 || res.status === 403) return 'no';
+		if (!res.ok) return 'unknown';
+		const ch = (await res.json()) as any;
+		return String(ch?.guild_id) === String(guildId) && (ch?.type === 2 || ch?.type === 13)
+			? 'yes'
+			: 'no';
+	} catch {
+		return 'unknown';
+	}
+}
+
 /** Post and pin the notice in up to PER_RUN channels that lack one. */
 export async function postNotices(db: any, botToken: string) {
 	const pending = await listUnnoticed(db, MAX_TRIES, PER_RUN);
@@ -36,6 +60,8 @@ export async function postNotices(db: any, botToken: string) {
 	for (const { guildId, channelId } of pending) {
 		await bumpNoticeTries(db, guildId, channelId);
 		try {
+			// Never post into a channel that is not this server's voice channel.
+			if ((await channelBelongs(botToken, guildId, channelId)) !== 'yes') continue;
 			const res = await fetch(`${API}/channels/${channelId}/messages`, {
 				method: 'POST',
 				headers: headers(botToken),
@@ -47,14 +73,22 @@ export async function postNotices(db: any, botToken: string) {
 			}
 			const id = String(((await res.json()) as any)?.id ?? '');
 			if (!/^\d{17,20}$/.test(id)) continue;
-			await setNoticeId(db, guildId, channelId, id);
-			posted++;
-			// Without the pin the cleanup would take the notice down like any bot message.
+			// Without the pin the cleanup would take the notice down like any bot message, so a
+			// notice that cannot be pinned is removed and tried again later (up to MAX_TRIES).
 			const pin = await fetch(`${API}/channels/${channelId}/pins/${id}`, {
 				method: 'PUT',
 				headers: headers(botToken),
 			});
-			if (!pin.ok) log.warn('[VoiceChat] Notice not pinned:', pin.status);
+			if (!pin.ok) {
+				log.warn('[VoiceChat] Notice not pinned:', pin.status);
+				await fetch(`${API}/channels/${channelId}/messages/${id}`, {
+					method: 'DELETE',
+					headers: { Authorization: `Bot ${botToken}` },
+				}).catch(() => {});
+				continue;
+			}
+			await setNoticeId(db, guildId, channelId, id);
+			posted++;
 		} catch (err) {
 			log.warn('[VoiceChat] Notice failed:', err);
 		}

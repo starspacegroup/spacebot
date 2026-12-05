@@ -1819,32 +1819,36 @@ export async function getAutomationLogs(
 export async function getLastRunsForAutomations(db, guildId, automationIds) {
 	const ids = (automationIds || []).map(Number).filter((n) => Number.isInteger(n));
 	if (!db || ids.length === 0) return {};
+	const out = {};
 	try {
-		const marks = ids.map(() => '?').join(',');
-		const rows = await db
-			.prepare(
-				`SELECT automation_id, success, error_message, created_at
+		// D1 allows 100 bound values per query: ask in groups of 90 (a page can hold more than that).
+		for (let at = 0; at < ids.length; at += 90) {
+			const group = ids.slice(at, at + 90);
+			const marks = group.map(() => '?').join(',');
+			const rows = await db
+				.prepare(
+					`SELECT automation_id, success, error_message, created_at
          FROM automation_logs
          WHERE id IN (
            SELECT MAX(id) FROM automation_logs
            WHERE guild_id = ? AND automation_id IN (${marks})
            GROUP BY automation_id
          )`
-			)
-			.bind(guildId, ...ids)
-			.all();
-		const out = {};
-		for (const r of rows.results || []) {
-			out[r.automation_id] = {
-				success: !!r.success,
-				error_message: r.error_message || null,
-				created_at: r.created_at,
-			};
+				)
+				.bind(guildId, ...group)
+				.all();
+			for (const r of rows.results || []) {
+				out[r.automation_id] = {
+					success: !!r.success,
+					error_message: r.error_message || null,
+					created_at: r.created_at,
+				};
+			}
 		}
 		return out;
 	} catch (error) {
 		log.error('Failed to get last automation runs:', error);
-		return {};
+		return out;
 	}
 }
 
