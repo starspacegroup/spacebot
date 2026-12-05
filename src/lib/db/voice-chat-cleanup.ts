@@ -57,17 +57,33 @@ export async function replaceCleanupChannels(
 export async function listPendingSweeps(
 	db: any,
 	limit = 1
-): Promise<Array<{ guildId: string; channelId: string }>> {
+): Promise<Array<{ guildId: string; channelId: string; cursor: string }>> {
 	const { results } = await db
 		.prepare(
-			'SELECT guild_id, channel_id FROM voice_chat_cleanup WHERE swept_at IS NULL LIMIT ?'
+			'SELECT guild_id, channel_id, sweep_cursor FROM voice_chat_cleanup WHERE swept_at IS NULL LIMIT ?'
 		)
 		.bind(limit)
 		.all();
 	return (results || []).map((r: any) => ({
 		guildId: String(r.guild_id),
 		channelId: String(r.channel_id),
+		cursor: r.sweep_cursor ? String(r.sweep_cursor) : '',
 	}));
+}
+
+/** Where the next sweep pass starts reading: the id of the oldest message it has looked at. */
+export async function setSweepCursor(
+	db: any,
+	guildId: string,
+	channelId: string,
+	cursor: string
+): Promise<void> {
+	await db
+		.prepare(
+			'UPDATE voice_chat_cleanup SET sweep_cursor = ? WHERE guild_id = ? AND channel_id = ?'
+		)
+		.bind(cursor, guildId, channelId)
+		.run();
 }
 
 /** Stamp a channel as swept. */

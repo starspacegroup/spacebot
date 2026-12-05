@@ -11,6 +11,7 @@ import {
 	listPendingSweeps,
 	listPresentUsers,
 	markSwept,
+	setSweepCursor,
 } from '../db/voice-chat-cleanup.js';
 import { bulkChunks, planAbsent, planCleanup, type ChatMessage } from './voice-chat-cleanup.js';
 
@@ -84,12 +85,29 @@ async function call(
 	return call(botToken, path, init, budget);
 }
 
-type Pass = { deleted: number; kept: number; text: string; more: boolean; blocked: boolean };
+type Pass = {
+	deleted: number;
+	kept: number;
+	text: string;
+	more: boolean;
+	blocked: boolean;
+	/** Where the next window starts when this one held nothing to delete and the chat goes further back. */
+	next?: string | null;
+};
+type Window = { messages: ChatMessage[]; next: string | null };
 
-/** Read the channel's newest SCAN_PAGES * 100 messages. */
-async function readMessages(botToken: string, channelId: string): Promise<ChatMessage[] | Pass> {
+/**
+ * Read SCAN_PAGES * 100 messages, the newest or (with `from`) the ones older than that id. `next` is
+ * the id to continue from, or null when the chat has no older messages.
+ */
+async function readMessages(
+	botToken: string,
+	channelId: string,
+	from = ''
+): Promise<Window | Pass> {
 	const out: ChatMessage[] = [];
-	let before = '';
+	let before = from;
+	let next: string | null = null;
 	for (let page = 0; page < SCAN_PAGES; page++) {
 		const res = await call(
 			botToken,
@@ -124,10 +142,14 @@ async function readMessages(botToken: string, channelId: string): Promise<ChatMe
 					: null,
 			});
 		}
-		if (rows.length < 100) break;
+		if (rows.length < 100) {
+			next = null;
+			break;
+		}
 		before = String(rows[rows.length - 1].id);
+		next = before;
 	}
-	return out;
+	return { messages: out, next };
 }
 
 const fail = (text: string, blocked: boolean): Pass => ({
@@ -137,7 +159,7 @@ const fail = (text: string, blocked: boolean): Pass => ({
 	more: false,
 	blocked,
 });
-const isPass = (v: ChatMessage[] | Pass): v is Pass => !Array.isArray(v);
+const isPass = (v: Window | Pass): v is Pass => !('messages' in v);
 
 /**
  * People who are in this voice channel right now, asked of Discord itself, for the few people
@@ -170,10 +192,12 @@ async function stillHere(
 async function clearWith(
 	botToken: string,
 	channelId: string,
-	pick: (messages: ChatMessage[]) => Promise<{ bulk: string[]; single: string[] }>
+	pick: (messages: ChatMessage[]) => Promise<{ bulk: string[]; single: string[] }>,
+	from = ''
 ): Promise<Pass> {
-	const messages = await readMessages(botToken, channelId);
-	if (isPass(messages)) return messages;
+	const win = await readMessages(botToken, channelId, from);
+	if (isPass(win)) return win;
+	const { messages, next } = win;
 	const plan = await pick(messages);
 	const budget: { retries: number; lastRetryAfter?: number } = { retries: MAX_RETRIES };
 	const chunks = bulkChunks(plan.bulk);
@@ -228,7 +252,7 @@ async function clearWith(
 			? `Deleted ${deleted} message${deleted === 1 ? '' : 's'}${kept ? `. ${kept} pinned ${kept === 1 ? 'message was' : 'messages were'} kept` : ''}.`
 			: 'There was nothing to delete.';
 	// Progress or a rate limit means another pass may find more; a pass that deletes nothing is done.
-	return { deleted, kept, text, more: limited || deleted > 0, blocked: false };
+	return { deleted, kept, text, more: limited || deleted > 0, blocked: false, next };
 }
 
 /** A single pass can delete this many older-than-14-days messages one by one. */
@@ -242,21 +266,34 @@ const clear = (botToken: string, channelId: string, userId: string | null) =>
 	clearWith(botToken, channelId, async (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
 
 /** Cleanup was just switched on for this channel: remove every bot message and what people who are not in it posted. */
-const clearAbsent = (botToken: string, guildId: string, channelId: string, present: Set<string>) =>
-	clearWith(botToken, channelId, async (m) => {
-		const candidates = planAbsent(m, present, Date.now(), SWEEP_SINGLE);
-		const doomed = new Set([...candidates.bulk, ...candidates.single]);
-		// Bot messages all go; only people need checking against Discord.
-		const authors = [
-			...new Set(m.filter((x) => doomed.has(x.id) && !x.bot).map((x) => x.authorId)),
-		];
-		const spare = await stillHere(botToken, guildId, channelId, authors);
-		const keepIds = new Set(m.filter((x) => !x.bot && spare.has(x.authorId)).map((x) => x.id));
-		return {
-			bulk: candidates.bulk.filter((id) => !keepIds.has(id)),
-			single: candidates.single.filter((id) => !keepIds.has(id)),
-		};
-	});
+const clearAbsent = (
+	botToken: string,
+	guildId: string,
+	channelId: string,
+	present: Set<string>,
+	from = ''
+) =>
+	clearWith(
+		botToken,
+		channelId,
+		async (m) => {
+			const candidates = planAbsent(m, present, Date.now(), SWEEP_SINGLE);
+			const doomed = new Set([...candidates.bulk, ...candidates.single]);
+			// Bot messages all go; only people need checking against Discord.
+			const authors = [
+				...new Set(m.filter((x) => doomed.has(x.id) && !x.bot).map((x) => x.authorId)),
+			];
+			const spare = await stillHere(botToken, guildId, channelId, authors);
+			const keepIds = new Set(
+				m.filter((x) => !x.bot && spare.has(x.authorId)).map((x) => x.id)
+			);
+			return {
+				bulk: candidates.bulk.filter((id) => !keepIds.has(id)),
+				single: candidates.single.filter((id) => !keepIds.has(id)),
+			};
+		},
+		from
+	);
 
 export function handleClearChatCommand(
 	body: any,
@@ -312,17 +349,21 @@ const MAX_PASSES = 1000;
 export async function sweepVoiceChat(db: any, botToken: string) {
 	const pending = await listPendingSweeps(db, 1);
 	const done: Array<{ channelId: string; result: string }> = [];
-	for (const { guildId, channelId } of pending) {
+	for (const { guildId, channelId, cursor } of pending) {
 		let pass: Pass;
 		try {
 			const present = await listPresentUsers(db, guildId, channelId);
-			pass = await clearAbsent(botToken, guildId, channelId, present);
+			pass = await clearAbsent(botToken, guildId, channelId, present, cursor);
 		} catch (err: any) {
 			log.warn('[VoiceChat] Sweep failed:', err);
 			pass = fail('failed', false);
 		}
 		const tries = await bumpSweepTries(db, guildId, channelId);
-		if (pass.blocked || !pass.more || tries >= MAX_PASSES) {
+		if (!pass.blocked && !pass.more && pass.next && tries < MAX_PASSES) {
+			// This window held nothing to delete (what stays fills it: people in the call, pins), but
+			// the chat goes further back: the next run looks at the older messages.
+			await setSweepCursor(db, guildId, channelId, pass.next);
+		} else if (pass.blocked || !pass.more || tries >= MAX_PASSES) {
 			await markSwept(db, guildId, channelId);
 		}
 		done.push({ channelId, result: pass.text });

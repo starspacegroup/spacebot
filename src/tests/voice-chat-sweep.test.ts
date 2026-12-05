@@ -6,22 +6,29 @@ const CHAN = '200000000000000002';
 
 /** A fake D1: one pending channel, tracks the stamp and tries. */
 function fakeDb(present: string[] = []) {
-	const state = { swept: false, tries: 0 };
+	const state = { swept: false, tries: 0, cursor: '' };
 	const db = {
 		state,
 		prepare(sql: string) {
 			return {
-				bind: () => ({
+				bind: (...args: unknown[]) => ({
 					all: async () => ({
 						results: sql.includes('FROM live_voice_states')
 							? present.map((user_id) => ({ user_id }))
 							: state.swept
 								? []
-								: [{ guild_id: GUILD, channel_id: CHAN }],
+								: [
+										{
+											guild_id: GUILD,
+											channel_id: CHAN,
+											sweep_cursor: state.cursor || null,
+										},
+									],
 					}),
 					first: async () => ({ sweep_tries: ++state.tries }),
 					run: async () => {
-						state.swept = true;
+						if (sql.includes('sweep_cursor')) state.cursor = String(args[0]);
+						else state.swept = true;
 					},
 				}),
 			};
@@ -196,5 +203,23 @@ describe('sweepVoiceChat', () => {
 		});
 		await sweepVoiceChat(fakeDb(), 'tok');
 		expect(d.deleted).toHaveLength(2);
+	});
+
+	it('walks back past a full window of what stays, and deletes the old messages behind it', async () => {
+		// 320 newest messages are from someone in the call; the 20 oldest are from people who left.
+		const messages = [
+			...Array.from({ length: 320 }, () => ({ author: 'here' })),
+			...Array.from({ length: 20 }, () => ({ author: 'gone' })),
+		];
+		const d = fakeDiscord({ messages, voice: { here: CHAN } });
+		const db = fakeDb();
+		await sweepVoiceChat(db, 'tok');
+		// The newest window holds nothing to delete, so the cursor moves on instead of stamping.
+		expect(db.state.swept).toBe(false);
+		expect(db.state.cursor).not.toBe('');
+		expect(d.deleted).toHaveLength(0);
+		for (let i = 0; i < 6 && !db.state.swept; i++) await sweepVoiceChat(db, 'tok');
+		expect(d.deleted).toHaveLength(20);
+		expect(db.state.swept).toBe(true);
 	});
 });
