@@ -67,3 +67,7 @@ slow down it says so. Run it again for more.
 ## The notice
 
 The minute job posts one message in each cleanup channel's chat that says what the cleanup does, and pins it (pinned messages are never cleaned up). It runs before the first sweep, so channels that were already switched on get it too. The message id is stored (`notice_id`), so it is posted once. A failed post is retried on later runs, up to 3 tries. Switching a channel off from the dashboard deletes its notice (best effort). If a channel is at Discord's pin limit, the notice posts but is not pinned and the cleanup may take it down.
+
+## People who post without being in the call
+
+The first sweep removes them once. After that the gateway watches new messages in cleanup channels: if the author is a person, is not in the voice channel, and the channel is ticked, they are queued like a leaver. The same 45 second wait applies, counted from their first message (more messages do not push it back), and anyone who joins the channel by then keeps their messages. Bots and webhooks are not queued, but a bot message that answers a queued person (a slash command or a reply to them) goes with them. Bots that answer a prefix command such as `m!` with a plain message are not tied to anyone and stay until a later sweep.

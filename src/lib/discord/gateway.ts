@@ -1691,27 +1691,45 @@ async function cleanupChannelIds(guildId) {
 }
 
 // A leaver's messages go a little after they leave, not at once: a dropped connection that
-// rejoins in seconds keeps its messages. Everyone who left a channel in that time is cleaned in
-// one pass over the chat, and a channel never has two passes running at the same time.
+// rejoins in seconds keeps its messages. Someone who posts without being in the channel gets the
+// same wait from their first message. Everyone due in that time is cleaned in one pass over the
+// chat, and a channel never has two passes running at the same time.
 const CLEANUP_GRACE_MS = 45_000;
-const cleanupQueues = new Map(); // channelId -> { users:Set, timer, running }
+const cleanupQueues = new Map(); // channelId -> { users:Map<userId, since>, timer, running }
 
-function queueVoiceChatCleanup(guild, userId, voiceChannel) {
+/** Milliseconds until the first queued person is due, or null when nobody is queued. */
+function nextCleanupDelay(q) {
+	let soonest = Infinity;
+	for (const since of q.users.values()) soonest = Math.min(soonest, since);
+	return soonest === Infinity ? null : Math.max(1000, soonest + CLEANUP_GRACE_MS - Date.now());
+}
+
+/** `restart`: a leave starts the wait again; a message from someone outside keeps its first time. */
+function queueVoiceChatCleanup(guild, userId, voiceChannel, restart = true) {
 	let q = cleanupQueues.get(voiceChannel.id);
 	if (!q) {
-		q = { users: new Set(), timer: null, running: false };
+		q = { users: new Map(), timer: null, running: false };
 		cleanupQueues.set(voiceChannel.id, q);
 	}
-	q.users.add(userId);
+	if (restart || !q.users.has(userId)) q.users.set(userId, Date.now());
 	if (q.timer || q.running) return;
-	q.timer = setTimeout(() => runVoiceChatCleanup(guild, voiceChannel, q), CLEANUP_GRACE_MS);
+	q.timer = setTimeout(
+		() => runVoiceChatCleanup(guild, voiceChannel, q),
+		nextCleanupDelay(q) ?? CLEANUP_GRACE_MS
+	);
 }
 
 async function runVoiceChatCleanup(guild, voiceChannel, q) {
 	q.timer = null;
 	q.running = true;
-	const users: Set<string> = new Set(q.users);
-	q.users.clear();
+	// Only people whose wait is over; the rest stay queued for the next pass.
+	const users: Set<string> = new Set();
+	for (const [id, since] of q.users) {
+		if (Date.now() - since >= CLEANUP_GRACE_MS - 1000) {
+			users.add(id);
+			q.users.delete(id);
+		}
+	}
 	try {
 		// Anyone back in the channel by now keeps their messages.
 		for (const id of [...users]) {
@@ -1760,12 +1778,10 @@ async function runVoiceChatCleanup(guild, voiceChannel, q) {
 		log.warn(`[VoiceChat] Cleanup failed in guild ${guild.id}: ${error.message}`);
 	} finally {
 		q.running = false;
-		// People who left during the pass get their own.
-		if (q.users.size) {
-			q.timer = setTimeout(
-				() => runVoiceChatCleanup(guild, voiceChannel, q),
-				CLEANUP_GRACE_MS
-			);
+		// People who left (or posted) during the pass get their own.
+		const again = nextCleanupDelay(q);
+		if (again !== null) {
+			q.timer = setTimeout(() => runVoiceChatCleanup(guild, voiceChannel, q), again);
 		} else {
 			cleanupQueues.delete(voiceChannel.id);
 		}
@@ -1782,6 +1798,26 @@ async function handleVoiceChatCleanup(guild, userId, voiceChannel) {
 	} catch (error) {
 		log.warn(
 			`[VoiceChat] Could not check cleanup channels for guild ${guild.id}: ${error.message}`
+		);
+	}
+}
+
+/**
+ * Someone posted in a voice channel's chat: if cleanup is on there and they are not in the channel,
+ * their messages go after the grace period (unless they join by then).
+ */
+async function handleOutsiderMessage(message) {
+	try {
+		const channel = message.channel;
+		if (!channel?.isVoiceBased?.() || message.author?.bot || message.webhookId) return;
+		if (message.guild.voiceStates.cache.get(message.author.id)?.channelId === channel.id)
+			return;
+		const ids = await cleanupChannelIds(message.guild.id);
+		if (!ids.has(String(channel.id))) return;
+		queueVoiceChatCleanup(message.guild, message.author.id, channel, false);
+	} catch (error) {
+		log.warn(
+			`[VoiceChat] Outsider check failed in guild ${message.guild?.id}: ${error.message}`
 		);
 	}
 }
@@ -3533,6 +3569,8 @@ function setupEventHandlers(client, logFn) {
 			}
 			return;
 		}
+
+		void handleOutsiderMessage(message);
 
 		// Shiritori: a word in the Chain channel, or a turn in a running round.
 		const shiritoriText = stripBotMention(message.content, client.user?.id, [
