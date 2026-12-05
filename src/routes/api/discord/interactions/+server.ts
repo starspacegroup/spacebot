@@ -35,6 +35,10 @@ import { collectGuildCommands } from '$lib/discord/commands.js';
 import { buildGuildChannels, createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { handleQuorumCommand, handleQuorumComponent } from '$lib/server/quorum.js';
 import { handleClearChatCommand } from '$lib/server/clearchat-command.js';
+import {
+	handleMessageDeleteCommand,
+	isMessageDeleteCommand,
+} from '$lib/server/message-delete-commands.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
 import {
 	handleStockCommand,
@@ -414,6 +418,23 @@ export async function POST({ request, platform: rawPlatform }) {
 						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
 						else
 							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
+					}
+				)
+			);
+		}
+
+		// Moderator message commands (Apps menu on a message): delete it, or what its author posted.
+		if (isMessageDeleteCommand(data.name) && guildId) {
+			return json(
+				await handleMessageDeleteCommand(
+					body,
+					{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) =>
+								log.error('[MessageDelete] after-reply work failed:', err)
+							);
 					}
 				)
 			);

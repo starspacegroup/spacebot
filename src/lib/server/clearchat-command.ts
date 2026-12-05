@@ -263,7 +263,7 @@ const SWEEP_SINGLE = 20;
 /** The gap between old-message deletes once Discord has asked us to slow down. */
 const PACED_DELETE_MS = 1000;
 
-const clear = (botToken: string, channelId: string, userId: string | null) =>
+export const clear = (botToken: string, channelId: string, userId: string | null) =>
 	clearWith(botToken, channelId, async (m) => planCleanup(m, userId, Date.now(), MAX_SINGLE));
 
 /** Cleanup was just switched on for this channel: remove every bot message and what people who are not in it posted. */

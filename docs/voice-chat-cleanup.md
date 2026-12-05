@@ -71,3 +71,9 @@ The minute job posts one message in each cleanup channel's chat that says what t
 ## People who post without being in the call
 
 The first sweep removes them once. After that the gateway watches new messages in cleanup channels: if the author is a person, is not in the voice channel, and the channel is ticked, they are queued like a leaver. The same 45 second wait applies, counted from their first message (more messages do not push it back), and anyone who joins the channel by then keeps their messages. Bots and webhooks are not queued, but a bot message that answers a queued person (a slash command or a reply to them) goes with them. Bots that answer a prefix command such as `m!` with a plain message are not tied to anyone and stay until a later sweep.
+
+## Message commands (Apps menu)
+
+Two moderator commands show up when right-clicking a message, under Apps. `delete-message` deletes that message. `delete-messages-from` deletes what the message's author posted in that channel (the newest 300 are looked at, pinned messages stay, and bot messages their commands caused go too). Each also works as a slash command (`message:` takes a link from this server or an id; `user:` picks the person). They work in any channel, not just voice chats, and the bot needs Manage Messages there.
+
+They are built-ins and start off. A server turns them on from Commands, and decides who may use them there: the permission level (they start at Manage Messages) and role rules. The same gate as every command runs before the handler. Nothing is stored.
