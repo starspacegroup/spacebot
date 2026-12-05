@@ -583,3 +583,13 @@ describe('translations', () => {
 		}
 	});
 });
+
+describe('the on/off switch on the edit page', () => {
+	it('posts the value the click asks for, not the one it already has', async () => {
+		// SvelteKit reads the form before the enhance callback runs, so the hidden input has to
+		// carry the flipped value itself (a past bug: the switch never changed anything).
+		const { readFileSync } = await import('node:fs');
+		const src = readFileSync('src/lib/components/automations/AutomationEditor.svelte', 'utf8');
+		expect(src).toContain('name="enabled" value={!enabled}');
+	});
+});

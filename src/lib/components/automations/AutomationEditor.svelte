@@ -345,7 +345,8 @@
 				class="power"
 			>
 				<input type="hidden" name="id" value={stored.public_id || stored.id} />
-				<input type="hidden" name="enabled" value={enabled} />
+				<!-- The form data is read before the enhance callback flips `enabled`, so send the value the click asks for. -->
+				<input type="hidden" name="enabled" value={!enabled} />
 				<button
 					type="submit"
 					class="switch"
