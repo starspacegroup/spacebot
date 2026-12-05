@@ -63,3 +63,7 @@ Manage Server can run it, and a server turns the command on from Commands (migra
 shipped off). The reply is private and says how many messages went. One run looks through the
 newest 300 messages and deletes at most 30 older than 14 days one by one; if Discord asks it to
 slow down it says so. Run it again for more.
+
+## The notice
+
+The minute job posts one message in each cleanup channel's chat that says what the cleanup does, and pins it (pinned messages are never cleaned up). It runs before the first sweep, so channels that were already switched on get it too. The message id is stored (`notice_id`), so it is posted once. A failed post is retried on later runs, up to 3 tries. Switching a channel off from the dashboard deletes its notice (best effort). If a channel is at Discord's pin limit, the notice posts but is not pinned and the cleanup may take it down.

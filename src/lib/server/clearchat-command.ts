@@ -13,6 +13,7 @@ import {
 	markSwept,
 	setSweepCursor,
 } from '../db/voice-chat-cleanup.js';
+import { postNotices } from './voice-chat-notice.js';
 import { bulkChunks, planAbsent, planCleanup, type ChatMessage } from './voice-chat-cleanup.js';
 
 const ADMINISTRATOR = 1n << 3n;
@@ -347,6 +348,8 @@ export function handleClearChatCommand(
 const MAX_PASSES = 1000;
 
 export async function sweepVoiceChat(db: any, botToken: string) {
+	// Channels that have no notice yet get it first, so it is pinned before any sweep.
+	await postNotices(db, botToken).catch((err) => log.warn('[VoiceChat] Notices failed:', err));
 	const pending = await listPendingSweeps(db, 1);
 	const done: Array<{ channelId: string; result: string }> = [];
 	for (const { guildId, channelId, cursor } of pending) {

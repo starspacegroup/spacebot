@@ -15,15 +15,17 @@ function fakeDb(present: string[] = []) {
 					all: async () => ({
 						results: sql.includes('FROM live_voice_states')
 							? present.map((user_id) => ({ user_id }))
-							: state.swept
+							: sql.includes('notice_id IS NULL')
 								? []
-								: [
-										{
-											guild_id: GUILD,
-											channel_id: CHAN,
-											sweep_cursor: state.cursor || null,
-										},
-									],
+								: state.swept
+									? []
+									: [
+											{
+												guild_id: GUILD,
+												channel_id: CHAN,
+												sweep_cursor: state.cursor || null,
+											},
+										],
 					}),
 					first: async () => ({ sweep_tries: ++state.tries }),
 					run: async () => {

@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { hasFullAdminPermission } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { CHANNEL_TYPES, getGuildChannels } from '$lib/db/guild-channels.js';
+import { removeNotices } from '$lib/server/voice-chat-notice.js';
 import { listCleanupChannels, replaceCleanupChannels } from '$lib/db/voice-chat-cleanup.js';
 
 const VOICE_TYPES = new Set<number>([CHANNEL_TYPES.VOICE, CHANNEL_TYPES.STAGE]);
@@ -42,11 +43,14 @@ export const actions = {
 		if (!db) return fail(500, { success: false, message: 'Database not available' });
 		const fd = await request.formData();
 		const ids = fd.getAll('channel').map(String);
+		// A channel being switched off loses its notice; best effort, the save goes ahead regardless.
+		const botToken = platform?.env?.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
+		if (botToken) await removeNotices(db, botToken, params.serverId, ids).catch(() => {});
 		await replaceCleanupChannels(db, params.serverId, ids, userId);
 		return {
 			success: true,
 			message: ids.length
-				? 'Saved. The bot picks it up within 5 minutes, and clears past messages from people not in the channel within a few minutes.'
+				? 'Saved. The bot picks it up within 5 minutes, posts a pinned notice in each channel, and clears past messages from people not in the channel within a few minutes.'
 				: 'Saved. Cleanup is off.',
 		};
 	},
