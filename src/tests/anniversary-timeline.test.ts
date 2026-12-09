@@ -441,7 +441,7 @@ function fakeDb(config, posted = new Map<string, string>()) {
 
 const enabledConfig = {
 	id: 7,
-	guild_id: '111111111111111111',
+	guild_id: '1009583217948491928', // *Space: the only server with observances for now
 	timeline_key: 'september-11-2001',
 	enabled: 1,
 	channel_id: '222222222222222222',
@@ -462,6 +462,20 @@ describe('processAnniversaryTimelines', () => {
 			text: async () => '',
 		}));
 	}
+
+	it('never posts for a server that is not on the observances list', async () => {
+		const db = fakeDb({ ...enabledConfig, guild_id: '111111111111111111' });
+		const fetchSpy = mockFetchOk();
+		vi.stubGlobal('fetch', fetchSpy);
+		const result = await processAnniversaryTimelines(
+			db,
+			'token',
+			new Date('2026-09-11T12:46:00Z')
+		);
+		expect(result.posted).toBe(0);
+		expect(fetchSpy).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
 
 	it('does nothing on any other day, and does not even look at the clock twice', async () => {
 		const db = fakeDb(enabledConfig);

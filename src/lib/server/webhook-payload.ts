@@ -43,6 +43,8 @@ export function safeTree(v: unknown, depth = 0): any {
 	let n = 0;
 	for (const key of Object.keys(v as object)) {
 		if (BLOCKED.has(key) || key.includes('.')) continue;
+		// A key that holds a mention is dropped: a template that lists keys could print it live.
+		if (defuseMentions(key) !== key) continue;
 		if (n++ >= MAX_KEYS) break;
 		const c = safeTree((v as any)[key], depth + 1);
 		if (c !== null) out[key] = c;

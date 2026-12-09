@@ -20,6 +20,7 @@
  * Content is in `$lib/anniversaries.ts` and is the same for every guild.
  */
 
+import { observancesAvailable } from '$lib/observances-access.js';
 import {
 	DEFAULT_TIMELINE_KEY,
 	dueEvents,
@@ -391,6 +392,8 @@ export async function processAnniversaryTimelines(db, botToken, now = new Date()
 	if (configs.length === 0) return results;
 
 	for (const config of configs) {
+		// Observances are open to listed servers only; a server that enabled one earlier is skipped.
+		if (!observancesAvailable(config.guild_id)) continue;
 		const timeline = getTimeline(config.timeline_key);
 		if (!timeline) continue;
 
