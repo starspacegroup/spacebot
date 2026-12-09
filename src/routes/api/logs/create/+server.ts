@@ -204,7 +204,8 @@ export async function POST({ request, platform }) {
 			// Check if guild has a logging channel configured and send the log there
 			try {
 				const settings = await getGuildSettings(db, event.guild_id);
-				if (settings.logging_enabled && settings.log_channel_id) {
+				// A switched-off category is not recorded, and is not posted to the log channel either.
+				if (!result.skipped && settings.logging_enabled && settings.log_channel_id) {
 					// Skip sending log messages for events that occurred in the log channel itself
 					// This prevents infinite loops when THIS bot sends log messages
 					const isLogChannelEvent = event.channel_id === settings.log_channel_id;

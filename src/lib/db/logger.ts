@@ -34,6 +34,24 @@ export { log };
  * @param {EventLog} event - Event data to log
  * @returns {Promise<{success: boolean, error?: string}>} - Result with success status and optional error
  */
+/**
+ * Has this server switched this event category off? A settings read that fails counts as "no":
+ * losing a log line is worse than recording one the admin did not want.
+ */
+export async function isCategoryExcluded(db, guildId, category) {
+	try {
+		const row = await db
+			.prepare('SELECT excluded_categories FROM guild_settings WHERE guild_id = ?')
+			.bind(guildId)
+			.first();
+		if (!row?.excluded_categories) return false;
+		const list = JSON.parse(row.excluded_categories);
+		return Array.isArray(list) && list.includes(category);
+	} catch {
+		return false;
+	}
+}
+
 export async function logEvent(db, event) {
 	if (!db) {
 		log.warn('Database not available, skipping event log');
@@ -41,6 +59,10 @@ export async function logEvent(db, event) {
 	}
 
 	try {
+		// A category the admin switched off in Settings is not recorded (the page promises this).
+		if (await isCategoryExcluded(db, event.guild_id, event.event_category)) {
+			return { success: true, skipped: true };
+		}
 		await db
 			.prepare(
 				`
