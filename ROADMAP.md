@@ -443,6 +443,16 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
 - [~] Bot voting and reviews — _(in-app `/vote` page; external listing-site voting/reviews not integrated)_
 - [~] Discord server for support — _(in-app `/support` page added; the support Discord server itself is external)_
 
+- [~] **Server tokens** (2026-12-09, migration 0121, `docs/tokens.md`) — a server owner names a
+  token (Stars, Coins...) and sets what earns it: messages (every N, cooldown, minimum length) and
+  minutes in voice (not alone, not muted), each with a daily cap, channel and role limits; a cap on
+  what a member can hold; announcements to a channel and/or a DM at milestones or every award, in
+  the automation template language; give/take/set by hand with a reason and a history; reset and
+  delete. Optional commands `/balance`, `/leaderboard`, `/give` (off until a server enables them).
+  Page: **Tokens**. **Open:** transfers between members, spending (a shop or role rewards), an
+  automation trigger for "token earned", reaction and invite rules, per-rule role exclusion for
+  voice, and checking the voice and announcement paths against a live server.
+
 ## Done ✅
 
 - [x] Initialize SvelteKit project

@@ -256,6 +256,12 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 	}
 	if (full) {
 		community.push({
+			id: 'tokens',
+			icon: '🪙',
+			href: `${base}/tokens`,
+			keywords: 'points currency coins stars rewards leaderboard score',
+		});
+		community.push({
 			id: 'listing',
 			icon: '🪐',
 			href: `${base}/listing`,

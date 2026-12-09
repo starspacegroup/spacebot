@@ -113,7 +113,10 @@ export async function createToken(
 	settings: TokenSettings,
 	rules: Array<Omit<Rule, 'id'>>,
 	actorId: string
-): Promise<{ ok: true; id: number } | { ok: false; error: 'limit' | 'name' | 'failed' }> {
+): Promise<
+	| { ok: true; id: number; error?: undefined }
+	| { ok: false; error: 'limit' | 'name' | 'failed'; id?: undefined }
+> {
 	try {
 		const count = await db
 			.prepare('SELECT COUNT(*) AS n FROM tokens WHERE guild_id = ?')
@@ -787,4 +790,14 @@ export async function mayAnnounce(db: any, a: Award, now = Date.now()): Promise<
 	} catch {
 		return false;
 	}
+}
+
+export async function setTokenEnabled(db: any, guildId: string, id: number, enabled: boolean) {
+	const res = await db
+		.prepare(
+			'UPDATE tokens SET enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND guild_id = ?'
+		)
+		.bind(enabled ? 1 : 0, id, guildId)
+		.run();
+	return !!res?.meta?.changes;
 }

@@ -185,7 +185,8 @@ const ids = (v: unknown, max: number): string[] | null => {
 	return out.every((s) => SNOWFLAKE.test(s)) ? out : null;
 };
 
-export type Checked<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+export type Checked<T> =
+	{ ok: true; value: T; errors?: undefined } | { ok: false; errors: string[]; value?: undefined };
 
 export function checkRule(input: any): Checked<Omit<Rule, 'id'>> {
 	const errors: string[] = [];
