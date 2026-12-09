@@ -18,6 +18,7 @@
  *   template  – { id, slug } of the template
  */
 
+import { runVoiceTokens } from '$lib/server/token-announce.js';
 import {
 	getBotGuilds,
 	getGuildsWithLogs,
@@ -444,7 +445,11 @@ const OPERATIONS = {
 							(guildId) => restRenameIO(token, guildId),
 							3
 						).catch((err: any) => ({ error: String(err?.message ?? err) }));
-			return { ...game, shiritori, voiceChat, renames };
+			// Everyone in a voice channel earns toward their voice token rules.
+			const tokens = await runVoiceTokens(ctx.db, token).catch((err: any) => ({
+				error: String(err?.message ?? err),
+			}));
+			return { ...game, shiritori, voiceChat, renames, tokens };
 		},
 	},
 	sweepQuorum: {

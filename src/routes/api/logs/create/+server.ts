@@ -1,3 +1,5 @@
+import { awardForMessage } from '$lib/db/tokens.js';
+import { sendAnnouncements } from '$lib/server/token-announce.js';
 import { json } from '@sveltejs/kit';
 import { log, logEvent } from '$lib/db/logger.js';
 import { getGuildSettings } from '$lib/db/settings.js';
@@ -181,6 +183,17 @@ export async function POST({ request, platform }) {
 				"D1 database binding not available. Make sure you're running with: bun run dev"
 			);
 			return json({ error: 'Database not configured' }, { status: 503 });
+		}
+
+		// Tokens are earned as messages happen, whether or not the server records this category.
+		if (event.event_type === 'MESSAGE_CREATE') {
+			const earned = await awardForMessage(db, event);
+			if (earned.length) {
+				const work = sendAnnouncements(db, botToken, earned);
+				if ((platform as any)?.context?.waitUntil)
+					(platform as any).context.waitUntil(work);
+				else await work;
+			}
 		}
 
 		const result = await logEvent(db, event);

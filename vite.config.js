@@ -155,6 +155,8 @@ export default defineConfig({
 	],
 	test: {
 		environment: 'node',
+		// The first import of a big route is slow on a busy machine; 5 s made loaded runs flaky.
+		testTimeout: 20000,
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'lcov'],

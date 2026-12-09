@@ -7,6 +7,7 @@
  * Only accessible by superadmins.
  */
 
+import { runVoiceTokens } from '$lib/server/token-announce.js';
 import { json } from '@sveltejs/kit';
 import {
 	runHourlyAggregation,
@@ -604,7 +605,11 @@ export async function POST({ request, cookies, platform }) {
 					: await drainRenames(db, (guildId) => restRenameIO(botToken, guildId), 3).catch(
 							(err: any) => ({ error: String(err?.message ?? err) })
 						);
-			result = { ...gameResult, shiritori, voiceChat, renames };
+			// Everyone in a voice channel earns toward their voice token rules.
+			const tokens = await runVoiceTokens(db, botToken).catch((err: any) => ({
+				error: String(err?.message ?? err),
+			}));
+			result = { ...gameResult, shiritori, voiceChat, renames, tokens };
 		} else if (jobName === 'sync_commands') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');
