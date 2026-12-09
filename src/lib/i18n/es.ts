@@ -1075,6 +1075,7 @@ export const es: Record<string, string> = {
 	'adash.tiles.members': 'Miembros',
 	'adash.tiles.eventsToday': 'Eventos hoy',
 	'adash.tiles.commands': 'Comandos activos',
+	'adash.tiles.commandsSplit': '{custom} propios, {builtIn} integrados',
 	'adash.tiles.automations': 'Automatizaciones activas',
 	'adash.search.label': 'Buscar una página',
 	'adash.search.placeholder': 'Buscar una página: registros, voz, webhooks…',

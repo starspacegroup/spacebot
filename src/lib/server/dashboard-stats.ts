@@ -1,4 +1,4 @@
-import { getBuiltInCommands, getGuildCommands } from '$lib/db/commands.js';
+import { getBuiltInCommandsForGuild, getGuildCommands } from '$lib/db/commands.js';
 import { getLogStats, log } from '$lib/db/logger.js';
 import { getGuildSettings, normalizeLocalRunnerAssistPolicy } from '$lib/db/settings.js';
 import { getGuildStatistics } from '$lib/db/statistics.js';
@@ -104,7 +104,7 @@ export async function fetchDashboardLiveData(
 			Promise.resolve(syncedStats.latest),
 			getMemberGrowthChart(db, serverId, '30d', timezone || null),
 			getVoiceActivityChart(db, serverId, '30d', timezone || null),
-			getBuiltInCommands(db),
+			getBuiltInCommandsForGuild(db, serverId),
 			getAutomations(db, serverId, { limit: 1000 }),
 			getGuildCommands(db, serverId),
 			getGuildIntegrations(db, serverId),
@@ -125,6 +125,10 @@ export async function fetchDashboardLiveData(
 				active: activeCommands,
 				inactive: guildCommands.length - activeCommands,
 				total: guildCommands.length,
+				// The server's own commands are counted above (that is what the plan limit counts).
+				// The built-in ones this server has switched on are counted here.
+				builtInActive: (builtIn || []).filter((c) => c.enabled).length,
+				builtInTotal: (builtIn || []).length,
 			},
 			integrations: {
 				active: enabledIntegrations,

@@ -19,7 +19,7 @@ export interface Usage {
 
 export interface FeatureCounts {
 	automations?: Usage | null;
-	commands?: Usage | null;
+	commands?: (Usage & { builtInActive?: number; builtInTotal?: number }) | null;
 	integrations?: Usage | null;
 }
 

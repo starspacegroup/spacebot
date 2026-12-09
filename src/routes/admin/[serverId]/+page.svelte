@@ -404,7 +404,7 @@
 		<!-- Live numbers -->
 		{#if data.botInGuild}
 			<section class="tiles" aria-label={tr('adash.statistics')}>
-				{#each [{ k: 'members', v: dashboard.basicStats?.members, href: 'stats' }, { k: 'eventsToday', v: dashboard.basicStats?.eventsToday, href: 'logs' }, { k: 'commands', v: dashboard.featureCounts?.commands?.active, href: 'commands' }, { k: 'automations', v: dashboard.featureCounts?.automations?.active, href: 'automations' }] as tile (tile.k)}
+				{#each [{ k: 'members', v: dashboard.basicStats?.members, href: 'stats' }, { k: 'eventsToday', v: dashboard.basicStats?.eventsToday, href: 'logs' }, { k: 'commands', v: (dashboard.featureCounts?.commands?.active ?? 0) + (dashboard.featureCounts?.commands?.builtInActive ?? 0), href: 'commands', sub: dashboard.featureCounts?.commands ? tr( 'adash.tiles.commandsSplit', { custom: dashboard.featureCounts.commands.active, builtIn: dashboard.featureCounts.commands.builtInActive ?? 0 } ) : '' }, { k: 'automations', v: dashboard.featureCounts?.automations?.active, href: 'automations' }] as tile (tile.k)}
 					<a class="tile" href="/admin/{data.serverId}/{tile.href}">
 						{#if isDashboardLoading || (!statsReady && tile.v === undefined)}
 							<span class="skeleton tile-skel"></span>
@@ -412,6 +412,7 @@
 							<span class="tile-value">{(tile.v ?? 0).toLocaleString()}</span>
 						{/if}
 						<span class="tile-label">{tr(`adash.tiles.${tile.k}`)}</span>
+						{#if tile.sub}<span class="tile-sub">{tile.sub}</span>{/if}
 					</a>
 				{/each}
 			</section>
@@ -1122,6 +1123,11 @@
 		font-weight: 700;
 		line-height: 1.2;
 		color: var(--color-text);
+	}
+
+	.tile-sub {
+		font-size: 0.72rem;
+		color: var(--color-text-muted);
 	}
 
 	.tile-label {
