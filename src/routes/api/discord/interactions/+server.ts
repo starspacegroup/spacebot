@@ -39,6 +39,7 @@ import {
 	handleMessageDeleteCommand,
 	isMessageDeleteCommand,
 } from '$lib/server/message-delete-commands.js';
+import { handleTokenCommand, isTokenCommand } from '$lib/server/token-commands.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
 import {
 	handleStockCommand,
@@ -421,6 +422,19 @@ export async function POST({ request, platform: rawPlatform }) {
 					}
 				)
 			);
+		}
+
+		// Token commands: /balance, /leaderboard, /give (each only when the server turned it on).
+		if (isTokenCommand(data.name) && guildId && data.type !== 2 && data.type !== 3) {
+			const tokenReply = await handleTokenCommand(
+				body,
+				{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+				(work) => {
+					if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+					else work.catch((err) => log.error('[Tokens] after-reply work failed:', err));
+				}
+			);
+			if (tokenReply) return json(tokenReply);
 		}
 
 		// Moderator message commands (Apps menu on a message): delete it, or what its author posted.
