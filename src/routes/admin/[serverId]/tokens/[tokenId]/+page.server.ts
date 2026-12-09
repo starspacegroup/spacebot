@@ -10,7 +10,12 @@ import {
 	tokenStats,
 	updateToken,
 } from '$lib/db/tokens.js';
-import { memberNames, parseTokenForm, tokenAdminGuard } from '$lib/server/token-admin.js';
+import {
+	memberNames,
+	parseTokenForm,
+	requireFullAdmin,
+	tokenAdminGuard,
+} from '$lib/server/token-admin.js';
 import { sendAnnouncements } from '$lib/server/token-announce.js';
 import { LIMITS } from '$lib/tokens/engine.js';
 
@@ -44,7 +49,10 @@ export async function load(event: any) {
 const gone = () => fail(404, { success: false, message: 'Token not found.' });
 
 export const actions = {
-	save: async ({ request, platform, params }: any) => {
+	save: async (event: any) => {
+		const { request, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = platform?.env?.DB;
 		const id = Number(params.tokenId);
 		if (!db) return fail(500, { success: false, message: 'Database not available.' });
@@ -71,7 +79,10 @@ export const actions = {
 		return { success: true, message: 'Saved.' };
 	},
 
-	adjust: async ({ request, cookies, platform, params }: any) => {
+	adjust: async (event: any) => {
+		const { request, cookies, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = platform?.env?.DB;
 		const actor = cookies.get('discord_user_id');
 		if (!db || !actor) return fail(401, { success: false, message: 'Not signed in.' });
@@ -126,7 +137,10 @@ export const actions = {
 		};
 	},
 
-	reset: async ({ request, cookies, platform, params }: any) => {
+	reset: async (event: any) => {
+		const { request, cookies, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = platform?.env?.DB;
 		const actor = cookies.get('discord_user_id');
 		if (!db || !actor) return fail(401, { success: false, message: 'Not signed in.' });
@@ -143,7 +157,10 @@ export const actions = {
 		return { success: true, message: 'Everyone is back to 0. The history is kept.' };
 	},
 
-	delete: async ({ request, platform, params }: any) => {
+	delete: async (event: any) => {
+		const { request, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = platform?.env?.DB;
 		if (!db) return fail(500, { success: false, message: 'Database not available.' });
 		const token = await getToken(db, params.serverId, Number(params.tokenId));

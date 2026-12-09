@@ -31,9 +31,16 @@ const CH = '444444444444444444';
 const VC = '555555555555555555';
 
 const fresh = () =>
-	d1(['migrations/0041_live_voice_states.sql', 'migrations/0121_server_tokens.sql'], {
-		'migrations/0121_server_tokens.sql': '-- Optional commands',
-	});
+	d1(
+		[
+			'migrations/0041_live_voice_states.sql',
+			'migrations/0060_managed_channels.sql',
+			'migrations/0121_server_tokens.sql',
+		],
+		{
+			'migrations/0121_server_tokens.sql': '-- Optional commands',
+		}
+	);
 
 const settings = (over: any = {}) => {
 	const r: any = checkToken({ name: 'Star', plural: 'Stars', emoji: '⭐', ...over });
@@ -365,5 +372,99 @@ describe('tokens: announcement throttle', () => {
 		expect(await mayAnnounce(db, { ...award, milestone: 100 }, now + ANNOUNCE_GAP_MS + 2)).toBe(
 			true
 		);
+	});
+});
+
+describe('tokens: review fixes', () => {
+	const seatMany = (db: any, n: number, channel = VC, extra = '') => {
+		const stmt = db.raw.prepare(
+			`INSERT INTO live_voice_states (guild_id, user_id, user_name, channel_id${extra ? ', ' + extra.split('=')[0] : ''})
+			 VALUES (?, ?, ?, ?${extra ? ', ' + extra.split('=')[1] : ''})`
+		);
+		for (let i = 0; i < n; i++)
+			stmt.run(G, String(100000000000000000n + BigInt(i)), `u${i}`, channel);
+	};
+
+	it('voice earning works with far more than 100 people in voice (D1 allows 100 bound values)', async () => {
+		const db = fresh();
+		const t = await setup(db, {}, [rule({ kind: 'voice', amount: 1, every: 1 })]);
+		seatMany(db, 250);
+		const seen: number[] = [];
+		const real = db.prepare.bind(db);
+		db.prepare = (sql: string) => {
+			const st: any = real(sql);
+			const bind = st.bind;
+			st.bind = (...a: unknown[]) => {
+				seen.push(a.length);
+				return bind(...a);
+			};
+			return st;
+		};
+		await awardForVoiceMinute(db, Date.UTC(2026, 0, 10));
+		expect(Math.max(...seen)).toBeLessThanOrEqual(100);
+		expect((await tokenStats(db, G)).get(t.id)?.holders).toBe(250);
+	});
+
+	it('bots in voice earn nothing and do not count as company', async () => {
+		const db = fresh();
+		const t = await setup(db, {}, [rule({ kind: 'voice', amount: 1, every: 1 })]);
+		seatMany(db, 1);
+		db.raw
+			.prepare(
+				'INSERT INTO live_voice_states (guild_id, user_id, user_name, channel_id, is_bot) VALUES (?, ?, ?, ?, 1)'
+			)
+			.run(G, '999999999999999999', 'music', VC);
+		await awardForVoiceMinute(db, Date.UTC(2026, 0, 10));
+		// the one human is alone (the bot is not company), so nobody earns
+		expect((await tokenStats(db, G)).get(t.id)).toBeUndefined();
+	});
+
+	it('rows the gateway has not refreshed for a while earn nothing', async () => {
+		const db = fresh();
+		const t = await setup(db, {}, [rule({ kind: 'voice', amount: 1, every: 1 })]);
+		seatMany(db, 3);
+		db.raw
+			.prepare("UPDATE live_voice_states SET updated_at = datetime('now', '-30 minutes')")
+			.run();
+		await awardForVoiceMinute(db, Date.UTC(2026, 0, 10));
+		expect((await tokenStats(db, G)).get(t.id)).toBeUndefined();
+	});
+
+	it('two messages handled at the same moment count once (cooldown and cap hold)', async () => {
+		const db = fresh();
+		const t = await setup(db, {}, [
+			rule({ amount: 1, every: 1, cooldownSeconds: 60, dailyCap: 1 }),
+		]);
+		const now = Date.UTC(2026, 0, 10, 12);
+		await Promise.all(Array.from({ length: 6 }, () => awardForMessage(db, msg(), now)));
+		expect((await getBalances(db, G, ME)).get(t.id)?.balance).toBe(1);
+	});
+
+	it('servers take turns when more have voice rules than one run can read', async () => {
+		const db = fresh();
+		const guilds = Array.from({ length: 6 }, (_, i) => `90000000000000010${i}`);
+		for (const g of guilds) {
+			const made: any = await createToken(
+				db,
+				g,
+				settings(),
+				Array.from({ length: 10 }, () => rule({ kind: 'voice', amount: 1, every: 1 })),
+				ADMIN
+			);
+			expect(made.ok).toBe(true);
+			for (const u of ['111111111111111111', '222222222222222222']) {
+				db.raw
+					.prepare(
+						'INSERT INTO live_voice_states (guild_id, user_id, user_name, channel_id) VALUES (?, ?, ?, ?)'
+					)
+					.run(g, u, u, VC);
+			}
+		}
+		const earnedGuilds = new Set<string>();
+		for (let minute = 0; minute < 6; minute++) {
+			await awardForVoiceMinute(db, Date.UTC(2026, 0, 10) + minute * 60_000);
+		}
+		for (const g of guilds) if (((await tokenStats(db, g)).size ?? 0) > 0) earnedGuilds.add(g);
+		expect(earnedGuilds.size).toBe(6); // 6 servers x 10 rules > 40 per run: all still served over time
 	});
 });

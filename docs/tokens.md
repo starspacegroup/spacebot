@@ -2,7 +2,8 @@
 
 A server owner names a **token** (Stars, Coins, Karma...) and says what earns it. Members earn it
 by messaging and by time in voice; moderators can give or take it by hand; the bot can announce
-milestones. Admin page: **Tokens** (`/admin/<server>/tokens`), full administrators only.
+milestones. Admin page: **Tokens** (`/admin/<server>/tokens`), full administrators only (the page and every
+action check it; Manage Server alone is not enough).
 
 ## What an owner controls
 
@@ -63,8 +64,12 @@ name would fail the whole sync, so the built-in is left out of that server's lis
 - **Messages** are awarded in `/api/logs/create` as they happen, **whether or not the server
   records the message category** (the log filter must not switch off earning).
 - **Voice** is awarded by the minute job ("Minute Game Sweep" and `/api/cron` `sweep_game`) from
-  `live_voice_states`: one minute per run per person. It looks at 400 people per run at most. A
-  gateway outage shows as an empty or stale snapshot, so voice earning pauses or lags with it.
+  `live_voice_states`: one minute per run per person. Bots are ignored (and are not company for
+  "not while alone"). A row the gateway has not refreshed for 5 minutes earns nothing, so a gateway
+  outage pauses voice earning instead of paying out for people who left. One run reads at most 400
+  people and the voice rules of a few servers (D1 takes 100 bound values per query); when more are
+  in voice, servers take turns by the minute and people are picked at random, so earning slows a
+  little on a very busy minute instead of stopping for some.
 - A balance changes with one SQL statement that clamps in the database (`MIN(cap, MAX(0, balance +
 ?))`), so two awards that land together still add up. `token_ledger` is append-only; it holds
   every change (rule, manual, reset). Progress per rule and member lives in `token_progress`.
@@ -73,9 +78,10 @@ name would fail the whole sync, so the built-in is left out of that server's lis
 ## Known limits
 
 - Rule summaries on the pages are English only; the rest of the page is translated.
-- The progress counter and the ledger line are written after the balance statement, so two awards
-  for the same person landing in the same instant can leave a ledger line a little off. The
-  balance itself stays right.
+- Messages: each rule's progress is written only if nobody changed it since it was read, so a burst
+  of messages from one person handled at the same moment cannot get past a cooldown or a daily
+  cap. Two awards landing at once can still leave a ledger line's "balance after" a little off;
+  the balance itself stays right (it is changed with one relative, clamped statement).
 - Role exclusions do not apply to voice rules.
 - No transfers between members, no shop or spending yet, and no automation trigger for "token
   earned". Ideas for later in `planning/IDEAS.md`.

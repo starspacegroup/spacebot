@@ -556,24 +556,57 @@ async function activeRules(db: any, where: string, binds: unknown[], kind: strin
 	}));
 }
 
+/** D1 allows 100 bound values in one query: stay under it, and ask in chunks. */
+const MAX_PARAMS = 90;
+
 async function loadProgress(db: any, ruleIds: number[], userIds: string[]) {
 	const out = new Map<string, Progress>();
 	if (!ruleIds.length || !userIds.length) return out;
+	const chunk = Math.max(1, MAX_PARAMS - ruleIds.length);
 	const rules = ruleIds.map(() => '?').join(',');
-	const users = userIds.map(() => '?').join(',');
-	const { results } = await db
-		.prepare(
-			`SELECT * FROM token_progress WHERE rule_id IN (${rules}) AND user_id IN (${users})`
-		)
-		.bind(...ruleIds, ...userIds)
-		.all();
-	for (const r of results || []) {
-		out.set(`${r.rule_id}:${r.user_id}`, {
-			counter: Number(r.counter),
-			lastCountedAt: r.last_counted_at === null ? null : Number(r.last_counted_at),
-			day: String(r.day ?? ''),
-			dayEarned: Number(r.day_earned),
-		});
+	for (let at = 0; at < userIds.length; at += chunk) {
+		const group = userIds.slice(at, at + chunk);
+		const users = group.map(() => '?').join(',');
+		const { results } = await db
+			.prepare(
+				`SELECT * FROM token_progress WHERE rule_id IN (${rules}) AND user_id IN (${users})`
+			)
+			.bind(...ruleIds, ...group)
+			.all();
+		for (const r of results || []) {
+			out.set(`${r.rule_id}:${r.user_id}`, {
+				counter: Number(r.counter),
+				lastCountedAt: r.last_counted_at === null ? null : Number(r.last_counted_at),
+				day: String(r.day ?? ''),
+				dayEarned: Number(r.day_earned),
+			});
+		}
+	}
+	return out;
+}
+
+/** What these people hold of these tokens right now (one read, in chunks). */
+async function loadBalances(db: any, tokenIds: number[], userIds: string[]) {
+	const out = new Map<string, { balance: number; lifetime: number }>();
+	if (!tokenIds.length || !userIds.length) return out;
+	const chunk = Math.max(1, MAX_PARAMS - tokenIds.length);
+	const tokens = tokenIds.map(() => '?').join(',');
+	for (let at = 0; at < userIds.length; at += chunk) {
+		const group = userIds.slice(at, at + chunk);
+		const users = group.map(() => '?').join(',');
+		const { results } = await db
+			.prepare(
+				`SELECT token_id, user_id, balance, lifetime FROM token_balances
+				 WHERE token_id IN (${tokens}) AND user_id IN (${users})`
+			)
+			.bind(...tokenIds, ...group)
+			.all();
+		for (const r of results || []) {
+			out.set(`${r.token_id}:${r.user_id}`, {
+				balance: Number(r.balance),
+				lifetime: Number(r.lifetime),
+			});
+		}
 	}
 	return out;
 }
@@ -588,46 +621,119 @@ const saveProgressStmt = (db: any, ruleId: number, userId: string, p: Progress) 
 		)
 		.bind(ruleId, userId, p.counter, p.lastCountedAt, p.day, p.dayEarned);
 
+/**
+ * Write a rule's new progress only if nobody changed it since it was read. Two messages from one
+ * person handled at the same moment both read the same old progress; only one write can win, and
+ * the loser's award is dropped, so a burst cannot get past a cooldown or a daily cap.
+ * `was` is null when there was no progress row yet.
+ */
+async function claimProgress(
+	db: any,
+	ruleId: number,
+	userId: string,
+	was: Progress | null,
+	next: Progress
+): Promise<boolean> {
+	if (was === null) {
+		const res = await db
+			.prepare(
+				`INSERT OR IGNORE INTO token_progress (rule_id, user_id, counter, last_counted_at, day, day_earned)
+				 VALUES (?, ?, ?, ?, ?, ?)`
+			)
+			.bind(ruleId, userId, next.counter, next.lastCountedAt, next.day, next.dayEarned)
+			.run();
+		return Number(res?.meta?.changes ?? 0) === 1;
+	}
+	const res = await db
+		.prepare(
+			`UPDATE token_progress SET counter = ?, last_counted_at = ?, day = ?, day_earned = ?
+			 WHERE rule_id = ? AND user_id = ? AND counter = ? AND IFNULL(last_counted_at, -1) = ?
+			   AND day = ? AND day_earned = ?`
+		)
+		.bind(
+			next.counter,
+			next.lastCountedAt,
+			next.day,
+			next.dayEarned,
+			ruleId,
+			userId,
+			was.counter,
+			was.lastCountedAt ?? -1,
+			was.day,
+			was.dayEarned
+		)
+		.run();
+	return Number(res?.meta?.changes ?? 0) === 1;
+}
+
 type Pending = { rule: Rule; token: Token; guildId: string; userId: string; userName: string };
 
-/** Apply the awards the engine decided on, and say which are worth announcing. */
+/** Most statements sent to D1 in one batch. */
+const BATCH = 80;
+
+/**
+ * Apply the awards the engine decided on, in as few D1 calls as possible: one read of the balances
+ * involved, then the changes and their ledger lines in batches. The balance statement is relative
+ * and clamps in SQL, so awards that land together still add up. Returns the awards worth
+ * announcing (one per person and token, however many rules fired).
+ */
 async function settle(
 	db: any,
 	earned: Array<Pending & { award: number }>,
 	reason: 'message' | 'voice'
 ): Promise<Award[]> {
-	// One person can earn the same token from several rules at once: one balance change, one message.
+	const wins = earned.filter((e) => e.award > 0);
+	if (!wins.length) return [];
+	const state = await loadBalances(
+		db,
+		[...new Set(wins.map((e) => e.token.id))],
+		[...new Set(wins.map((e) => e.userId))]
+	);
 	const merged = new Map<string, Award>();
-	for (const e of earned) {
-		if (e.award <= 0) continue;
-		const applied = await changeBalance(db, {
-			tokenId: e.token.id,
-			guildId: e.guildId,
-			userId: e.userId,
-			delta: e.award,
-			max: e.token.maxBalance,
-			source: 'rule',
-			ruleId: e.rule.id,
-		});
-		if (applied.applied <= 0) continue;
+	const stmts: any[] = [];
+	for (const e of wins) {
 		const key = `${e.token.id}:${e.userId}`;
+		const cur = state.get(key) ?? { balance: 0, lifetime: 0 };
+		const next = applyDelta(cur.balance, cur.lifetime, e.award, e.token.maxBalance);
+		if (next.applied <= 0) continue;
+		state.set(key, { balance: next.balance, lifetime: next.lifetime });
+		const ceiling = e.token.maxBalance ?? Number.MAX_SAFE_INTEGER;
+		stmts.push(
+			db
+				.prepare(
+					`INSERT INTO token_balances (token_id, guild_id, user_id, balance, lifetime)
+					 VALUES (?1, ?2, ?3, ?4, ?4)
+					 ON CONFLICT(token_id, user_id) DO UPDATE SET
+					   balance = MIN(?5, MAX(0, balance + ?6)),
+					   lifetime = lifetime + MAX(0, MIN(?5, MAX(0, balance + ?6)) - balance),
+					   updated_at = CURRENT_TIMESTAMP`
+				)
+				.bind(e.token.id, e.guildId, e.userId, next.applied, ceiling, next.applied),
+			db
+				.prepare(
+					`INSERT INTO token_ledger (token_id, guild_id, user_id, delta, balance_after, source, rule_id)
+					 VALUES (?, ?, ?, ?, ?, 'rule', ?)`
+				)
+				.bind(e.token.id, e.guildId, e.userId, next.applied, next.balance, e.rule.id)
+		);
 		const prior = merged.get(key);
 		if (prior) {
-			prior.amount += applied.applied;
-			prior.after = applied.after;
+			prior.amount += next.applied;
+			prior.after = next.balance;
 		} else {
 			merged.set(key, {
 				guildId: e.guildId,
 				token: e.token,
 				userId: e.userId,
 				userName: e.userName,
-				amount: applied.applied,
-				before: applied.before,
-				after: applied.after,
+				amount: next.applied,
+				before: cur.balance,
+				after: next.balance,
 				reason,
 			});
 		}
 	}
+	for (let at = 0; at < stmts.length; at += BATCH) await db.batch(stmts.slice(at, at + BATCH));
 	const out: Award[] = [];
 	for (const a of merged.values()) {
 		if (!shouldAnnounce(a.token, a.before, a.after)) continue;
@@ -672,14 +778,15 @@ export async function awardForMessage(
 				: [],
 			now,
 		};
-		const writes: any[] = [];
 		const earned: Array<Pending & { award: number }> = [];
 		for (const r of rules) {
-			const before = progress.get(`${r.rule.id}:${event.actor_id}`) ?? emptyProgress();
+			const key = `${r.rule.id}:${event.actor_id}`;
+			const was = progress.get(key) ?? null;
+			const before = was ?? emptyProgress();
 			const out = step(r.rule, before, ev);
-			if (JSON.stringify(out.progress) !== JSON.stringify(before)) {
-				writes.push(saveProgressStmt(db, r.rule.id, event.actor_id, out.progress));
-			}
+			if (JSON.stringify(out.progress) === JSON.stringify(before)) continue; // nothing counted
+			// If another message of theirs got there first, this one is dropped (see claimProgress).
+			if (!(await claimProgress(db, r.rule.id, event.actor_id, was, out.progress))) continue;
 			earned.push({
 				rule: r.rule,
 				token: r.token,
@@ -689,7 +796,6 @@ export async function awardForMessage(
 				award: out.award,
 			});
 		}
-		if (writes.length) await db.batch(writes);
 		return await settle(db, earned, 'message');
 	} catch (err) {
 		log.error('[Tokens] message award failed:', err);
@@ -699,46 +805,71 @@ export async function awardForMessage(
 
 /** Most people looked at in one minute, so a big server cannot use up the minute job. */
 export const VOICE_TICK_MAX = 400;
+/** Most voice rules read in one minute (D1 takes 100 bound values per query). */
+const VOICE_RULES_MAX = 40;
+/** A snapshot row older than this is from a gateway that went quiet: it earns nothing. */
+const VOICE_FRESH = '-5 minutes';
 
 /**
  * One minute has passed: everyone in a voice channel of a server with a voice rule earns toward
- * it. Reads the live voice snapshot the gateway keeps.
+ * it. Reads the live voice snapshot the gateway keeps. Bots and stale rows are ignored. When more
+ * servers or people are in voice than one run can take, servers take turns by the minute and
+ * people are picked at random, so nobody is starved for good.
  */
 export async function awardForVoiceMinute(db: any, now = Date.now()): Promise<Award[]> {
 	try {
 		if (!db) return [];
-		const rules = await activeRules(db, '1 = 1', [], 'voice');
-		if (!rules.length) return [];
-		const guilds = [...new Set(rules.map((r) => r.guildId))].slice(0, 50);
-		const marks = guilds.map(() => '?').join(',');
+		const all = await activeRules(db, '1 = 1', [], 'voice');
+		if (!all.length) return [];
+
+		// Servers take turns: start at a different one each minute, take them while the rules fit.
+		const guildIds: string[] = [...new Set<string>(all.map((r) => String(r.guildId)))].sort();
+		const start = Math.floor(now / 60_000) % guildIds.length;
+		const picked = new Set<string>();
+		let ruleCount = 0;
+		for (let k = 0; k < guildIds.length; k++) {
+			const g = guildIds[(start + k) % guildIds.length];
+			const n = all.filter((r) => r.guildId === g).length;
+			if (picked.size > 0 && ruleCount + n > VOICE_RULES_MAX) continue;
+			picked.add(g);
+			ruleCount += n;
+		}
+		const rules = all.filter((r) => picked.has(r.guildId));
+		const marks = [...picked].map(() => '?').join(',');
 		const { results } = await db
 			.prepare(
 				`SELECT guild_id, user_id, COALESCE(NULLIF(display_name, ''), user_name) AS name, channel_id,
 				        self_mute, self_deaf, server_mute, server_deaf
-				 FROM live_voice_states WHERE guild_id IN (${marks}) LIMIT ?`
+				 FROM live_voice_states
+				 WHERE guild_id IN (${marks}) AND COALESCE(is_bot, 0) = 0
+				   AND updated_at > datetime('now', '${VOICE_FRESH}')
+				 ORDER BY random() LIMIT ?`
 			)
-			.bind(...guilds, VOICE_TICK_MAX)
+			.bind(...picked, VOICE_TICK_MAX)
 			.all();
 		const states = (results || []) as any[];
 		if (!states.length) return [];
+		// "Alone" counts the people (not bots) in the channel among those read; with a full minute
+		// the sample is random, so only skip someone as alone when the sample is the whole room.
 		const perChannel = new Map<string, number>();
 		for (const s of states) {
 			const k = `${s.guild_id}:${s.channel_id}`;
 			perChannel.set(k, (perChannel.get(k) ?? 0) + 1);
 		}
+		const sampled = states.length >= VOICE_TICK_MAX;
 		const progress = await loadProgress(
 			db,
 			rules.map((r) => r.rule.id),
 			[...new Set(states.map((s) => String(s.user_id)))]
 		);
-		const writes: any[] = [];
 		const earned: Array<Pending & { award: number }> = [];
+		const writes: any[] = [];
 		for (const s of states) {
 			const userId = String(s.user_id);
 			const ev: Event = {
 				kind: 'voice',
 				channelId: String(s.channel_id),
-				alone: (perChannel.get(`${s.guild_id}:${s.channel_id}`) ?? 0) <= 1,
+				alone: !sampled && (perChannel.get(`${s.guild_id}:${s.channel_id}`) ?? 0) <= 1,
 				muted: !!(s.self_mute || s.self_deaf || s.server_mute || s.server_deaf),
 				roleIds: [], // roles are not in the snapshot: role exclusions apply to messages only
 				now,
@@ -760,7 +891,8 @@ export async function awardForVoiceMinute(db: any, now = Date.now()): Promise<Aw
 				});
 			}
 		}
-		for (let i = 0; i < writes.length; i += 80) await db.batch(writes.slice(i, i + 80));
+		for (let at = 0; at < writes.length; at += BATCH)
+			await db.batch(writes.slice(at, at + BATCH));
 		return await settle(db, earned, 'voice');
 	} catch (err) {
 		log.error('[Tokens] voice award failed:', err);

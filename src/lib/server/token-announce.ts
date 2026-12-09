@@ -49,12 +49,17 @@ async function dm(botToken: string, userId: string, content: string) {
 /** Send the announcements the awards call for. Never throws. */
 export async function sendAnnouncements(db: any, botToken: string, awards: Award[]) {
 	let sent = 0;
+	let tried = 0;
 	try {
 		const ordered = [...awards].sort(
 			(a, b) => Number(b.milestone !== undefined) - Number(a.milestone !== undefined)
 		);
 		for (const a of ordered) {
-			if (sent >= ANNOUNCE_MAX) break;
+			// Each try costs a database call, sent or not: stop after a few.
+			if (sent >= ANNOUNCE_MAX || tried >= ANNOUNCE_MAX * 3) break;
+			tried++;
+			// A token that announces nothing says nothing, whatever channel or DM it has set.
+			if (a.token.announceMode === 'off') continue;
 			const wantsChannel = !!a.token.announceChannelId;
 			if (!wantsChannel && !a.token.dmMember) continue;
 			if (!(await mayAnnounce(db, a))) continue;

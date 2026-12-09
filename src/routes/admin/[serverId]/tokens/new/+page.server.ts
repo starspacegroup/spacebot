@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createToken } from '$lib/db/tokens.js';
-import { parseTokenForm, tokenAdminGuard } from '$lib/server/token-admin.js';
+import { parseTokenForm, requireFullAdmin, tokenAdminGuard } from '$lib/server/token-admin.js';
 import { LIMITS } from '$lib/tokens/engine.js';
 
 export async function load(event: any) {
@@ -9,7 +9,10 @@ export async function load(event: any) {
 }
 
 export const actions = {
-	save: async ({ request, cookies, platform, params }: any) => {
+	save: async (event: any) => {
+		const { request, cookies, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const userId = cookies.get('discord_user_id');
 		const db = platform?.env?.DB;
 		if (!userId || !db) return fail(401, { success: false, message: 'Not signed in.' });

@@ -1,7 +1,7 @@
 /** Shared by the token admin pages: who may open them, and reading the editor's form. */
 
 import { redirect } from '@sveltejs/kit';
-import { hasFullAdminPermission } from '$lib/discord/guilds.js';
+import { hasFullAdminPermission, verifyGuildAdmin } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import {
 	LIMITS,
@@ -75,7 +75,7 @@ export function parseTokenForm(fd: FormData): {
 /** Names for a handful of ids, from the member cache (id when unknown). */
 export async function memberNames(db: any, guildId: string, ids: string[]) {
 	const out = new Map<string, string>();
-	const unique = [...new Set(ids)].slice(0, 100);
+	const unique = [...new Set(ids)].slice(0, 90);
 	if (!db || !unique.length) return out;
 	try {
 		const marks = unique.map(() => '?').join(',');
@@ -91,4 +91,22 @@ export async function memberNames(db: any, guildId: string, ids: string[]) {
 		// names are a nicety: ids are shown instead
 	}
 	return out;
+}
+
+/**
+ * Actions are separate POSTs. The hook lets in anyone with Manage Server; tokens are for full
+ * administrators (the page already sends everyone else away), so every action asks again.
+ * Returns null when allowed, else the failure to return.
+ */
+export async function requireFullAdmin({ cookies, platform, params }: any) {
+	const userId = cookies.get('discord_user_id');
+	if (!userId) return { status: 401, message: 'Not signed in.' };
+	if (checkIsSuperAdmin(userId, platform)) return null;
+	const check = await verifyGuildAdmin(
+		params.serverId,
+		cookies.get('discord_access_token'),
+		cookies
+	);
+	if (check?.authorized && hasFullAdminPermission(check.guild)) return null;
+	return { status: 403, message: 'Only a server administrator can change tokens.' };
 }

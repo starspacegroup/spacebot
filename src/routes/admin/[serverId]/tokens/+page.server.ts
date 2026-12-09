@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { getBuiltInCommandsForGuild } from '$lib/db/commands.js';
 import { getGuildChannels } from '$lib/db/guild-channels.js';
 import { listTokens, setTokenEnabled, tokenStats } from '$lib/db/tokens.js';
-import { tokenAdminGuard } from '$lib/server/token-admin.js';
+import { requireFullAdmin, tokenAdminGuard } from '$lib/server/token-admin.js';
 import { TOKEN_COMMANDS } from '$lib/server/token-commands.js';
 import { describeRule } from '$lib/tokens/describe.js';
 import { LIMITS } from '$lib/tokens/engine.js';
@@ -44,7 +44,10 @@ export async function load(event: any) {
 }
 
 export const actions = {
-	toggle: async ({ request, platform, params }: any) => {
+	toggle: async (event: any) => {
+		const { request, platform, params } = event;
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = platform?.env?.DB;
 		const fd = await request.formData();
 		const id = Number(fd.get('id'));
