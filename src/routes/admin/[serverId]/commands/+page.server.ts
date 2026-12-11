@@ -17,7 +17,6 @@ import {
 	syncGuildCommandsNow,
 } from '$lib/discord/commands.js';
 import { log } from '$lib/db/logger.js';
-import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { installModerationPack } from '$lib/discord/moderation-pack.js';
 import { setCommandEnabled } from '$lib/server/control-actions.js';
 
@@ -77,28 +76,10 @@ export async function load({ cookies, platform, parent, params }) {
 	};
 }
 
-/**
- * Actions run without the page's load, so the load's access check does not cover them.
- * Same rule as the page: an admin of this server, or a member whose role grants Commands.
- */
-async function denied({ params, cookies, platform }: any) {
-	if (!/^\d{17,20}$/.test(params.serverId || '')) return fail(400, { error: 'Invalid server' });
-	const refused = await refuseUnlessGuildAdmin(params.serverId, cookies, platform);
-	if (!refused) return null;
-	if (refused.status === 403) {
-		const guildId = params.serverId;
-		if (await mayUseFeature({ guildId, cookies, platform }, 'commands')) return null;
-	}
-	return fail(refused.status, { error: refused.error });
-}
-
 /** @type {import('./$types').Actions} */
 export const actions = {
 	/** "Sync commands now": send this server's command list to Discord. */
-	sync: async (event) => {
-		const no = await denied(event);
-		if (no) return no;
-		const { platform, params } = event;
+	sync: async ({ platform, params }) => {
 		const db = (platform as any)?.env?.DB;
 		if (!db) return fail(500, { error: 'Database not available' });
 		const result = await syncGuildCommandsNow(db, params.serverId, (platform as any)?.env);
@@ -107,10 +88,7 @@ export const actions = {
 	},
 
 	/** "Add moderation commands": kick, ban, timeout and untimeout, created switched off. */
-	addModeration: async (event) => {
-		const no = await denied(event);
-		if (no) return no;
-		const { platform, params, cookies } = event;
+	addModeration: async ({ platform, params, cookies }) => {
 		const db = (platform as any)?.env?.DB;
 		if (!db) return fail(500, { error: 'Database not available' });
 		const result = await installModerationPack(
@@ -121,10 +99,7 @@ export const actions = {
 		return { success: true, ...result };
 	},
 
-	toggle: async (event) => {
-		const no = await denied(event);
-		if (no) return no;
-		const { request, platform, params } = event;
+	toggle: async ({ request, platform, params }) => {
 		const db = (platform as any)?.env?.DB;
 		if (!db) {
 			return fail(500, { error: 'Database not available' });
@@ -163,10 +138,7 @@ export const actions = {
 		}
 	},
 
-	delete: async (event) => {
-		const no = await denied(event);
-		if (no) return no;
-		const { request, platform, params } = event;
+	delete: async ({ request, platform, params }) => {
 		const db = (platform as any)?.env?.DB;
 		if (!db) {
 			return fail(500, { error: 'Database not available' });
