@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 	import { getTimezone, parseUTCDate } from '$lib/timezone.js';
 
 	const { data, form } = $props();
@@ -770,15 +771,11 @@
 
 						<!-- Recurrence Options -->
 						<div class="form-group recurrence-toggle">
-							<label class="toggle-label">
-								<input
-									type="checkbox"
-									bind:checked={createIsRecurring}
-									name="isRecurring"
-								/>
-								<span class="toggle-switch"></span>
-								<span class="toggle-text">🔄 Make this a recurring event</span>
-							</label>
+							<Switch
+								name="isRecurring"
+								bind:checked={createIsRecurring}
+								label="🔄 Make this a recurring event"
+							/>
 						</div>
 
 						{#if createIsRecurring}
@@ -1200,15 +1197,11 @@
 						{#if editFullSeries}
 							<div class="form-section recurrence-section">
 								<div class="form-group recurrence-toggle">
-									<label class="toggle-label">
-										<input
-											type="checkbox"
-											bind:checked={editIsRecurring}
-											name="editIsRecurring"
-										/>
-										<span class="toggle-switch"></span>
-										<span class="toggle-text">🔄 Recurring Event</span>
-									</label>
+									<Switch
+										name="editIsRecurring"
+										bind:checked={editIsRecurring}
+										label="🔄 Recurring Event"
+									/>
 								</div>
 
 								{#if editIsRecurring}
@@ -2121,65 +2114,6 @@
 		margin-top: 0.5rem;
 		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
-	}
-
-	.toggle-label {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		cursor: pointer;
-		font-size: 0.9rem;
-		-webkit-tap-highlight-color: transparent;
-		user-select: none;
-	}
-
-	.toggle-label input[type='checkbox'] {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-switch {
-		position: relative;
-		width: 44px;
-		height: 24px;
-		background: var(--color-border);
-		border-radius: 12px;
-		transition: background-color 0.2s;
-		flex-shrink: 0;
-	}
-
-	.toggle-switch::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 20px;
-		height: 20px;
-		background: white;
-		border-radius: 50%;
-		transition: transform 0.2s;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-	}
-
-	.toggle-label input:checked + .toggle-switch {
-		background: var(--color-primary);
-	}
-
-	.toggle-label input:checked + .toggle-switch::after {
-		transform: translateX(20px);
-	}
-
-	.toggle-label input:focus-visible + .toggle-switch {
-		outline: 2px solid var(--color-primary);
-		outline-offset: 2px;
-	}
-
-	.toggle-text {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
 	}
 
 	.recurrence-options {

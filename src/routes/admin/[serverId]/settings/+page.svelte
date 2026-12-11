@@ -7,6 +7,7 @@
 	import { getTranslator } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
 	import RoleSelector from '$lib/components/RoleSelector.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const tr = getTranslator();
 	const { data, form } = $props();
@@ -424,19 +425,14 @@
 						<span class="permission-desc">{tr('settings.localRunnerDesc')}</span>
 					</div>
 					<div class="permission-control">
-						<label class="runner-option-toggle">
-							<input
-								type="checkbox"
-								name="localRunnerEnabled"
-								bind:checked={localRunnerEnabled}
-								onchange={autoSave}
-							/>
-							<span
-								>{localRunnerEnabled
-									? tr('common.enabled')
-									: tr('common.disabled')}</span
-							>
-						</label>
+						<Switch
+							name="localRunnerEnabled"
+							bind:checked={localRunnerEnabled}
+							label={localRunnerEnabled
+								? tr('common.enabled')
+								: tr('common.disabled')}
+							onchange={autoSave}
+						/>
 					</div>
 				</div>
 
@@ -944,19 +940,13 @@
 					{#if editingWebhook}
 						<div class="form-group form-group-inline">
 							<span class="form-label">{tr('settings.status')}</span>
-							<label class="toggle">
-								<input
-									type="checkbox"
-									name="webhookEnabled"
-									bind:checked={webhookEnabled}
-								/>
-								<span class="toggle-slider"></span>
-							</label>
-							<span class="toggle-label"
-								>{webhookEnabled
+							<Switch
+								name="webhookEnabled"
+								bind:checked={webhookEnabled}
+								label={webhookEnabled
 									? tr('common.enabled')
-									: tr('common.disabled')}</span
-							>
+									: tr('common.disabled')}
+							/>
 						</div>
 					{/if}
 				</div>
@@ -1353,60 +1343,6 @@
 		border-color: var(--color-primary);
 	}
 
-	/* Toggle Switch */
-	.toggle {
-		position: relative;
-		display: inline-block;
-		width: 48px;
-		height: 26px;
-		flex-shrink: 0;
-	}
-
-	.toggle input {
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-slider {
-		position: absolute;
-		cursor: pointer;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		background-color: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		transition: 0.2s;
-		border-radius: 26px;
-	}
-
-	.toggle-slider:before {
-		position: absolute;
-		content: '';
-		height: 20px;
-		width: 20px;
-		left: 2px;
-		bottom: 2px;
-		background-color: var(--color-text-muted);
-		transition: 0.2s;
-		border-radius: 50%;
-	}
-
-	.toggle input:checked + .toggle-slider {
-		background-color: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.toggle input:checked + .toggle-slider:before {
-		background-color: white;
-		transform: translateX(22px);
-	}
-
-	.toggle input:focus + .toggle-slider {
-		box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.3);
-	}
-
 	/* Webhooks Section */
 	.webhooks-section {
 		margin-top: 2rem;
@@ -1672,16 +1608,6 @@
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 		margin-top: 0.25rem;
-	}
-
-	.form-group .toggle {
-		vertical-align: middle;
-	}
-
-	.toggle-label {
-		margin-left: 0.5rem;
-		font-size: 0.875rem;
-		color: var(--color-text);
 	}
 
 	/* Spinner */

@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import VoiceLive from '$lib/components/stats/VoiceLive.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import MemberName from '$lib/components/MemberName.svelte';
 	import VoiceMembers from '$lib/components/stats/VoiceMembers.svelte';
 	import VoicePresence from '$lib/components/stats/VoicePresence.svelte';
@@ -772,15 +773,15 @@
 		</div>
 		<div class="sp-head-tools">
 			<a href="/admin/{data.serverId}/logs" class="sp-link">Event logs</a>
-			<label class="sp-switch" title="Count bots in every chart and total on this page">
-				<input
-					type="checkbox"
+			<span class="sp-switch">
+				<Switch
+					size="sm"
 					bind:checked={showBotsGlobal}
-					onchange={(e) => toggleAllBots((e.target as HTMLInputElement).checked)}
+					label="Include bots"
+					title="Count bots in every chart and total on this page"
+					onchange={(checked) => toggleAllBots(checked)}
 				/>
-				<span class="sp-switch-track"></span>
-				<span>Include bots</span>
-			</label>
+			</span>
 		</div>
 	</header>
 
@@ -986,11 +987,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Voice Users</span>
-								<label class="bot-toggle-sm">
-									<input type="checkbox" bind:checked={showBotsInVoiceUsers} />
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInVoiceUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredVoiceUsers?.length > 0}
@@ -1055,11 +1057,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Video Users</span>
-								<label class="bot-toggle-sm">
-									<input type="checkbox" bind:checked={showBotsInVideoUsers} />
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInVideoUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredVideoUsers?.length > 0}
@@ -1124,14 +1127,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Screenshare Users</span>
-								<label class="bot-toggle-sm">
-									<input
-										type="checkbox"
-										bind:checked={showBotsInScreenshareUsers}
-									/>
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInScreenshareUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredScreenshareUsers?.length > 0}
@@ -1223,14 +1224,13 @@
 				<div class="stat-card primary members" class:loading={isStatisticsLoading}>
 					<div class="stat-card-header">
 						<div class="stat-icon">{@render ico('members')}</div>
-						<label
-							class="bot-toggle-sm"
+						<Switch
+							size="sm"
+							bind:checked={showBotsInMembers}
+							label="🤖"
 							title="Toggle to show only human members (excludes bots)"
-						>
-							<input type="checkbox" bind:checked={showBotsInMembers} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+							disabled={isStatisticsLoading}
+						/>
 					</div>
 					<div class="stat-content">
 						<span class="stat-value"
@@ -1389,11 +1389,13 @@
 				<div class="stat-card" class:loading={isStatisticsLoading}>
 					<div class="stat-card-header">
 						<div class="stat-icon">{@render ico('events')}</div>
-						<label class="bot-toggle-sm">
-							<input type="checkbox" bind:checked={showBotsInTotalEvents} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+						<Switch
+							size="sm"
+							bind:checked={showBotsInTotalEvents}
+							label="🤖"
+							title="Include bots"
+							disabled={isStatisticsLoading}
+						/>
 					</div>
 					<div class="stat-content">
 						<span class="stat-value"
@@ -1482,11 +1484,12 @@
 					]}
 				>
 					{#snippet headerAction()}
-						<label class="bot-toggle-sm" title="Toggle to include bots in member count">
-							<input type="checkbox" bind:checked={showBotsInMemberChart} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+						<Switch
+							size="sm"
+							bind:checked={showBotsInMemberChart}
+							label="🤖"
+							title="Toggle to include bots in member count"
+						/>
 					{/snippet}
 					<AreaChart
 						data={memberCountHistory}
@@ -1762,11 +1765,12 @@
 		<section class="categories-section">
 			<div class="section-header-row">
 				<h2 class="section-title">Events by Category</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInCategories} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInCategories}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="categories-grid">
 				{#each filteredCategories() as cat}
@@ -1811,11 +1815,12 @@
 				<h2 class="section-title">
 					Activity ({selectedPeriodLabel})
 				</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInActivityChart} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInActivityChart}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="chart-container">
 				{#if dailyChartData.length > 0}
@@ -1849,11 +1854,12 @@
 				<h2 class="section-title">
 					Activity Heatmap ({selectedPeriodLabel})
 				</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInHeatmap} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInHeatmap}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="heatmap-container">
 				<div class="heatmap-hours">
@@ -1898,15 +1904,13 @@
 			<section class="list-section">
 				<div class="section-header-row">
 					<h2 class="section-title">Most Active Channels</h2>
-					<label class="bot-toggle">
-						<input
-							type="checkbox"
-							bind:checked={showBotsInChannels}
-							onchange={() => (channelsPage = 0)}
-						/>
-						<span class="toggle-switch"></span>
-						<span class="toggle-label">🤖 Bots</span>
-					</label>
+					<Switch
+						size="sm"
+						bind:checked={showBotsInChannels}
+						label="🤖 Bots"
+						title="Include bots"
+						onchange={() => (channelsPage = 0)}
+					/>
 				</div>
 				<div class="list-container">
 					{#if filteredChannels?.length > 0}
@@ -2332,52 +2336,7 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
-		color: var(--color-text-secondary);
-		font-size: 0.82rem;
 		font-weight: 550;
-		cursor: pointer;
-		user-select: none;
-	}
-
-	.sp-switch input {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.sp-switch-track {
-		position: relative;
-		width: 2rem;
-		height: 1.15rem;
-		border-radius: var(--radius-full);
-		background: var(--color-surface-active);
-		transition: background var(--transition-fast);
-	}
-
-	.sp-switch-track::after {
-		content: '';
-		position: absolute;
-		top: 0.15rem;
-		left: 0.15rem;
-		width: 0.85rem;
-		height: 0.85rem;
-		border-radius: 50%;
-		background: var(--color-surface);
-		box-shadow: var(--shadow-sm);
-		transition: transform var(--transition-fast);
-	}
-
-	.sp-switch input:checked + .sp-switch-track {
-		background: var(--color-primary);
-	}
-
-	.sp-switch input:checked + .sp-switch-track::after {
-		transform: translateX(0.85rem);
-	}
-
-	.sp-switch input:focus-visible + .sp-switch-track {
-		box-shadow: var(--focus-ring);
 	}
 
 	/* Tabs and range: one sticky bar, so both stay in reach while scrolling a long tab. */
@@ -2576,13 +2535,6 @@
 		display: inline-block;
 		min-width: 3.5rem;
 		min-height: 1.1rem;
-	}
-
-	.stat-card.loading .bot-toggle-sm,
-	.stat-card.loading .toggle-switch-sm,
-	.stat-card.loading .toggle-label-sm {
-		opacity: 0.35;
-		pointer-events: none;
 	}
 
 	@keyframes statShimmer {
@@ -3661,135 +3613,6 @@
 
 	.section-header-row .section-title {
 		margin: 0;
-	}
-
-	/* Toggle switch styles */
-	.bot-toggle {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		cursor: pointer;
-		font-size: 0.8rem;
-		color: var(--color-text-muted);
-		user-select: none;
-	}
-
-	.bot-toggle input[type='checkbox'] {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-switch {
-		position: relative;
-		width: 36px;
-		height: 20px;
-		background: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		border-radius: 10px;
-		transition: all var(--transition-fast);
-	}
-
-	.toggle-switch::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 14px;
-		height: 14px;
-		background: var(--color-text-muted);
-		border-radius: 50%;
-		transition: all var(--transition-fast);
-	}
-
-	.bot-toggle input:checked + .toggle-switch {
-		background: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.bot-toggle input:checked + .toggle-switch::after {
-		left: 18px;
-		background: var(--color-background);
-	}
-
-	.toggle-label {
-		font-size: 0.8rem;
-		white-space: nowrap;
-		opacity: 0.5;
-		filter: grayscale(1);
-		transition:
-			opacity var(--transition-fast),
-			filter var(--transition-fast);
-	}
-
-	.bot-toggle input:checked ~ .toggle-label {
-		opacity: 1;
-		filter: grayscale(0);
-	}
-
-	/* Smaller toggle for card headers */
-	.bot-toggle-sm {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		cursor: pointer;
-		font-size: 0.7rem;
-		color: var(--color-text-muted);
-		user-select: none;
-	}
-
-	.bot-toggle-sm input[type='checkbox'] {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-switch-sm {
-		position: relative;
-		width: 28px;
-		height: 16px;
-		background: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		border-radius: 8px;
-		transition: all var(--transition-fast);
-	}
-
-	.toggle-switch-sm::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 10px;
-		height: 10px;
-		background: var(--color-text-muted);
-		border-radius: 50%;
-		transition: all var(--transition-fast);
-	}
-
-	.bot-toggle-sm input:checked + .toggle-switch-sm {
-		background: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.bot-toggle-sm input:checked + .toggle-switch-sm::after {
-		left: 14px;
-		background: var(--color-background);
-	}
-
-	.toggle-label-sm {
-		font-size: 0.7rem;
-		opacity: 0.5;
-		filter: grayscale(1);
-		transition:
-			opacity var(--transition-fast),
-			filter var(--transition-fast);
-	}
-
-	.bot-toggle-sm input:checked ~ .toggle-label-sm {
-		opacity: 1;
-		filter: grayscale(0);
 	}
 
 	.bot-badge-sm {

@@ -9,6 +9,7 @@
 	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
 	import MemberName from '$lib/components/MemberName.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	type Member = {
 		id: string;
@@ -112,10 +113,7 @@
 				aria-label="Find a voice member"
 				bind:value={query}
 			/>
-			<label class="vm-bots">
-				<input type="checkbox" bind:checked={withBots} />
-				Bots
-			</label>
+			<Switch size="sm" bind:checked={withBots} label="🤖 Bots" title="Include bots" />
 		</div>
 	</header>
 
@@ -222,13 +220,6 @@
 		min-width: 0;
 		flex: 1 1 8rem;
 		max-width: 13rem;
-	}
-	.vm-bots {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
 	}
 	.vm-grid {
 		list-style: none;
