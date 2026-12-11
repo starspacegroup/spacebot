@@ -89,6 +89,60 @@ async function fetchWithTimeout(url, options = {}, timeout = API_TIMEOUT) {
 }
 
 /**
+ * Lookups already under way, by cache key. A page asks for the same list from several
+ * requests at once; they share one call to Discord instead of each making their own, which
+ * on a cold server is how a page used to run into Discord's rate limit.
+ * @type {Map<string, Promise<any>>}
+ */
+const inflight = new Map();
+
+function shared(key, work) {
+	const running = inflight.get(key);
+	if (running) return running;
+	const promise = work().finally(() => inflight.delete(key));
+	inflight.set(key, promise);
+	return promise;
+}
+
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+/** Longest we wait out a rate limit before giving up on the retry. */
+const MAX_RETRY_WAIT_MS = 2000;
+
+/**
+ * GET a guild list from Discord. A rate limit, a server error or a timeout is tried once
+ * more after a short wait; anything else is final.
+ * @returns {Promise<any[]|null>} the list, or null when Discord could not be reached
+ */
+async function fetchGuildList(authorization) {
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			const response = await fetchWithTimeout(
+				'https://discord.com/api/v10/users/@me/guilds',
+				{
+					headers: { Authorization: authorization },
+				}
+			);
+			if (response.ok) return await response.json();
+			if (!RETRY_STATUSES.has(response.status)) {
+				log.error('[Guilds Cache] Discord refused the guild list:', response.status);
+				return null;
+			}
+			log.warn('[Guilds Cache] Discord guild list failed, status', response.status);
+			const asked = Number(response.headers?.get?.('retry-after')) * 1000;
+			const wait = Math.min(
+				Number.isFinite(asked) && asked > 0 ? asked : 400,
+				MAX_RETRY_WAIT_MS
+			);
+			if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, wait));
+		} catch (error) {
+			log.warn('[Guilds Cache] Error fetching guild list:', error);
+			if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 200));
+		}
+	}
+	return null;
+}
+
+/**
  * Get user's guilds with caching
  * @param {string} accessToken - Discord OAuth access token
  * @param {import('@sveltejs/kit').Cookies} cookies - SvelteKit cookies
@@ -96,64 +150,33 @@ async function fetchWithTimeout(url, options = {}, timeout = API_TIMEOUT) {
  * @returns {Promise<Array>} - Array of guild objects
  */
 export async function getUserGuilds(accessToken, cookies, forceRefresh = false) {
-	if (!accessToken) {
-		log.debug('[Guilds Cache] No accessToken provided');
-		return [];
-	}
+	return (await userGuildsOrNull(accessToken, forceRefresh)) ?? [];
+}
 
+/**
+ * The same list, but null when Discord could not be asked and nothing is remembered. An
+ * empty list means "in no servers"; null means "could not tell", and access checks must
+ * not treat the two alike (the first is a 403, the second is "try again").
+ * @param {string} accessToken
+ * @param {boolean} forceRefresh
+ * @returns {Promise<Array|null>}
+ */
+export async function userGuildsOrNull(accessToken, forceRefresh = false) {
+	if (!accessToken) return [];
 	const cacheKey = `user_guilds_${accessToken}`;
-
-	// Check in-memory cache first (fastest)
 	if (!forceRefresh) {
 		const memCached = getMemoryCache(cacheKey);
-		if (memCached) {
-			log.debug(
-				'[Guilds Cache] Using in-memory cached user guilds, count:',
-				memCached.length
-			);
-			return memCached;
-		}
-
-		log.debug('[Guilds Cache] No valid cache for user_guilds');
+		if (memCached) return memCached;
 	}
-
-	// Fetch from Discord API
-	try {
-		log.debug('[Guilds Cache] Fetching user guilds from Discord API');
-		const response = await fetchWithTimeout('https://discord.com/api/v10/users/@me/guilds', {
-			headers: {
-				Authorization: `Bearer ${accessToken}`,
-			},
-		});
-
-		if (!response.ok) {
-			log.error('[Guilds Cache] Failed to fetch user guilds:', response.status);
-			// Return stale cache data if available, rather than empty array
-			const staleData = getMemoryCache(cacheKey, true);
-			if (staleData) {
-				log.debug('[Guilds Cache] API failed, using stale user guilds cache');
-				return staleData;
-			}
-			return [];
+	return shared(cacheKey, async () => {
+		const guilds = await fetchGuildList(`Bearer ${accessToken}`);
+		if (guilds) {
+			setMemoryCache(cacheKey, guilds);
+			return guilds;
 		}
-
-		const guilds = await response.json();
-		log.debug('[Guilds Cache] Fetched', guilds.length, 'guilds from Discord API');
-
-		// Cache in memory (always works, regardless of size)
-		setMemoryCache(cacheKey, guilds);
-
-		return guilds;
-	} catch (error) {
-		log.error('[Guilds Cache] Error fetching user guilds:', error);
-		// Return stale cache data if available, rather than empty array
-		const staleData = getMemoryCache(cacheKey, true);
-		if (staleData) {
-			log.debug('[Guilds Cache] API error, using stale user guilds cache');
-			return staleData;
-		}
-		return [];
-	}
+		// Discord is not answering: an older list beats none.
+		return getMemoryCache(cacheKey, true);
+	});
 }
 
 /**
@@ -164,58 +187,32 @@ export async function getUserGuilds(accessToken, cookies, forceRefresh = false) 
  * @returns {Promise<Set<string>>} - Set of guild IDs where bot is a member
  */
 export async function getBotGuildIds(botToken, cookies, forceRefresh = false) {
-	if (!botToken) {
-		return new Set();
-	}
+	return (await botGuildIdsOrNull(botToken, forceRefresh)) ?? new Set();
+}
 
+/**
+ * The same set, but null when Discord could not be asked and nothing is remembered.
+ * @param {string} botToken
+ * @param {boolean} forceRefresh
+ * @returns {Promise<Set<string>|null>}
+ */
+export async function botGuildIdsOrNull(botToken, forceRefresh = false) {
+	if (!botToken) return new Set();
 	const cacheKey = `bot_guild_ids_${botToken}`;
-
-	// Check in-memory cache first
 	if (!forceRefresh) {
 		const memCached = getMemoryCache(cacheKey);
-		if (memCached) {
-			log.debug('[Guilds Cache] Using in-memory cached bot guild IDs');
-			return new Set(memCached);
-		}
+		if (memCached) return new Set(memCached);
 	}
-
-	// Fetch from Discord API
-	try {
-		log.debug('[Guilds Cache] Fetching bot guilds from Discord API');
-		const response = await fetchWithTimeout('https://discord.com/api/v10/users/@me/guilds', {
-			headers: {
-				Authorization: `Bot ${botToken}`,
-			},
-		});
-
-		if (!response.ok) {
-			log.error('[Guilds Cache] Failed to fetch bot guilds:', response.status);
-			// Return stale cache data if available
-			const staleData = getMemoryCache(cacheKey, true);
-			if (staleData) {
-				log.debug('[Guilds Cache] API failed, using stale bot guild IDs cache');
-				return new Set(staleData);
-			}
-			return new Set();
+	const ids = await shared(cacheKey, async () => {
+		const guilds = await fetchGuildList(`Bot ${botToken}`);
+		if (guilds) {
+			const found = guilds.map((g) => g.id);
+			setMemoryCache(cacheKey, found);
+			return found;
 		}
-
-		const guilds = await response.json();
-		const guildIds = guilds.map((g) => g.id);
-
-		// Cache in memory
-		setMemoryCache(cacheKey, guildIds);
-
-		return new Set(guildIds);
-	} catch (error) {
-		log.error('[Guilds Cache] Error fetching bot guilds:', error);
-		// Return stale cache data if available
-		const staleData = getMemoryCache(cacheKey, true);
-		if (staleData) {
-			log.debug('[Guilds Cache] API error, using stale bot guild IDs cache');
-			return new Set(staleData);
-		}
-		return new Set();
-	}
+		return getMemoryCache(cacheKey, true);
+	});
+	return ids ? new Set(ids) : null;
 }
 
 /**

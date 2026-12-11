@@ -1,8 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { filterAdminGuilds, getBotGuildIds, getUserGuilds } from '$lib/discord/guilds.js';
+import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { getGuildTimezone } from '$lib/db/settings.js';
 import { getServerPlan, PLAN_TIERS } from '$lib/db/server-plans.js';
-import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import {
 	fetchStatsPageLiveData,
 	getStatsCacheEntry,
@@ -35,20 +34,8 @@ export async function GET({ params, cookies, platform, url, request }) {
 
 	const botToken = (platform as any)?.env?.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
 
-	if (!checkIsSuperAdmin(userId, platform)) {
-		const [userGuilds, botGuildIds] = await Promise.all([
-			getUserGuilds(accessToken, cookies),
-			getBotGuildIds(botToken, cookies),
-		]);
-
-		const adminGuilds = filterAdminGuilds(userGuilds);
-		const hasAccess =
-			adminGuilds.some((guild) => guild.id === serverId) && botGuildIds.has(serverId);
-
-		if (!hasAccess) {
-			return json({ error: 'Forbidden' }, { status: 403 });
-		}
-	}
+	const refused = await refuseUnlessGuildAdmin(serverId, cookies, platform);
+	if (refused) return json({ error: refused.error }, { status: refused.status });
 
 	const plan = await getServerPlan(db, serverId);
 	const selectedPeriod = normalizeStatsPeriod(
