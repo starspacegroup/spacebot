@@ -32,7 +32,7 @@ export async function GET({ params, cookies, platform, url }) {
 	]);
 	const members: Record<string, unknown> = {};
 	for (const id of ids) {
-		const card = buildCard(id, rows.get(id), roles);
+		const card = buildCard(id, rows.get(id), roles, serverId);
 		if (card) members[id] = card;
 	}
 	return json({ members }, { headers: { 'cache-control': 'private, max-age=60' } });

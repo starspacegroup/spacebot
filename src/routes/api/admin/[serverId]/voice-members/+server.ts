@@ -38,12 +38,13 @@ export async function GET({ params, cookies, platform, url }) {
 			period,
 			members: rows.map((r: any) => {
 				const id = String(r.actor_id);
-				const card = buildCard(id, cache.get(id), roles);
+				const card = buildCard(id, cache.get(id), roles, serverId);
 				return {
 					...(card ?? {}),
 					id,
 					name: card?.name || r.actor_name,
-					avatar: r.actor_avatar ?? null,
+					// Their picture now, not the one an old event happened to carry.
+					avatar: card?.avatar ?? r.actor_avatar ?? null,
 					discriminator: r.actor_discriminator ?? '0',
 					bot: Boolean(r.actor_is_bot),
 					seconds: Number(r.total_seconds) || 0,

@@ -1,12 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
-import { buildCard } from '../lib/server/member-cards.js';
+import { buildCard, currentAvatar } from '../lib/server/member-cards.js';
 
 const roles = new Map<string, any>([
 	['1', { name: '@everyone', position: 0, color: 0 }],
 	['2', { name: 'Mod', position: 5, color: 0xff0000 }],
 	['3', { name: 'Regular', position: 2, color: 0 }],
 ]);
+
+describe('currentAvatar', () => {
+	it('prefers the server picture, then their own, then none', () => {
+		expect(currentAvatar('10', '20', { guild_avatar: 'abc', avatar: 'zzz' })).toBe(
+			'https://cdn.discordapp.com/guilds/10/users/20/avatars/abc.png?size=128'
+		);
+		expect(currentAvatar('10', '20', { guild_avatar: 'a_abc' })).toContain('abc.gif');
+		expect(currentAvatar('10', '20', { avatar: 'zzz' })).toBe('zzz');
+		expect(currentAvatar('10', '20', undefined)).toBeNull();
+	});
+});
 
 describe('buildCard', () => {
 	it('knows nothing about someone the cache lacks', () => {
