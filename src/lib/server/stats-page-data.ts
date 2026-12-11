@@ -27,6 +27,7 @@ import { getBoostingMembersFromCache, getRolesFromCache } from '$lib/db/guild-ca
 import { getLiveVoiceChannels } from '$lib/db/live-voice.js';
 import { runLimited } from '$lib/server/run-limited.js';
 import { didFail } from '$lib/db/load-failed.js';
+import { readSharedStats, writeSharedStats } from '$lib/server/stats-shared-cache.js';
 
 // Shared by the admin/[serverId]/stats page load (cache-read path) and the
 // /api/admin/[serverId]/stats-data endpoint (the client-side fetch that
@@ -74,6 +75,18 @@ export function getStatsCacheEntry(cacheKey) {
 }
 
 /**
+ * The same lookup, falling back to the cache shared by every instance when this one has
+ * nothing. What it finds is copied into this instance's memory.
+ */
+export async function getStatsCacheEntryShared(cacheKey) {
+	const local = getStatsCacheEntry(cacheKey);
+	if (local.cachedEntry) return local;
+	const shared = await readSharedStats(cacheKey);
+	if (shared) STATS_CACHE.set(cacheKey, shared);
+	return getStatsCacheEntry(cacheKey);
+}
+
+/**
  * Run the full set of Discord API calls, stats aggregation, and ~18 D1
  * queries behind the per-server Statistics page, then cache the result.
  * Skips the forced multi-day repair window on aggregation — that's an
@@ -86,25 +99,39 @@ export async function fetchStatsPageLiveData(
 	botToken,
 	timezone,
 	selectedPeriod,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	/** Keeps work running after the response is sent (`platform.context.waitUntil`). */
+	defer?: (work: Promise<unknown>) => void
 ) {
 	try {
-		const existingStats = await getLatestServerStats(db, serverId);
-		const syncedStats = await syncServerStatsIfStale(db, serverId, botToken, { existingStats });
+		const background = (work: Promise<unknown>) => {
+			const safe = work.catch((error) => log.warn(`[Stats] Background work failed:`, error));
+			if (defer) defer(safe);
+		};
 
-		try {
-			const aggregationResult = await runStatsAggregation(db, serverId, { repair: false });
-			if (
-				aggregationResult.hourly.periodsProcessed > 0 ||
-				aggregationResult.daily.periodsProcessed > 0
-			) {
-				log.info(
-					`[Stats] On-demand aggregation for ${serverId}: ${aggregationResult.hourly.periodsProcessed} hourly, ${aggregationResult.daily.periodsProcessed} daily periods`
-				);
-			}
-		} catch (aggError) {
-			log.warn(`[Stats] On-demand aggregation failed for ${serverId}:`, aggError);
-		}
+		// The Discord refresh is a network call, not a database one, so it runs alongside the
+		// queries instead of in front of them. The member-count query waits for it below.
+		const syncing = getLatestServerStats(db, serverId).then(async (existingStats) => ({
+			existingStats,
+			syncedStats: await syncServerStatsIfStale(db, serverId, botToken, { existingStats }),
+		}));
+		// Rejections are handled where it is awaited; this keeps an early one from being unhandled.
+		syncing.catch(() => {});
+
+		// Folding the latest readings into the summary tables is for the next visit. It used to
+		// run before the queries and was most of the wait on a cold load. It starts only once
+		// the queries are done, so it never competes with them for the database.
+		const aggregate = () =>
+			runStatsAggregation(db, serverId, { repair: false }).then((aggregationResult) => {
+				if (
+					aggregationResult.hourly.periodsProcessed > 0 ||
+					aggregationResult.daily.periodsProcessed > 0
+				) {
+					log.info(
+						`[Stats] On-demand aggregation for ${serverId}: ${aggregationResult.hourly.periodsProcessed} hourly, ${aggregationResult.daily.periodsProcessed} daily periods`
+					);
+				}
+			});
 
 		const [
 			statistics,
@@ -133,7 +160,9 @@ export async function fetchStatsPageLiveData(
 				() => getAutomationExecutionHistory(db, serverId, timezone),
 				() =>
 					Promise.all([
-						Promise.resolve(syncedStats.latest ?? existingStats),
+						syncing.then(
+							({ existingStats, syncedStats }) => syncedStats.latest ?? existingStats
+						),
 						getMemberCountChanges(db, serverId, timezone),
 						getPeakMemberCount(db, serverId, selectedPeriod),
 					]).then(([latest, changes, peak]) => ({ latest, changes, peak })),
@@ -179,6 +208,8 @@ export async function fetchStatsPageLiveData(
 			signal
 		);
 
+		background(aggregate());
+
 		// The database refused the main statistics query (for example "D1 is overloaded").
 		// Do not cache that as if it were the answer; let the page say it could not load.
 		if ((statistics as any)?.loadFailed) {
@@ -215,10 +246,10 @@ export async function fetchStatsPageLiveData(
 			return { success: true, data: { ...data, failedParts } };
 		}
 
-		STATS_CACHE.set(statsCacheKey(serverId, selectedPeriod, timezone), {
-			cachedAt: Date.now(),
-			data,
-		});
+		const key = statsCacheKey(serverId, selectedPeriod, timezone);
+		const entry = { cachedAt: Date.now(), data };
+		STATS_CACHE.set(key, entry);
+		background(writeSharedStats(key, entry));
 
 		return { success: true, data };
 	} catch (error) {

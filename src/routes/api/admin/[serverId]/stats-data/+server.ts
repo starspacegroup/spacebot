@@ -4,7 +4,7 @@ import { getGuildTimezone } from '$lib/db/settings.js';
 import { getServerPlan, PLAN_TIERS } from '$lib/db/server-plans.js';
 import {
 	fetchStatsPageLiveData,
-	getStatsCacheEntry,
+	getStatsCacheEntryShared,
 	normalizeStatsPeriod,
 	statsCacheKey,
 } from '$lib/server/stats-page-data.js';
@@ -46,7 +46,7 @@ export async function GET({ params, cookies, platform, url, request }) {
 	const serverTimezone = await getGuildTimezone(db, serverId);
 	const timezone = userTimezone || serverTimezone || null;
 
-	const { cachedEntry, hasFreshCache } = getStatsCacheEntry(
+	const { cachedEntry, hasFreshCache } = await getStatsCacheEntryShared(
 		statsCacheKey(serverId, selectedPeriod, timezone)
 	);
 	if (hasFreshCache && cachedEntry?.data) {
@@ -61,7 +61,8 @@ export async function GET({ params, cookies, platform, url, request }) {
 		botToken,
 		timezone,
 		selectedPeriod,
-		request.signal
+		request.signal,
+		(work) => (platform as any)?.context?.waitUntil?.(work)
 	);
 
 	if (!result.success) {

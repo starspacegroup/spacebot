@@ -3,7 +3,7 @@ import { EVENT_CATEGORIES } from '$lib/db/logger.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { getServerPlan, PLAN_TIERS } from '$lib/db/server-plans.js';
 import { LIVE_UPDATE_TOKEN_TTL_SECONDS, signLiveUpdateAccess } from '$lib/live-updates.js';
-import { getStatsCacheEntry, statsCacheKey } from '$lib/server/stats-page-data.js';
+import { getStatsCacheEntryShared, statsCacheKey } from '$lib/server/stats-page-data.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { getVoiceEventTypeOptions } from '$lib/server/voice-activity-log.js';
 
@@ -128,7 +128,7 @@ export async function load({ params, cookies, platform, parent, url }) {
 	// /api/admin/[serverId]/stats-data endpoint) is served directly; a cold
 	// cache renders a shell immediately and the client fetches that endpoint
 	// itself, showing loading skeletons in the meantime — see +page.svelte.
-	const { cachedEntry, hasFreshCache, hasStaleCache } = getStatsCacheEntry(
+	const { cachedEntry, hasFreshCache, hasStaleCache } = await getStatsCacheEntryShared(
 		statsCacheKey(serverId, selectedPeriod, timezone)
 	);
 	if (hasStaleCache && cachedEntry?.data) {
