@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	/**
 	 * Every member who spent time in voice in the chosen range, as a plain list:
 	 * face, name, time in voice, and when they were last there. The leaders cards
@@ -48,7 +49,7 @@
 		const controller = new AbortController();
 		loading = true;
 		failed = false;
-		fetch(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))

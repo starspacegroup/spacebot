@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
 	import { formatChartDate, parseUTCDate, getTodayLocal } from '$lib/timezone.js';
@@ -70,7 +71,7 @@
 		// Leaving the page (or changing the range) cancels the request, so the server
 		// stops queuing queries nobody is waiting for.
 		const controller = new AbortController();
-		fetch(`/api/admin/${serverId}/stats-data?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/stats-data?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((res) => {

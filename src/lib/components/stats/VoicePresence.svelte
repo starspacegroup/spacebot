@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	/**
 	 * Voice: who starts chats, who starts big ones, and who ends up killing them. Loads
 	 * its own data, so the other tabs pay nothing for it. The numbers and their limits are
@@ -16,7 +17,7 @@
 		const controller = new AbortController();
 		loading = true;
 		failed = false;
-		fetch(`/api/admin/${serverId}/voice-presence?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/voice-presence?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))

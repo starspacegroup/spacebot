@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { observancesAvailable } from '$lib/observances-access.js';
 	import { toast } from '$lib/toast.svelte.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
@@ -38,7 +39,7 @@
 		if (!data.loadMeta?.needsHotload || statsServerId === serverId) return;
 
 		statsLoading = true;
-		fetch(`/api/admin/${serverId}/dashboard-stats`)
+		fetchRetry(`/api/admin/${serverId}/dashboard-stats`)
 			.then((res) => {
 				if (res.status === 401) {
 					statsSessionExpired = true;
