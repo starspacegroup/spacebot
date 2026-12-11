@@ -5,7 +5,7 @@
 	 * show the top five; this is everyone.
 	 */
 	import { parseUTCDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
 	import MemberName from '$lib/components/MemberName.svelte';
 
@@ -133,7 +133,12 @@
 					<MemberLink id={m.id} {serverId} label={m.name}>
 						<img
 							class="vm-av"
-							src={getAvatarUrl(m.id, m.avatar, m.discriminator, 64)}
+							use:memberAvatar={{
+								serverId,
+								id: m.id,
+								avatar: m.avatar,
+								discriminator: m.discriminator,
+							}}
 							alt=""
 							width="32"
 							height="32"

@@ -4,8 +4,9 @@
 	 * who ends up killing them. The same shape serves voice and text, so the two tabs read
 	 * alike. Each row is a face, a name, one big number and a line of detail.
 	 */
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 
 	export type BoardRow = {
 		id: string;
@@ -24,15 +25,7 @@
 		rows: BoardRow[];
 	};
 
-	const { boards }: { boards: Board[] } = $props();
-
-	/** The picture failed to load (Discord's CDN hiccups): show the default one, once. */
-	function useDefaultAvatar(event: Event, id: string) {
-		const img = event.currentTarget as HTMLImageElement;
-		if (img.dataset.fallback) return;
-		img.dataset.fallback = '1';
-		img.src = getAvatarUrl(id, null, '0', 64);
-	}
+	const { boards, serverId }: { boards: Board[]; serverId: string } = $props();
 </script>
 
 <div class="rb">
@@ -47,19 +40,29 @@
 					{#each b.rows as r, i (r.id)}
 						<li class="rb-row">
 							<span class="rb-rank">{i + 1}</span>
-							<MemberLink id={r.id} label={r.name}>
+							<MemberLink id={r.id} {serverId} label={r.name}>
 								<img
 									class="rb-av"
-									src={getAvatarUrl(r.id, r.avatar, r.discriminator, 64)}
+									use:memberAvatar={{
+										serverId,
+										id: r.id,
+										avatar: r.avatar,
+										discriminator: r.discriminator,
+									}}
 									alt=""
 									width="32"
 									height="32"
 									loading="lazy"
-									onerror={(e) => useDefaultAvatar(e, r.id)}
 								/>
 							</MemberLink>
 							<span class="rb-name" title={r.name}
-								><MemberLink id={r.id} label={r.name}>{r.name}</MemberLink></span
+								><MemberName
+									{serverId}
+									id={r.id}
+									name={r.name}
+									avatar={r.avatar}
+									discriminator={r.discriminator}
+								/></span
 							>
 							<span class="rb-detail">{r.detail}</span>
 							<span class="rb-value" title={b.unit}>{r.value}</span>

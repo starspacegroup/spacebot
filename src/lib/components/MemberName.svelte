@@ -195,7 +195,7 @@
 			<div class="mn-top">
 				<img
 					class="mn-av"
-					src={getAvatarUrl(id, card?.avatar ?? avatar, discriminator, 128)}
+					src={getAvatarUrl(id, card?.avatar ?? avatar, discriminator, 128, true)}
 					alt=""
 					width="56"
 					height="56"

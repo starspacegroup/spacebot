@@ -110,7 +110,7 @@
 	{:else if failed}
 		<p class="vp-note">This could not be loaded.</p>
 	{:else}
-		<RoleBoards {boards} />
+		<RoleBoards {boards} {serverId} />
 
 		{#if data.starters.recent.length || data.killers.recent.length}
 			<div class="vp-recent">

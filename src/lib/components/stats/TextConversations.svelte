@@ -108,7 +108,7 @@
 				older part is left out.
 			</p>
 		{/if}
-		<RoleBoards {boards} />
+		<RoleBoards {boards} {serverId} />
 
 		{#if data.channels.length}
 			<div class="tc-card">
