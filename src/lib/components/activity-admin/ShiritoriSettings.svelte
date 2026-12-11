@@ -6,6 +6,7 @@
 	 */
 	import { enhance } from '$app/forms';
 	import type { GameSettingsProps } from './game-settings.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, keepValues }: GameSettingsProps = $props();
 
@@ -68,13 +69,14 @@
 		/>
 		<span class="hint">One is drawn for each chain or round.</span>
 	</label>
-	<label class="check">
-		<input type="checkbox" name="hardMode" checked={data.shiritori.hardMode} />
-		<span class="check-text">
-			<span>Hard mode</span>
-			<span class="hint">The next word starts with the last two letters.</span>
-		</span>
-	</label>
+	<div class="switch-row">
+		<Switch
+			name="hardMode"
+			checked={data.shiritori.hardMode}
+			label="Hard mode"
+			description="The next word starts with the last two letters."
+		/>
+	</div>
 	<label class="wide">
 		Community words
 		<textarea name="allowWords" rows="3" value={data.shiritori.allowWords}></textarea>

@@ -7,6 +7,7 @@
 	import ChannelSelector from './ChannelSelector.svelte';
 	import RoleSelector from './RoleSelector.svelte';
 	import DiscordMessageEditor from './DiscordMessageEditor.svelte';
+	import Switch from './Switch.svelte';
 
 	interface ConfigSchemaField {
 		type?: string;
@@ -474,15 +475,10 @@
 															{/if}
 														</div>
 													{:else if config.type === 'boolean'}
-														<label class="flow-checkbox">
-															<input
-																type="checkbox"
-																bind:checked={
-																	action.config[configKey]
-																}
-															/>
-															<span>Enable</span>
-														</label>
+														<Switch
+															bind:checked={action.config[configKey]}
+															label="Enable"
+														/>
 													{:else if config.type === 'channel'}
 														<ChannelSelector
 															{channels}
@@ -1150,14 +1146,6 @@
 	.flow-mono {
 		font-family: 'JetBrains Mono', 'Fira Code', monospace;
 		font-size: 0.8rem;
-	}
-
-	.flow-checkbox {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
-		cursor: pointer;
 	}
 
 	.flow-hint {

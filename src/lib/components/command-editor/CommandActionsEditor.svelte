@@ -3,6 +3,7 @@
 	import RoleSelector from '$lib/components/RoleSelector.svelte';
 	import DiscordMessageEditor from '$lib/components/DiscordMessageEditor.svelte';
 	import ButtonEditor from '$lib/components/ButtonEditor.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import {
 		isChoiceUiType,
 		newActionDraft,
@@ -313,17 +314,16 @@
 											{tr('cmded.actions.numberOptionTip')}
 										</p>{/if}
 								{:else if config.type === 'boolean'}
-									<label class="check">
-										<input
-											type="checkbox"
+									<div class="switch-row">
+										<Switch
 											name={fname}
 											value="true"
 											checked={action.config[key] === 'true' ||
 												action.config[key] === true ||
 												(action.config[key] === '' && !!config.default)}
+											label={tr('cmded.actions.enable')}
 										/>
-										<span>{tr('cmded.actions.enable')}</span>
-									</label>
+									</div>
 								{:else if config.type === 'channel_multi'}
 									<ChannelSelector
 										{channels}
@@ -580,12 +580,6 @@
 	}
 	.code {
 		font-family: ui-monospace, monospace;
-	}
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2.5rem;
 	}
 	.source {
 		display: grid;

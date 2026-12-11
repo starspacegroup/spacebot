@@ -12,6 +12,7 @@
 	import EmojiSelector from '$lib/components/EmojiSelector.svelte';
 	import DiscordMessageEditor from '$lib/components/DiscordMessageEditor.svelte';
 	import ButtonEditor from '$lib/components/ButtonEditor.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import { getTranslator } from '$lib/i18n.js';
 	import {
 		isFieldVisible,
@@ -156,15 +157,14 @@
 		{@const err = errors[key]}
 		<div class="field" class:invalid={!!err}>
 			{#if field.type === 'boolean'}
-				<label class="check">
-					<input
-						type="checkbox"
+				<div>
+					<Switch
 						name={fname(key)}
 						value="true"
 						bind:checked={config[key]}
+						label={field.label}
 					/>
-					<span>{field.label}</span>
-				</label>
+				</div>
 			{:else}
 				<label for={fid(key)}>
 					{field.label}
@@ -473,21 +473,6 @@
 
 	.req {
 		color: var(--color-danger);
-	}
-
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 500;
-		color: var(--color-text);
-		cursor: pointer;
-	}
-
-	.check input {
-		width: 1.1rem;
-		height: 1.1rem;
-		accent-color: var(--color-primary);
 	}
 
 	.field.invalid :global(input:not([type='checkbox']):not([type='color'])),

@@ -16,6 +16,7 @@
 	import UserSelector from '$lib/components/UserSelector.svelte';
 	import TimeWindowsEditor from '$lib/components/TimeWindowsEditor.svelte';
 	import BotCommandSelector from '$lib/components/BotCommandSelector.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import ActionConfigFields from './ActionConfigFields.svelte';
 	import {
 		fetchChannelsWithCache,
@@ -415,6 +416,9 @@
 
 		<!-- Name -->
 		<section class="card">
+			{#if mode === 'new'}
+				<Switch bind:checked={enabled} label={tr('automations.startOn')} />
+			{/if}
 			<div class="field" data-invalid={!!msgFor('name')}>
 				<label for="name">{tr('automations.name')} <span class="req">*</span></label>
 				<input
@@ -437,12 +441,6 @@
 					bind:value={description}
 					placeholder={tr('automations.descriptionPlaceholder')}></textarea>
 			</div>
-			{#if mode === 'new'}
-				<label class="inline-switch">
-					<input type="checkbox" bind:checked={enabled} />
-					<span>{tr('automations.startOn')}</span>
-				</label>
-			{/if}
 		</section>
 
 		<ol class="flow">
@@ -1136,20 +1134,6 @@
 
 	.switch:disabled {
 		opacity: 0.6;
-	}
-
-	.inline-switch {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.9rem;
-		cursor: pointer;
-	}
-
-	.inline-switch input {
-		width: 1.1rem;
-		height: 1.1rem;
-		accent-color: var(--color-success);
 	}
 
 	/* Templates */

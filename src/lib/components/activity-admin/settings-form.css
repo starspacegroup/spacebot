@@ -48,30 +48,15 @@
 }
 
 .sb-settings-form .wide,
-.sb-settings-form .check,
+.sb-settings-form .switch-row,
 .sb-settings-form .actions {
 	grid-column: 1 / -1;
 }
 
-.sb-settings-form .check {
+/* The shared Switch is a label too. It keeps its own row layout. */
+.sb-settings-form label.switch {
 	flex-direction: row;
-	align-items: flex-start;
-	gap: 0.6rem;
 	font-weight: 400;
-}
-
-.sb-settings-form .check input {
-	width: 1.25rem;
-	height: 1.25rem;
-	margin-top: 0.15rem;
-	flex: none;
-	accent-color: var(--color-primary-button);
-}
-
-.sb-settings-form .check .check-text {
-	display: flex;
-	flex-direction: column;
-	gap: 0.2rem;
 }
 
 .sb-settings-form .hint {
