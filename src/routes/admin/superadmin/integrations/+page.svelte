@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { formatDateShort } from '$lib/timezone.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data } = $props();
 	const integrations = $derived(data?.integrations ?? []);
@@ -173,10 +174,7 @@
 				bind:value={registerUrl}
 				onkeydown={(e) => e.key === 'Enter' && registerIntegration()}
 			/>
-			<label class="official-check">
-				<input type="checkbox" bind:checked={registerOfficial} />
-				Official
-			</label>
+			<Switch size="sm" bind:checked={registerOfficial} label="Official" />
 			<button
 				class="btn btn-primary"
 				onclick={registerIntegration}
@@ -474,15 +472,6 @@
 		background: var(--color-surface);
 		color: var(--color-text);
 		font-size: 0.9rem;
-	}
-
-	.official-check {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-		white-space: nowrap;
 	}
 
 	.register-result {

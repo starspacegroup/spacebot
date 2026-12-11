@@ -3,6 +3,7 @@
 	import { toast } from '$lib/toast.svelte.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const tr = getTranslator();
 	const dateLocale = getLocale() === 'es' ? 'es-ES' : 'en-US';
@@ -471,18 +472,13 @@
 		<p class="muted form-hint"><TrustedHtml html={tr('aiwf.modelChainHint')} /></p>
 
 		<div class="capability-row">
-			<label
-				><input type="checkbox" bind:checked={formRequireScreenshots} />
-				{tr('aiwf.requireScreenshots')}</label
-			>
-			<label
-				><input type="checkbox" bind:checked={formRequireVscode} />
-				{tr('aiwf.requireVscode')}</label
-			>
-			<label
-				><input type="checkbox" bind:checked={formRequireCopilot} />
-				{tr('aiwf.requireCopilot')}</label
-			>
+			<Switch
+				size="sm"
+				bind:checked={formRequireScreenshots}
+				label={tr('aiwf.requireScreenshots')}
+			/>
+			<Switch size="sm" bind:checked={formRequireVscode} label={tr('aiwf.requireVscode')} />
+			<Switch size="sm" bind:checked={formRequireCopilot} label={tr('aiwf.requireCopilot')} />
 		</div>
 
 		<button
@@ -511,17 +507,14 @@
 							</p>
 						</div>
 						<div class="workflow-actions">
-							<label>
-								<input
-									type="checkbox"
-									checked={Boolean(workflow.enabled)}
-									onchange={(event) =>
-										toggleWorkflow(workflow, event.currentTarget.checked)}
-								/>
-								{workflow.enabled
+							<Switch
+								size="sm"
+								checked={Boolean(workflow.enabled)}
+								label={workflow.enabled
 									? tr('aiwf.enabledLabel')
 									: tr('aiwf.disabledLabel')}
-							</label>
+								onchange={(checked) => toggleWorkflow(workflow, checked)}
+							/>
 							<button
 								class="btn btn-danger"
 								onclick={() => deleteWorkflow(workflow.id)}
@@ -800,9 +793,8 @@
 	.capability-row {
 		margin-top: 0.6rem;
 		display: flex;
-		gap: 0.8rem;
+		gap: 0.8rem 1.2rem;
 		flex-wrap: wrap;
-		font-size: 0.82rem;
 	}
 
 	.form-hint {

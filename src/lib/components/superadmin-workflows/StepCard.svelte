@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { BRANCH_OPERATORS } from './workflow-ui.js';
 	import { routesForType } from '$lib/superadmin-workflow-graph.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	let {
 		step = $bindable(),
@@ -113,14 +114,12 @@
 						/>
 					</label>
 				{/if}
-				<label class="toggle-inline">
-					<input
-						type="checkbox"
-						checked={step.data.wait_for_result !== false}
-						onchange={(e) => (step.data.wait_for_result = e.currentTarget.checked)}
-					/>
-					Wait for result before continuing
-				</label>
+				<Switch
+					size="sm"
+					checked={step.data.wait_for_result !== false}
+					label="Wait for result before continuing"
+					onchange={(checked) => (step.data.wait_for_result = checked)}
+				/>
 			</div>
 		{/if}
 
@@ -320,12 +319,6 @@
 		padding: 0.6rem;
 		border: 1px dashed var(--color-border);
 		border-radius: var(--radius-sm);
-	}
-	.toggle-inline {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
 	}
 	.btn-link {
 		background: none;

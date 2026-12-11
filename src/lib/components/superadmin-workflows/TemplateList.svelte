@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { scheduleFromCron, scheduleLabel } from './workflow-ui.js';
 	import { parseCanvasJson } from '$lib/superadmin-workflow-graph.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const {
 		templates = [],
@@ -64,14 +65,12 @@
 				>
 			</button>
 			<div class="template-actions">
-				<label class="toggle-inline">
-					<input
-						type="checkbox"
-						checked={template.enabled}
-						onchange={() => ontoggle?.(template)}
-					/>
-					{template.enabled ? 'Enabled' : 'Disabled'}
-				</label>
+				<Switch
+					size="sm"
+					checked={template.enabled}
+					label={template.enabled ? 'Enabled' : 'Disabled'}
+					onchange={() => ontoggle?.(template)}
+				/>
 				<button
 					class="btn btn-secondary btn-sm"
 					disabled={runningId === template.id}
@@ -193,12 +192,6 @@
 		gap: 0.5rem;
 		padding: 0.25rem 0.5rem;
 		flex-wrap: wrap;
-	}
-	.toggle-inline {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
 	}
 	.run-approval-panel {
 		margin: 0.5rem;

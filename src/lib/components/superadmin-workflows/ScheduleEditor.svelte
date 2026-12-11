@@ -54,10 +54,6 @@
 		</div>
 	{/if}
 	<p class="schedule-preview">{scheduleLabel(draft)}</p>
-	<label class="toggle-inline">
-		<input type="checkbox" bind:checked={draft.enabled} />
-		Enabled
-	</label>
 </fieldset>
 
 <style>
@@ -101,11 +97,5 @@
 		margin: 0;
 		font-size: 0.8rem;
 		color: var(--color-primary);
-	}
-	.toggle-inline {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
 	}
 </style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Switch from '$lib/components/Switch.svelte';
+
 	const { data: incomingData } = $props();
 
 	let catalog = $state([]);
@@ -305,20 +307,18 @@
 			<option value="name">Sort: Name</option>
 			<option value="author">Sort: Author</option>
 		</select>
-		<label class="checkbox-label">
-			<input
-				type="checkbox"
-				checked={showBetaOnly}
-				onchange={(event) => applyBetaOnly(event.currentTarget.checked)}
-			/> BETA only
-		</label>
-		<label class="checkbox-label">
-			<input
-				type="checkbox"
-				checked={showStableOnly}
-				onchange={(event) => applyStableOnly(event.currentTarget.checked)}
-			/> Stable only
-		</label>
+		<Switch
+			size="sm"
+			checked={showBetaOnly}
+			label="BETA only"
+			onchange={(checked) => applyBetaOnly(checked)}
+		/>
+		<Switch
+			size="sm"
+			checked={showStableOnly}
+			label="Stable only"
+			onchange={(checked) => applyStableOnly(checked)}
+		/>
 	</div>
 
 	<p class="result-count">{filteredModels.length} of {catalog.length} models shown</p>
