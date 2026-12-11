@@ -3,6 +3,7 @@
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
 	import { formatChartDate, parseUTCDate, getTodayLocal } from '$lib/timezone.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import VoiceLive from '$lib/components/stats/VoiceLive.svelte';
@@ -968,7 +969,14 @@
 															}}
 														/>
 													{/if}
-													{user.actor_name || 'Unknown User'}
+													<MemberName
+														serverId={data.serverId}
+														id={user.actor_id}
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1033,7 +1041,14 @@
 															}}
 														/>
 													{/if}
-													{user.actor_name || 'Unknown User'}
+													<MemberName
+														serverId={data.serverId}
+														id={user.actor_id}
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1101,7 +1116,14 @@
 															}}
 														/>
 													{/if}
-													{user.actor_name || 'Unknown User'}
+													<MemberName
+														serverId={data.serverId}
+														id={user.actor_id}
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1922,7 +1944,13 @@
 												}}
 											/>
 										{/if}
-										{booster.display_name}
+										<MemberName
+											serverId={data.serverId}
+											id={booster.user_id}
+											name={booster.display_name}
+											avatar={booster.guild_avatar || booster.avatar}
+											discriminator={booster.discriminator}
+										/>
 									</span>
 									<span class="list-meta"
 										>Boosting {formatRelativeTime(booster.premium_since)}</span

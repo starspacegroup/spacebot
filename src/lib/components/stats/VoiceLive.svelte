@@ -9,6 +9,7 @@
 	import { replaceState } from '$app/navigation';
 	import { parseUTCDate, formatChartDate } from '$lib/timezone.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import MemberName from '$lib/components/MemberName.svelte';
 
 	type LogFilters = {
 		search: string;
@@ -675,7 +676,15 @@
 							<span class="vl-row-avatar"></span>
 						{/if}
 						<span class="vl-row-text">
-							<strong>{entry.actorName}</strong>
+							<strong
+								><MemberName
+									{serverId}
+									id={entry.actorId}
+									name={entry.actorName}
+									avatar={entry.actorAvatar}
+									discriminator={entry.actorDiscriminator}
+								/></strong
+							>
 							<span class="vl-row-action"
 								>{entry.actionIcon
 									? `${entry.actionIcon} `

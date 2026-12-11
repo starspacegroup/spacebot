@@ -6,6 +6,7 @@
 	 */
 	import { parseUTCDate } from '$lib/timezone.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import MemberName from '$lib/components/MemberName.svelte';
 
 	type Member = {
 		id: string;
@@ -43,26 +44,6 @@
 	let query = $state('');
 	let withBots = $state(false);
 	let expanded = $state(false);
-
-	/** The member whose card is open, and where it sits on screen. */
-	let card = $state<{ m: Member; x: number; y: number } | null>(null);
-	const CARD_W = 288;
-
-	function openCard(m: Member, el: HTMLElement) {
-		const r = el.getBoundingClientRect();
-		const x = Math.min(Math.max(8, r.left), window.innerWidth - CARD_W - 8);
-		// Below the row, or above it when the row is near the bottom of the screen.
-		const below = r.bottom + 8;
-		const y = below + 260 > window.innerHeight ? Math.max(8, r.top - 8 - 240) : below;
-		card = { m, x, y };
-	}
-
-	function day(iso: string | null | undefined) {
-		const d = iso ? parseUTCDate(iso) : null;
-		return d
-			? d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-			: null;
-	}
 
 	$effect(() => {
 		if (preview) {
@@ -154,13 +135,7 @@
 	{:else}
 		<ul class="vm-grid">
 			{#each visible as m (m.id)}
-				<li
-					class="vm-item"
-					onmouseenter={(e) => openCard(m, e.currentTarget)}
-					onmouseleave={() => (card = null)}
-					onfocusin={(e) => openCard(m, e.currentTarget)}
-					onfocusout={() => (card = null)}
-				>
+				<li class="vm-item">
 					<img
 						class="vm-av"
 						src={getAvatarUrl(m.id, m.avatar, m.discriminator, 64)}
@@ -169,12 +144,24 @@
 						height="32"
 						loading="lazy"
 					/>
-					<button
-						class="vm-name"
-						type="button"
-						aria-describedby={card?.m.id === m.id ? 'vm-card' : undefined}
-						>{m.name}</button
-					>
+					<span class="vm-name">
+						<MemberName
+							{serverId}
+							id={m.id}
+							name={m.name}
+							avatar={m.avatar}
+							discriminator={m.discriminator}
+							bot={m.bot}
+							info={m}
+							facts={[
+								[
+									'In voice',
+									duration(m.seconds) +
+										(m.last_active ? ', last ' + ago(m.last_active) : ''),
+								],
+							]}
+						/>
+					</span>
 					<span class="vm-time">{duration(m.seconds)}</span>
 					<span class="vm-last">{ago(m.last_active)}</span>
 				</li>
@@ -187,54 +174,6 @@
 		{/if}
 	{/if}
 </section>
-
-{#if card}
-	{@const c = card.m}
-	<div id="vm-card" class="vm-card" role="tooltip" style="left:{card.x}px;top:{card.y}px">
-		<div class="vm-card-top">
-			<img
-				class="vm-card-av"
-				src={getAvatarUrl(c.id, c.avatar, c.discriminator, 128)}
-				alt=""
-				width="56"
-				height="56"
-			/>
-			<div class="vm-card-who">
-				<strong>{c.name}</strong>
-				{#if c.global_name && c.global_name !== c.name}
-					<span>{c.global_name}</span>
-				{/if}
-				<span
-					>@{c.username ?? c.name}{c.bot ? ' · bot' : ''}{c.owner ? ' · owner' : ''}</span
-				>
-			</div>
-		</div>
-		<dl class="vm-card-facts">
-			<dt>In voice</dt>
-			<dd>{duration(c.seconds)}{c.last_active ? `, last ${ago(c.last_active)}` : ''}</dd>
-			{#if day(c.joined_at)}
-				<dt>Joined</dt>
-				<dd>{day(c.joined_at)}</dd>
-			{/if}
-			{#if day(c.boosting_since)}
-				<dt>Boosting</dt>
-				<dd>since {day(c.boosting_since)}</dd>
-			{/if}
-			<dt>ID</dt>
-			<dd class="vm-card-id">{c.id}</dd>
-		</dl>
-		{#if c.roles?.length}
-			<ul class="vm-card-roles">
-				{#each c.roles.slice(0, 12) as role}
-					<li style:--role={role.color ?? 'var(--color-text-muted)'}>{role.name}</li>
-				{/each}
-				{#if c.roles.length > 12}
-					<li>+{c.roles.length - 12}</li>
-				{/if}
-			</ul>
-		{/if}
-	</div>
-{/if}
 
 <style>
 	.vm {
@@ -320,13 +259,6 @@
 	}
 	.vm-name {
 		grid-area: name;
-		background: none;
-		border: 0;
-		padding: 0;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: default;
 		font-weight: 600;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -358,69 +290,5 @@
 	}
 	.vm-more:hover {
 		border-color: var(--color-primary);
-	}
-	.vm-card {
-		position: fixed;
-		z-index: 50;
-		width: 18rem;
-		padding: 0.9rem 1rem;
-		background: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-		pointer-events: none;
-	}
-	.vm-card-top {
-		display: flex;
-		gap: 0.75rem;
-		align-items: center;
-		margin-bottom: 0.7rem;
-	}
-	.vm-card-av {
-		width: 3.5rem;
-		height: 3.5rem;
-		border-radius: 50%;
-		object-fit: cover;
-	}
-	.vm-card-who {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.vm-card-who span {
-		font-size: 0.8rem;
-		color: var(--color-text-muted);
-	}
-	.vm-card-facts {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.2rem 0.75rem;
-		margin: 0;
-		font-size: 0.82rem;
-	}
-	.vm-card-facts dt {
-		color: var(--color-text-muted);
-	}
-	.vm-card-facts dd {
-		margin: 0;
-	}
-	.vm-card-id {
-		font-variant-numeric: tabular-nums;
-		font-size: 0.75rem;
-	}
-	.vm-card-roles {
-		list-style: none;
-		margin: 0.7rem 0 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-	.vm-card-roles li {
-		font-size: 0.72rem;
-		padding: 0.1rem 0.5rem;
-		border: 1px solid var(--role);
-		border-radius: 999px;
 	}
 </style>
