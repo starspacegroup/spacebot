@@ -3,6 +3,8 @@
  * Processes events and executes matching automations
  */
 
+import { addWarning } from '../db/warnings.js';
+import { loadGateFacts, mayModerate, type GateAction } from '../server/moderation-gate.js';
 import { renderTemplate } from './template-language.js';
 import { requestRename } from './channel-rename.js';
 import { fetchGuildChannel } from './channel-scope.js';
@@ -759,6 +761,46 @@ export function buildContext(event, guildInfo: Record<string, any> = {}) {
 }
 
 /**
+ * A moderation action run from a slash command acts with the bot's role, not the invoker's.
+ * Without this check anyone who may run /kick could remove a member above them. Returns a
+ * message when the invoker may not act on this member, or null when it may go ahead.
+ * Automations (no interaction) and acting on yourself are not checked.
+ */
+async function refuseCommandTarget(
+	action: GateAction,
+	event: any,
+	targetId: string,
+	discord: any
+): Promise<string | null> {
+	if (!event?.interaction_token || !event.actor_id || event.actor_id === targetId) return null;
+	// If this client cannot look up roles, refuse rather than skip the check.
+	if (!discord?.members?.fetch || !discord?.guilds?.fetch)
+		return 'Could not check roles with this client';
+	try {
+		const facts = await loadGateFacts(
+			discord,
+			event.guild_id,
+			event.actor_id,
+			targetId,
+			event.member_role_ids || []
+		);
+		const verdict = mayModerate({
+			action,
+			bypass: false,
+			moderatorId: event.actor_id,
+			targetId,
+			guildId: event.guild_id,
+			trustPermission: true,
+			...facts,
+		});
+		return verdict.ok ? null : (verdict as { error: string }).error;
+	} catch (error: any) {
+		// If Discord cannot tell us who outranks whom, do not guess in favour of acting.
+		return `Could not check roles: ${error?.message || 'Discord did not answer'}`;
+	}
+}
+
+/**
  * Execute a single action
  * @param {Object} automation - The automation config
  * @param {Object} event - The event that triggered this
@@ -1384,6 +1426,9 @@ export async function executeAction(automation, event, context, discord, db: any
 					return { success: false, error: 'Missing user ID' };
 				}
 
+				const refused = await refuseCommandTarget('kick', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
 					return { success: false, error: 'Guild not found' };
@@ -1411,6 +1456,9 @@ export async function executeAction(automation, event, context, discord, db: any
 					return { success: false, error: 'Missing user ID' };
 				}
 
+				const refused = await refuseCommandTarget('ban', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
 					return { success: false, error: 'Guild not found' };
@@ -1423,6 +1471,32 @@ export async function executeAction(automation, event, context, discord, db: any
 				return { success: true, result: { banned: userId } };
 			}
 
+			case 'WARN_MEMBER': {
+				const userId = resolveTargetUser(action_config, event);
+				const reason = processTemplate(action_config.reason || '', context);
+
+				if (!userId) {
+					return { success: false, error: 'Missing user ID' };
+				}
+				if (!db) {
+					return { success: false, error: 'Database not available' };
+				}
+
+				const refused = await refuseCommandTarget('warn', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
+				const saved = await addWarning(db, {
+					guild_id: event.guild_id,
+					user_id: userId,
+					moderator_id: event.actor_id || null,
+					moderator_name: event.actor_name || null,
+					reason,
+					source: event.interaction_token ? 'command' : 'automation',
+				});
+				if (!saved.success) return { success: false, error: saved.error };
+				return { success: true, result: { warned: userId } };
+			}
+
 			case 'UNBAN_MEMBER': {
 				const userId = resolveTargetUser(action_config, event);
 				const reason = processTemplate(action_config.reason || 'Automated action', context);
@@ -1430,6 +1504,9 @@ export async function executeAction(automation, event, context, discord, db: any
 				if (!userId) {
 					return { success: false, error: 'Missing user ID' };
 				}
+
+				const refused = await refuseCommandTarget('unban', event, userId, discord);
+				if (refused) return { success: false, error: refused };
 
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
@@ -1456,6 +1533,9 @@ export async function executeAction(automation, event, context, discord, db: any
 				if (!userId) {
 					return { success: false, error: 'Missing user ID' };
 				}
+
+				const refused = await refuseCommandTarget('timeout', event, userId, discord);
+				if (refused) return { success: false, error: refused };
 
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {

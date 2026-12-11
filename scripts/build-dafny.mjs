@@ -1,6 +1,6 @@
 // Verify each dafny/*.dfy listed below, compile it to JS, and wrap the CommonJS output as an ES
 // module under src/lib/server/generated/. Needs `dafny` (4.11) on PATH.
-// Usage: node scripts/build-dafny.mjs [FeatureAccess|WebhookGate]   (no argument builds all)
+// Usage: node scripts/build-dafny.mjs [FeatureAccess|WebhookGate|ModerationGate]   (no argument builds all)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 const MODULES = [
 	{ dfy: 'FeatureAccess', out: 'feature-access-core.js', module: 'FeatureAccessCore' },
 	{ dfy: 'WebhookGate', out: 'webhook-gate-core.js', module: 'WebhookGateCore' },
+	{ dfy: 'ModerationGate', out: 'moderation-gate-core.js', module: 'ModerationGateCore' },
 ];
 
 const root = new URL('..', import.meta.url).pathname;

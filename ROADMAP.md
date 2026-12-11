@@ -20,6 +20,7 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Add more slash commands — custom command system (`src/lib/db/commands.ts`)
 - [x] Implement message context menu commands — message context menu registration + routing
 - [x] Add user context menu commands
+- [x] Moderation (2026-12-10, `docs/moderation-commands.md`) — `/warn`, `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout` added switched off from Commands; Warn / Time out / Kick / Ban on member cards; a Moderation page with bans (unban) and warnings. Rank and permission checks are a proved Dafny core. Still to do: remove a warning, DM on warn, escalation rules.
 - [x] Create button and select menu interactions — `src/lib/db/button-actions.ts`
 - [x] Add modal (form) interactions — automation action system
 - [x] Implement command permission controls — server-side command permission enforcement

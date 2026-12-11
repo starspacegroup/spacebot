@@ -5,7 +5,7 @@
  * `performModeration` sends it to Discord.
  */
 
-export const MOD_ACTIONS = ['timeout', 'untimeout', 'kick', 'ban', 'unban'] as const;
+export const MOD_ACTIONS = ['warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban'] as const;
 export type ModAction = (typeof MOD_ACTIONS)[number];
 
 export type ModRequest = {
@@ -34,6 +34,8 @@ export function validateModeration(
 	const reason = String(body?.reason ?? '')
 		.trim()
 		.slice(0, MAX_REASON);
+
+	if (action === 'warn' && !reason) return { ok: false, error: 'A warning needs a reason' };
 
 	let minutes = 0;
 	if (action === 'timeout') {
@@ -75,6 +77,9 @@ export async function performModeration(rest: any, guildId: string, req: ModRequ
 	// The audit log shows the bot; the reason says who asked.
 	const reason = req.reason || undefined;
 	switch (req.action) {
+		case 'warn':
+			// Kept in our own database; nothing is sent to Discord.
+			return null;
 		case 'timeout':
 			return rest.members.timeout(guildId, req.userId, req.minutes, reason);
 		case 'untimeout':

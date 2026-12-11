@@ -35,12 +35,14 @@
 	} = $props();
 
 	let fetched = $state<MemberCard | null>(null);
-	const card: Partial<MemberCard> | null = $derived(info ?? fetched);
+	const card: Partial<MemberCard> | null = $derived(
+		info ? { ...fetched, ...info, warnings: fetched?.warnings ?? info.warnings } : fetched
+	);
 	const shown = $derived(card?.name || name);
 
 	$effect(() => {
 		fetched = null;
-		if (info || !serverId || !id) return;
+		if (!serverId || !id) return;
 		let live = true;
 		memberInfo(serverId, id).then((c) => {
 			if (live) fetched = c;
@@ -86,7 +88,7 @@
 	}
 
 	// ---- moderator actions ----
-	type Mode = 'timeout' | 'kick' | 'ban';
+	type Mode = 'warn' | 'timeout' | 'kick' | 'ban';
 	let mode = $state<Mode | null>(null);
 	let reason = $state('');
 	let minutes = $state(60);
@@ -94,8 +96,20 @@
 	let busy = $state(false);
 	let note = $state<{ ok: boolean; text: string } | null>(null);
 
-	const VERB: Record<Mode, string> = { timeout: 'Time out', kick: 'Kick', ban: 'Ban' };
-	const DONE: Record<Mode, string> = { timeout: 'Timed out', kick: 'Kicked', ban: 'Banned' };
+	const VERB: Record<Mode, string> = {
+		warn: 'Warn',
+		timeout: 'Time out',
+		kick: 'Kick',
+		ban: 'Ban',
+	};
+	const DONE: Record<Mode, string> = {
+		warn: 'Warned',
+		timeout: 'Timed out',
+		kick: 'Kicked',
+		ban: 'Banned',
+	};
+	/** Warnings given from this card since it loaded. */
+	let warnedNow = $state(0);
 
 	function choose(next: Mode) {
 		mode = mode === next ? null : next;
@@ -122,6 +136,7 @@
 			});
 			const body = await res.json().catch(() => ({}));
 			if (res.ok) {
+				if (done === 'warn') warnedNow += 1;
 				note = { ok: true, text: `${DONE[done]} ${shown}.` };
 				mode = null;
 				reason = '';
@@ -202,6 +217,10 @@
 					<dt>{label}</dt>
 					<dd>{value}</dd>
 				{/each}
+				{#if (card?.warnings?.count ?? 0) + warnedNow > 0}
+					<dt>Warnings</dt>
+					<dd>{(card?.warnings?.count ?? 0) + warnedNow}</dd>
+				{/if}
 				{#if day(card?.joined_at)}
 					<dt>Joined</dt>
 					<dd>{day(card?.joined_at)}</dd>
@@ -213,6 +232,16 @@
 				<dt>ID</dt>
 				<dd class="mn-id">{id}</dd>
 			</dl>
+			{#if card?.warnings?.recent?.length}
+				<ul class="mn-warns">
+					{#each card.warnings.recent as w, i (i)}
+						<li>
+							<span>{w.reason}</span>
+							<small>{day(w.at)}{w.by ? ` · ${w.by}` : ''}</small>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			{#if card?.roles?.length}
 				<ul class="mn-roles">
 					{#each card.roles.slice(0, 12) as role, i (i)}
@@ -226,12 +255,12 @@
 			{#if moderation}
 				<div class="mn-mod">
 					<div class="mn-mod-buttons">
-						{#each ['timeout', 'kick', 'ban'] as const as m (m)}
+						{#each ['warn', 'timeout', 'kick', 'ban'] as const as m (m)}
 							<button
 								type="button"
 								class="mn-btn"
 								class:on={mode === m}
-								class:danger={m !== 'timeout'}
+								class:danger={m === 'kick' || m === 'ban'}
 								onclick={() => choose(m)}>{VERB[m]}</button
 							>
 						{/each}
@@ -268,7 +297,10 @@
 							{/if}
 							<input
 								type="text"
-								placeholder="Reason (goes in the audit log)"
+								placeholder={mode === 'warn'
+									? 'Reason (required)'
+									: 'Reason (goes in the audit log)'}
+								required={mode === 'warn'}
 								maxlength="400"
 								bind:value={reason}
 							/>
@@ -352,6 +384,23 @@
 	.mn-id {
 		font-variant-numeric: tabular-nums;
 		font-size: 0.75rem;
+	}
+	.mn-warns {
+		list-style: none;
+		margin: 0.6rem 0 0;
+		padding: 0;
+		font-size: 0.78rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	.mn-warns li {
+		display: flex;
+		flex-direction: column;
+		overflow-wrap: anywhere;
+	}
+	.mn-warns small {
+		color: var(--color-text-muted);
 	}
 	.mn-roles {
 		list-style: none;

@@ -431,6 +431,8 @@ export const en: Record<string, string> = {
 	'cmd.listing.desc': 'Edit how your server appears in the server browser',
 	'cmd.integrations.label': 'Integrations',
 	'cmd.integrations.desc': 'Connect apps and services',
+	'cmd.moderation.label': 'Moderation',
+	'cmd.moderation.desc': 'Bans and warnings; unban someone',
 	'cmd.logs.label': 'Event Logs',
 	'cmd.logs.desc': 'View server event history',
 	'cmd.stats.label': 'Statistics',

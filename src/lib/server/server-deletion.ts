@@ -50,6 +50,7 @@ export const SERVER_TARGETS: Target[] = [
 	own('token_balances'),
 	own('token_ledger'),
 	own('tokens'),
+	own('member_warnings'),
 	own('voice_chat_cleanup'),
 	own('channel_renames'),
 	own('game_display_names'),

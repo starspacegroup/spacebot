@@ -487,6 +487,21 @@ export const ACTION_TYPES = {
 			},
 		},
 	},
+	WARN_MEMBER: {
+		name: 'Warn Member',
+		description: 'Record a warning against a member (nothing else happens to them)',
+		icon: '⚠️',
+		targetUser: true,
+		configSchema: {
+			target_user: {
+				type: 'user_source',
+				required: true,
+				label: 'Target User',
+				description: 'Which user to warn',
+			},
+			reason: { type: 'text', required: true, label: 'Reason', supportsVariables: true },
+		},
+	},
 	UNBAN_MEMBER: {
 		name: 'Unban Member',
 		description: 'Lift a ban so a member can rejoin',

@@ -99,7 +99,8 @@ async function discordFetch(botToken, path, options: Record<string, any> = {}) {
 	if (!formData) {
 		headers['Content-Type'] = 'application/json';
 	}
-	if (reason) headers['X-Audit-Log-Reason'] = reason;
+	// Discord wants the reason URL-encoded; raw emoji or accents make fetch throw before sending.
+	if (reason) headers['X-Audit-Log-Reason'] = encodeURIComponent(String(reason).slice(0, 512));
 
 	const key = bucketKey(method, path);
 	let waited = 0;
@@ -626,6 +627,10 @@ export function createDiscordRestClient(botToken) {
 			},
 		},
 		bans: {
+			/** The server's bans, newest first by id, up to Discord's limit of 1000 per call. */
+			async list(guildId, limit = 1000) {
+				return discordFetch(botToken, `/guilds/${guildId}/bans?limit=${limit}`);
+			},
 			async add(guildId, userId, { reason, deleteMessageSeconds }: Record<string, any> = {}) {
 				return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
 					method: 'PUT',

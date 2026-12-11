@@ -648,6 +648,10 @@
 				<span class="manage-icon">⚙️</span>
 				<span class="manage-label">Settings</span>
 			</a>
+			<a href="/admin/{data.serverId}/moderation" class="manage-card">
+				<span class="manage-icon">🛡️</span>
+				<span class="manage-label">Moderation</span>
+			</a>
 			<a href="/admin/{data.serverId}/logs" class="manage-card">
 				<span class="manage-icon">📋</span>
 				<span class="manage-label">Logs</span>

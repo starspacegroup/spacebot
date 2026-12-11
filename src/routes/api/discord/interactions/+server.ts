@@ -2090,6 +2090,8 @@ function createRESTClient(platform: PlatformLike | undefined) {
 
 	// Create a minimal mock of discord.js client structure
 	return {
+		// By guild and user id; the moderation rank check uses it.
+		members: rest.members,
 		channels: {
 			edit: rest.channels.edit,
 			delete: rest.channels.delete,
@@ -2224,6 +2226,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 				return {
 					id: guild.id,
 					name: guild.name,
+					// Who owns the server and what its roles are: moderation actions check rank.
+					owner_id: guild.owner_id,
+					roles: guild.roles,
 					channels: {
 						// `fetch` below returns the lightweight shape the other
 						// actions expect (isTextBased/isVoiceBased), so only
@@ -2299,7 +2304,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 											method: 'DELETE',
 											headers: {
 												...headers,
-												'X-Audit-Log-Reason': reason || '',
+												'X-Audit-Log-Reason': encodeURIComponent(
+													String(reason || '').slice(0, 512)
+												),
 											},
 										}
 									);
@@ -2310,14 +2317,19 @@ function createRESTClient(platform: PlatformLike | undefined) {
 									}
 								},
 								async timeout(duration, reason) {
-									const until = new Date(Date.now() + duration).toISOString();
+									// A duration of 0 ends the timeout; Discord clears it with null.
+									const until = duration
+										? new Date(Date.now() + duration).toISOString()
+										: null;
 									const res = await fetch(
 										`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`,
 										{
 											method: 'PATCH',
 											headers: {
 												...headers,
-												'X-Audit-Log-Reason': reason || '',
+												'X-Audit-Log-Reason': encodeURIComponent(
+													String(reason || '').slice(0, 512)
+												),
 											},
 											body: JSON.stringify({
 												communication_disabled_until: until,
@@ -2332,6 +2344,25 @@ function createRESTClient(platform: PlatformLike | undefined) {
 								},
 							};
 						},
+						async unban(userId: any, reason?: any) {
+							const res = await fetch(
+								`https://discord.com/api/v10/guilds/${guildId}/bans/${userId}`,
+								{
+									method: 'DELETE',
+									headers: {
+										...headers,
+										'X-Audit-Log-Reason': encodeURIComponent(
+											String(reason || '').slice(0, 512)
+										),
+									},
+								}
+							);
+							if (!res.ok) {
+								const error = await res.text();
+								log.error('Unban failed:', error);
+								throw new Error(`Failed to unban member: ${res.status}`);
+							}
+						},
 						async ban(
 							userId: any,
 							options: { reason?: any; deleteMessageSeconds?: any } = {}
@@ -2342,7 +2373,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 									method: 'PUT',
 									headers: {
 										...headers,
-										'X-Audit-Log-Reason': options.reason || '',
+										'X-Audit-Log-Reason': encodeURIComponent(
+											String(options.reason || '').slice(0, 512)
+										),
 									},
 									body: JSON.stringify({
 										delete_message_seconds: options.deleteMessageSeconds || 0,

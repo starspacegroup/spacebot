@@ -432,6 +432,8 @@ export const es: Record<string, string> = {
 	'cmd.listing.desc': 'Edita cómo aparece tu servidor en el explorador',
 	'cmd.integrations.label': 'Integraciones',
 	'cmd.integrations.desc': 'Conectar aplicaciones y servicios',
+	'cmd.moderation.label': 'Moderación',
+	'cmd.moderation.desc': 'Bloqueos y avisos; desbloquear a alguien',
 	'cmd.logs.label': 'Registros de eventos',
 	'cmd.logs.desc': 'Ver el historial de eventos del servidor',
 	'cmd.stats.label': 'Estadísticas',

@@ -119,6 +119,22 @@
 				keywords: ['plugins', 'apps', 'connect', 'external', 'integraciones'],
 			},
 			{
+				label: tr('cmd.moderation.label'),
+				icon: '🛡️',
+				path: '/moderation',
+				desc: tr('cmd.moderation.desc'),
+				keywords: [
+					'ban',
+					'bans',
+					'warn',
+					'warnings',
+					'kick',
+					'timeout',
+					'unban',
+					'moderación',
+				],
+			},
+			{
 				label: tr('cmd.logs.label'),
 				icon: '📋',
 				path: '/logs',
