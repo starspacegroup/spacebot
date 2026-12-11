@@ -154,6 +154,38 @@
 					{syncing ? tr('commands.syncing') : tr('commands.syncNow')}
 				</button>
 			</form>
+			<form
+				method="POST"
+				action="?/addModeration"
+				use:enhance={() => {
+					return async ({ result }) => {
+						if (result.type === 'success') {
+							const added = (result.data as any)?.added ?? [];
+							toast.success(
+								added.length
+									? tr('commands.moderationAdded', {
+											names: added.map((n) => '/' + n).join(', '),
+										})
+									: tr('commands.moderationHad')
+							);
+						} else if (result.type === 'failure') {
+							toast.error(
+								String((result.data as any)?.error ?? 'Could not add them')
+							);
+						}
+						await invalidateAll();
+					};
+				}}
+			>
+				<button
+					type="submit"
+					class="btn btn-secondary"
+					title={tr('commands.moderationHint')}
+				>
+					<span>🛡️</span>
+					{tr('commands.addModeration')}
+				</button>
+			</form>
 			<button class="btn btn-secondary" onclick={() => (showLogs = !showLogs)}>
 				<span>📋</span>
 				{showLogs ? tr('commands.hideLogs') : tr('commands.viewLogs')}

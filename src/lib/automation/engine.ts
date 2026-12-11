@@ -1384,7 +1384,11 @@ export async function executeAction(automation, event, context, discord, db: any
 			case 'BAN_MEMBER': {
 				const userId = resolveTargetUser(action_config, event);
 				const reason = processTemplate(action_config.reason || 'Automated action', context);
-				const deleteDays = action_config.delete_days || 0;
+				// A number, or an option reference such as option:delete_days from a command.
+				const deleteDays = Math.min(
+					7,
+					Math.max(0, resolveNumberValue(action_config.delete_days, event, 0) || 0)
+				);
 
 				if (!userId) {
 					return { success: false, error: 'Missing user ID' };
