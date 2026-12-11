@@ -10,6 +10,7 @@
  */
 
 import { browser } from '$app/env';
+import { buttonColors } from './theme-colors.js';
 
 /** @type {string|null} Current guild ID whose theme is applied */
 let _currentGuildId = null;
@@ -77,7 +78,10 @@ function readCachedHue(guildId, iconHash) {
 }
 
 function writeCachedHue(guildId, iconHash, hue) {
-	hueCache.set(guildId, { icon: iconHash, hue });
+	// The colours go in too: the script in app.html has to set them before first paint and
+	// cannot import this module.
+	const { btn, hover } = buttonColors(hue);
+	hueCache.set(guildId, { icon: iconHash, hue, btn, hover });
 	persistHueCache();
 }
 
@@ -147,28 +151,6 @@ function rgbToHsl(r, g, b) {
 		s: Math.round(s * 100),
 		l: Math.round(l * 100),
 	};
-}
-
-/**
- * Compute relative luminance of an HSL color (for contrast checking).
- * @param {number} h - Hue (0-360)
- * @param {number} s - Saturation (0-100)
- * @param {number} l - Lightness (0-100)
- * @returns {number} Relative luminance (0-1)
- */
-function getRelativeLuminance(h, s, l) {
-	s /= 100;
-	l /= 100;
-	const a = s * Math.min(l, 1 - l);
-	const f = (n) => {
-		const k = (n + h / 30) % 12;
-		return l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-	};
-	const r = f(0),
-		g = f(8),
-		b = f(4);
-	const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-	return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
 /**
@@ -266,43 +248,22 @@ async function extractDominantHue(imageUrl) {
 }
 
 /**
- * Apply a hue to the CSS custom properties.
- * Computes a safe button background lightness so white text always has ≥ 4.5:1 contrast.
+ * Apply a hue to the CSS custom properties. The same three properties are set before first
+ * paint by the script in app.html, from the colours stored here, so a reload does not flash.
  * @param {number} hue - Hue angle (0-360)
  */
 function applyHue(hue) {
 	if (!browser) return;
 
 	const root = document.documentElement;
+	const { btn, hover, lightness } = buttonColors(hue);
 	root.style.setProperty('--hue', String(hue));
-
-	// --- Compute safe button lightness for white-text contrast ---
-	// WCAG AA requires contrast >= 4.5:1 with white (luminance = 1.0).
-	// Contrast = 1.05 / (L + 0.05) >= 4.5  →  L <= 0.183
-	// Binary-search for the highest lightness that satisfies this.
-	const SAT = 85;
-	let lo = 20,
-		hi = 55;
-	while (hi - lo > 0.5) {
-		const mid = (lo + hi) / 2;
-		if (getRelativeLuminance(hue, SAT, mid) <= 0.183) {
-			lo = mid;
-		} else {
-			hi = mid;
-		}
-	}
-	const safeLightness = Math.floor(lo);
-	const safeHoverLightness = Math.max(safeLightness - 6, 18);
-
-	root.style.setProperty('--color-primary-button', `hsl(${hue}, ${SAT}%, ${safeLightness}%)`);
-	root.style.setProperty(
-		'--color-primary-button-hover',
-		`hsl(${hue}, ${SAT + 2}%, ${safeHoverLightness}%)`
-	);
+	root.style.setProperty('--color-primary-button', btn);
+	root.style.setProperty('--color-primary-button-hover', hover);
 	// Button text is always white since background is now guaranteed dark enough
 	root.style.removeProperty('--color-primary-button-text');
 
-	console.log(`[ServerTheme] Applied --hue: ${hue} (safe btn lightness: ${safeLightness}%)`);
+	console.log(`[ServerTheme] Applied --hue: ${hue} (safe btn lightness: ${lightness}%)`);
 }
 
 /**
@@ -348,6 +309,8 @@ export async function applyServerTheme(guildId, iconHash) {
 	const cached = readCachedHue(guildId, iconHash);
 	if (cached !== undefined) {
 		console.log(`[ServerTheme] Using cached hue: ${cached}°`);
+		// Entries stored before the colours were kept get them now, for the next load.
+		if (!hueCache.get(guildId)?.btn) writeCachedHue(guildId, iconHash, cached);
 		_currentGuildId = guildId;
 		applyHue(cached);
 		_version++;
