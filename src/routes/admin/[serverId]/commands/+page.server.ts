@@ -17,6 +17,7 @@ import {
 	syncGuildCommandsNow,
 } from '$lib/discord/commands.js';
 import { log } from '$lib/db/logger.js';
+import { installModerationPack } from '$lib/discord/moderation-pack.js';
 import { setCommandEnabled } from '$lib/server/control-actions.js';
 
 /** @type {import('./$types').PageServerLoad} */
@@ -84,6 +85,18 @@ export const actions = {
 		const result = await syncGuildCommandsNow(db, params.serverId, (platform as any)?.env);
 		if (!result.success) return fail(502, { error: result.error || 'Sync failed' });
 		return { success: true, synced: result.registered ?? 0 };
+	},
+
+	/** "Add moderation commands": kick, ban, timeout and untimeout, created switched off. */
+	addModeration: async ({ platform, params, cookies }) => {
+		const db = (platform as any)?.env?.DB;
+		if (!db) return fail(500, { error: 'Database not available' });
+		const result = await installModerationPack(
+			db,
+			params.serverId,
+			cookies.get('discord_user_id') ?? null
+		);
+		return { success: true, ...result };
 	},
 
 	toggle: async ({ request, platform, params }) => {

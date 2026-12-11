@@ -1604,6 +1604,11 @@ export const en: Record<string, string> = {
 	'commands.hideLogs': 'Hide Logs',
 	'commands.viewLogs': 'View Logs',
 	'commands.createCommand': 'Create Command',
+	'commands.addModeration': 'Add moderation commands',
+	'commands.moderationHint':
+		'Adds /kick, /ban, /timeout and /untimeout, switched off. Turn on the ones you want and edit them like any command.',
+	'commands.moderationAdded': 'Added {names}. They are off until you turn them on.',
+	'commands.moderationHad': 'The moderation commands are already here.',
 	'commands.syncNow': 'Sync commands now',
 	'commands.syncing': 'Syncing…',
 	'commands.synced': 'Commands synced with Discord',

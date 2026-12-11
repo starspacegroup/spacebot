@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import VoiceLive from '$lib/components/stats/VoiceLive.svelte';
-	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import VoiceMembers from '$lib/components/stats/VoiceMembers.svelte';
 	import VoicePresence from '$lib/components/stats/VoicePresence.svelte';
 	import TextConversations from '$lib/components/stats/TextConversations.svelte';
@@ -1016,12 +1016,14 @@
 																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
-													<MemberLink
+													<MemberName
+														serverId={data.serverId}
 														id={user.actor_id}
-														label={user.actor_name}
-														>{user.actor_name ||
-															'Unknown User'}</MemberLink
-													>
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1083,12 +1085,14 @@
 																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
-													<MemberLink
+													<MemberName
+														serverId={data.serverId}
 														id={user.actor_id}
-														label={user.actor_name}
-														>{user.actor_name ||
-															'Unknown User'}</MemberLink
-													>
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1153,12 +1157,14 @@
 																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
-													<MemberLink
+													<MemberName
+														serverId={data.serverId}
 														id={user.actor_id}
-														label={user.actor_name}
-														>{user.actor_name ||
-															'Unknown User'}</MemberLink
-													>
+														name={user.actor_name || 'Unknown User'}
+														avatar={user.actor_avatar}
+														discriminator={user.actor_discriminator}
+														bot={isBot(user)}
+													/>
 													{#if isBot(user)}<span class="bot-badge-sm"
 															>🤖</span
 														>{/if}
@@ -1979,11 +1985,13 @@
 													useDefaultAvatar(e, booster.user_id)}
 											/>
 										{/if}
-										<MemberLink
+										<MemberName
+											serverId={data.serverId}
 											id={booster.user_id}
-											label={booster.display_name}
-											>{booster.display_name}</MemberLink
-										>
+											name={booster.display_name}
+											avatar={booster.guild_avatar || booster.avatar}
+											discriminator={booster.discriminator}
+										/>
 									</span>
 									<span class="list-meta"
 										>Boosting {formatRelativeTime(booster.premium_since)}</span

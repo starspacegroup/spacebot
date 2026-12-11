@@ -1,5 +1,5 @@
 <script lang="ts">
-	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import { onMount } from 'svelte';
 	import { log } from '$lib/log.js';
 	import { formatDate as tzFormatDate, getTimezoneAbbreviation } from '$lib/timezone.js';
@@ -591,11 +591,13 @@
 											{/if}
 											<div class="user-text">
 												<span class="user-tag"
-													><MemberLink
+													><MemberName
+														serverId={data.serverId}
 														id={log.actor_id}
-														label={log.actor_name}
-														>{log.actor_name}</MemberLink
-													></span
+														name={log.actor_name}
+														avatar={log.actor_avatar}
+														discriminator={log.actor_discriminator}
+													/></span
 												>
 												{#if log.actor_id}
 													<span class="user-id">{log.actor_id}</span>

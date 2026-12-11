@@ -7,6 +7,7 @@
 	import { parseUTCDate } from '$lib/timezone.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 
 	type Member = {
 		id: string;
@@ -140,7 +141,22 @@
 						/>
 					</MemberLink>
 					<span class="vm-name" title={m.name}
-						><MemberLink id={m.id} {serverId} label={m.name}>{m.name}</MemberLink></span
+						><MemberName
+							{serverId}
+							id={m.id}
+							name={m.name}
+							avatar={m.avatar}
+							discriminator={m.discriminator}
+							bot={m.bot}
+							info={m}
+							facts={[
+								[
+									'In voice',
+									duration(m.seconds) +
+										(m.last_active ? ', last ' + ago(m.last_active) : ''),
+								],
+							]}
+						/></span
 					>
 					<span class="vm-time">{duration(m.seconds)}</span>
 					<span class="vm-last">{ago(m.last_active)}</span>

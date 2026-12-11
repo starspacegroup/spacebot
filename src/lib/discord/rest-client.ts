@@ -548,6 +548,24 @@ export function createDiscordRestClient(botToken) {
 			async fetch(guildId, userId) {
 				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`);
 			},
+			/** Remove a member from the server. They can come back with an invite. */
+			async kick(guildId, userId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
+					method: 'DELETE',
+					reason,
+				});
+			},
+			/** Time a member out for `minutes`, or end the timeout when it is 0. */
+			async timeout(guildId, userId, minutes, reason?) {
+				const until = minutes
+					? new Date(Date.now() + minutes * 60 * 1000).toISOString()
+					: null;
+				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
+					method: 'PATCH',
+					body: { communication_disabled_until: until },
+					reason,
+				});
+			},
 			/** Server-mute or unmute a member. Discord only allows it while they are in voice. */
 			async setMute(guildId, userId, mute, reason?) {
 				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
@@ -607,6 +625,21 @@ export function createDiscordRestClient(botToken) {
 				});
 			},
 		},
+		bans: {
+			async add(guildId, userId, { reason, deleteMessageSeconds }: Record<string, any> = {}) {
+				return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
+					method: 'PUT',
+					body: { delete_message_seconds: deleteMessageSeconds || 0 },
+					reason,
+				});
+			},
+			async remove(guildId, userId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
+					method: 'DELETE',
+					reason,
+				});
+			},
+		},
 		guilds: {
 			/**
 			 * Change the bot's own profile in one server (Modify Current Member): nick, avatar (a
@@ -638,6 +671,12 @@ export function createDiscordRestClient(botToken) {
 							return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
 								method: 'PUT',
 								body: { delete_message_seconds: deleteMessageSeconds },
+								reason,
+							});
+						},
+						async unban(userId, reason?) {
+							return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
+								method: 'DELETE',
 								reason,
 							});
 						},

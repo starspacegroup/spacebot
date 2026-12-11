@@ -1632,6 +1632,11 @@ export const es: Record<string, string> = {
 	'commands.hideLogs': 'Ocultar registros',
 	'commands.viewLogs': 'Ver registros',
 	'commands.createCommand': 'Crear comando',
+	'commands.addModeration': 'Añadir comandos de moderación',
+	'commands.moderationHint':
+		'Añade /kick, /ban, /timeout y /untimeout, desactivados. Activa los que quieras y edítalos como cualquier comando.',
+	'commands.moderationAdded': 'Se añadieron {names}. Están desactivados hasta que los actives.',
+	'commands.moderationHad': 'Los comandos de moderación ya están aquí.',
 	'commands.syncNow': 'Sincronizar comandos ahora',
 	'commands.syncing': 'Sincronizando…',
 	'commands.synced': 'Comandos sincronizados con Discord',

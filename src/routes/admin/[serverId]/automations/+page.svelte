@@ -5,6 +5,7 @@
 	import { toast } from '$lib/toast.svelte.js';
 	import { getDiscordEventTypeMeta } from '$lib/discord/event-metadata.js';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import { formatChartDate, formatDate as tzFormatDate, parseUTCDate } from '$lib/timezone.js';
 	import { fetchChannelsWithCache, fetchRolesWithCache } from '$lib/discord/cache.js';
 	import { getTranslator } from '$lib/i18n.js';
@@ -335,7 +336,20 @@
 																		}}
 																	/>
 																{/if}
-																{item.value}
+																{#if item.label === 'Actor' && item.id}
+																	<MemberName
+																		serverId={selectedGuildId}
+																		id={item.id}
+																		name={item.value}
+																		avatar={log.trigger_data
+																			?.actor_avatar}
+																		discriminator={log
+																			.trigger_data
+																			?.actor_discriminator}
+																	/>
+																{:else}
+																	{item.value}
+																{/if}
 															</span>
 														</span>
 													{/each}

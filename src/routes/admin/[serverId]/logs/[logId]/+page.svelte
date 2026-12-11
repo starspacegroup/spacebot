@@ -1,5 +1,5 @@
 <script lang="ts">
-	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import { formatDateFull, formatRelativeTime as tzFormatRelative } from '$lib/timezone.js';
 	import { getAvatarUrl, useDefaultAvatar } from '$lib/utils/avatar.js';
 	import { getTranslator } from '$lib/i18n.js';
@@ -98,11 +98,13 @@
 								/>
 								<div class="actor-text">
 									<span class="actor-name"
-										><MemberLink
+										><MemberName
+											serverId={data.serverId}
 											id={data.log.actor_id}
-											label={data.log.actor_name}
-											>{data.log.actor_name}</MemberLink
-										></span
+											name={data.log.actor_name}
+											avatar={data.log.actor_avatar}
+											discriminator={data.log.actor_discriminator}
+										/></span
 									>
 									<span class="actor-id mono">{data.log.actor_id}</span>
 								</div>
