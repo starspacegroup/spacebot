@@ -66,6 +66,9 @@ describe('validateModeration', () => {
 	});
 });
 
+// The audit log shows the bot, so the reason also says who asked.
+const WHY = 'why (via the SpaceBot dashboard)';
+
 describe('performModeration', () => {
 	const rest = () => ({
 		members: { timeout: vi.fn(), kick: vi.fn() },
@@ -80,14 +83,14 @@ describe('performModeration', () => {
 		await performModeration(r, 'g', { ...base, action: 'kick' });
 		await performModeration(r, 'g', { ...base, action: 'ban' });
 		await performModeration(r, 'g', { ...base, action: 'unban' });
-		expect(r.members.timeout).toHaveBeenNthCalledWith(1, 'g', THEM, 15, 'why');
-		expect(r.members.timeout).toHaveBeenNthCalledWith(2, 'g', THEM, 0, 'why');
-		expect(r.members.kick).toHaveBeenCalledWith('g', THEM, 'why');
+		expect(r.members.timeout).toHaveBeenNthCalledWith(1, 'g', THEM, 15, WHY);
+		expect(r.members.timeout).toHaveBeenNthCalledWith(2, 'g', THEM, 0, WHY);
+		expect(r.members.kick).toHaveBeenCalledWith('g', THEM, WHY);
 		expect(r.bans.add).toHaveBeenCalledWith('g', THEM, {
-			reason: 'why',
+			reason: WHY,
 			deleteMessageSeconds: 172800,
 		});
-		expect(r.bans.remove).toHaveBeenCalledWith('g', THEM, 'why');
+		expect(r.bans.remove).toHaveBeenCalledWith('g', THEM, WHY);
 	});
 });
 
@@ -191,7 +194,11 @@ describe('POST moderate', () => {
 		asModerator(2n);
 		const res = await call('http://x', { action: 'kick', user_id: THEM, reason: 'spam' });
 		expect(res.status).toBe(200);
-		expect(rest.members.kick).toHaveBeenCalledWith('100000000000000001', THEM, 'spam');
+		expect(rest.members.kick).toHaveBeenCalledWith(
+			'100000000000000001',
+			THEM,
+			expect.stringMatching(/^spam \(.*via the SpaceBot dashboard\)$/)
+		);
 		expect(logged[0]).toMatchObject({
 			event_type: 'MEMBER_KICK',
 			actor_id: ME,

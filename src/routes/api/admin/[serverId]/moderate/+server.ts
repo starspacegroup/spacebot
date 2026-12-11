@@ -3,6 +3,7 @@ import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { isSameOriginRequest } from '$lib/server/csrf.js';
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { logEvent } from '$lib/db/logger.js';
+import { GATEWAY_LOGGED, dropGatewayDuplicate } from '$lib/server/moderation-log.js';
 import { addWarning } from '$lib/db/warnings.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { cachedMembers } from '$lib/server/member-cards.js';
@@ -78,6 +79,7 @@ export async function POST(event) {
 	}
 
 	const rest = createDiscordRestClient(botToken);
+	const byName = await moderatorName(db, serverId, moderatorId);
 	try {
 		// The bot acts with its own role, so the person asking must be allowed to do this
 		// themselves: they need the matching Discord permission and must outrank the member.
@@ -93,13 +95,13 @@ export async function POST(event) {
 		if (!allowed.ok) {
 			return json({ error: (allowed as { error: string }).error }, { status: 403 });
 		}
-		await performModeration(rest, serverId, req);
+		await performModeration(rest, serverId, req, byName);
 		if (req.action === 'warn') {
 			const saved = await addWarning(db, {
 				guild_id: serverId,
 				user_id: req.userId,
 				moderator_id: moderatorId,
-				moderator_name: await moderatorName(db, serverId, moderatorId),
+				moderator_name: byName,
 				reason: req.reason,
 				source: 'dashboard',
 			});
@@ -115,7 +117,7 @@ export async function POST(event) {
 		event_type: EVENT[req.action],
 		event_category: 'moderation',
 		actor_id: moderatorId,
-		actor_name: await moderatorName(db, serverId, moderatorId),
+		actor_name: byName,
 		target_id: req.userId,
 		details: {
 			source: 'dashboard',
@@ -125,6 +127,18 @@ export async function POST(event) {
 			delete_days: req.action === 'ban' ? req.deleteDays : undefined,
 		},
 	});
+
+	// Discord also tells the gateway about a ban or unban, which logs it with the bot as the
+	// actor. This entry has the person, so the bot's copy goes.
+	if (db && GATEWAY_LOGGED.has(EVENT[req.action])) {
+		await dropGatewayDuplicate(
+			db,
+			serverId,
+			EVENT[req.action],
+			req.userId,
+			env?.DISCORD_CLIENT_ID
+		);
+	}
 
 	return json({ ok: true });
 }

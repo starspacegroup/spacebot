@@ -2,6 +2,7 @@ import { awardForMessage } from '$lib/db/tokens.js';
 import { sendAnnouncements } from '$lib/server/token-announce.js';
 import { json } from '@sveltejs/kit';
 import { log, logEvent } from '$lib/db/logger.js';
+import { findDashboardEntry } from '$lib/server/moderation-log.js';
 import { getGuildSettings } from '$lib/db/settings.js';
 import { updateMemberCount } from '$lib/db/server-stats.js';
 
@@ -196,7 +197,15 @@ export async function POST({ request, platform }) {
 			}
 		}
 
-		const result = await logEvent(db, event);
+		// A ban or unban the dashboard just made is already logged, with the moderator's name.
+		// Do not store it twice; let it go on to the log channel under that name.
+		const byDashboard = await findDashboardEntry(db, event);
+		if (byDashboard) {
+			event.actor_id = byDashboard.actor_id;
+			event.actor_name = byDashboard.actor_name;
+			event.actor_is_bot = false;
+		}
+		const result = byDashboard ? { success: true } : await logEvent(db, event);
 
 		if (result.success) {
 			// Update member count on join/leave events

@@ -5,6 +5,8 @@
  * `performModeration` sends it to Discord.
  */
 
+import { attributeReason } from './moderation-log.js';
+
 export const MOD_ACTIONS = ['warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban'] as const;
 export type ModAction = (typeof MOD_ACTIONS)[number];
 
@@ -72,10 +74,15 @@ export function explainDiscordError(error: any): { status: number; message: stri
 	return { status: 502, message: error?.message || 'Discord refused the request.' };
 }
 
-/** `rest` is a client from `createDiscordRestClient`. */
-export async function performModeration(rest: any, guildId: string, req: ModRequest) {
-	// The audit log shows the bot; the reason says who asked.
-	const reason = req.reason || undefined;
+/** `rest` is a client from `createDiscordRestClient`. `byName` goes in the audit-log reason. */
+export async function performModeration(
+	rest: any,
+	guildId: string,
+	req: ModRequest,
+	byName: string | null = null
+) {
+	// The audit log shows the bot, so the reason says who asked.
+	const reason = attributeReason(req.reason, byName);
 	switch (req.action) {
 		case 'warn':
 			// Kept in our own database; nothing is sent to Discord.
