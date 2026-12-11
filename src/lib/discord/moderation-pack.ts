@@ -62,6 +62,16 @@ export const MODERATION_PACK = [
 		default_member_permissions: BAN_MEMBERS,
 	},
 	{
+		key: 'unban',
+		name: 'unban',
+		description: 'Lift a ban so someone can rejoin',
+		options: [userOption('Who to unban'), reasonOption],
+		action_type: 'UNBAN_MEMBER',
+		action_config: { target_user: 'option:user', reason: '{option.reason}' },
+		response_content: 'Unbanned <@{option.user}>.',
+		default_member_permissions: BAN_MEMBERS,
+	},
+	{
 		key: 'timeout',
 		name: 'timeout',
 		description: 'Time a member out so they cannot talk or join voice',

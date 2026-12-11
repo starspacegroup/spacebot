@@ -1406,6 +1406,23 @@ export async function executeAction(automation, event, context, discord, db: any
 				return { success: true, result: { banned: userId } };
 			}
 
+			case 'UNBAN_MEMBER': {
+				const userId = resolveTargetUser(action_config, event);
+				const reason = processTemplate(action_config.reason || 'Automated action', context);
+
+				if (!userId) {
+					return { success: false, error: 'Missing user ID' };
+				}
+
+				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
+				if (!guild) {
+					return { success: false, error: 'Guild not found' };
+				}
+
+				await guild.members.unban(userId, reason);
+				return { success: true, result: { unbanned: userId } };
+			}
+
 			case 'TIMEOUT_MEMBER': {
 				const userId = resolveTargetUser(action_config, event);
 				const durationMinutes = resolveNumberValue(

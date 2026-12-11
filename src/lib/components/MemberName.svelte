@@ -17,6 +17,7 @@
 		bot = false,
 		info = null,
 		facts = [],
+		moderation = true,
 	}: {
 		serverId?: string | null;
 		id?: string | null;
@@ -29,6 +30,8 @@
 		info?: Partial<MemberCard> | null;
 		/** Extra rows for this page's card, such as time in voice. */
 		facts?: [string, string][];
+		/** Show the moderator buttons on the card. The server still checks who is asking. */
+		moderation?: boolean;
 	} = $props();
 
 	let fetched = $state<MemberCard | null>(null);
@@ -49,15 +52,94 @@
 
 	const CARD_W = 288;
 	let spot = $state<{ x: number; y: number } | null>(null);
+	/** Open until dismissed: set by a click, or while a moderator form is in use. */
+	let pinned = $state(false);
+	let closeTimer: ReturnType<typeof setTimeout> | undefined;
+	let root = $state<HTMLElement | null>(null);
+	let cardEl = $state<HTMLElement | null>(null);
 	const uid = $props.id();
 
 	function open(el: HTMLElement) {
+		clearTimeout(closeTimer);
+		if (spot) return;
 		const r = el.getBoundingClientRect();
 		const x = Math.min(Math.max(8, r.left), window.innerWidth - CARD_W - 8);
 		const below = r.bottom + 6;
 		// Above the name when there is no room below it.
 		const y = below + 280 > window.innerHeight ? Math.max(8, r.top - 6 - 260) : below;
 		spot = { x, y };
+	}
+
+	/** Leaving the name or the card closes it after a moment, unless it is pinned. */
+	function leave() {
+		clearTimeout(closeTimer);
+		closeTimer = setTimeout(() => {
+			if (!pinned) spot = null;
+		}, 150);
+	}
+
+	function close() {
+		pinned = false;
+		spot = null;
+		mode = null;
+		note = null;
+	}
+
+	// ---- moderator actions ----
+	type Mode = 'timeout' | 'kick' | 'ban';
+	let mode = $state<Mode | null>(null);
+	let reason = $state('');
+	let minutes = $state(60);
+	let deleteDays = $state(0);
+	let busy = $state(false);
+	let note = $state<{ ok: boolean; text: string } | null>(null);
+
+	const VERB: Record<Mode, string> = { timeout: 'Time out', kick: 'Kick', ban: 'Ban' };
+	const DONE: Record<Mode, string> = { timeout: 'Timed out', kick: 'Kicked', ban: 'Banned' };
+
+	function choose(next: Mode) {
+		mode = mode === next ? null : next;
+		pinned = mode !== null || pinned;
+		note = null;
+	}
+
+	async function confirm() {
+		if (!mode || !serverId || !id || busy) return;
+		busy = true;
+		note = null;
+		const done = mode;
+		try {
+			const res = await fetch(`/api/admin/${serverId}/moderate`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					action: done,
+					user_id: id,
+					reason,
+					minutes,
+					delete_days: deleteDays,
+				}),
+			});
+			const body = await res.json().catch(() => ({}));
+			if (res.ok) {
+				note = { ok: true, text: `${DONE[done]} ${shown}.` };
+				mode = null;
+				reason = '';
+			} else {
+				note = { ok: false, text: body.error || 'That did not work.' };
+			}
+		} catch {
+			note = { ok: false, text: 'Could not reach the server.' };
+		} finally {
+			busy = false;
+		}
+	}
+
+	function onWindowClick(e: MouseEvent) {
+		if (!pinned) return;
+		const t = e.target as Node;
+		if (root?.contains(t) || cardEl?.contains(t)) return;
+		close();
 	}
 
 	function day(iso: string | null | undefined) {
@@ -68,20 +150,45 @@
 	}
 </script>
 
+<svelte:window onclick={onWindowClick} />
+
 {#if serverId && id}
 	<span
+		bind:this={root}
 		class="mn"
 		role="button"
 		tabindex="0"
+		aria-expanded={spot ? 'true' : 'false'}
 		aria-describedby={spot ? `mn-${uid}` : undefined}
 		onmouseenter={(e) => open(e.currentTarget)}
-		onmouseleave={() => (spot = null)}
+		onmouseleave={leave}
 		onfocus={(e) => open(e.currentTarget)}
-		onblur={() => (spot = null)}
-		onkeydown={(e) => e.key === 'Escape' && (spot = null)}>{shown}</span
+		onblur={() => !pinned && leave()}
+		onclick={(e) => {
+			open(e.currentTarget);
+			pinned = !pinned;
+		}}
+		onkeydown={(e) => {
+			if (e.key === 'Escape') close();
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				open(e.currentTarget);
+				pinned = !pinned;
+			}
+		}}>{shown}</span
 	>
 	{#if spot}
-		<div id="mn-{uid}" class="mn-card" role="tooltip" style="left:{spot.x}px;top:{spot.y}px">
+		<div
+			bind:this={cardEl}
+			id="mn-{uid}"
+			class="mn-card"
+			role="dialog"
+			aria-label="{shown}, member details"
+			tabindex="-1"
+			style="left:{spot.x}px;top:{spot.y}px"
+			onmouseenter={() => clearTimeout(closeTimer)}
+			onmouseleave={leave}
+		>
 			<div class="mn-top">
 				<img
 					class="mn-av"
@@ -128,6 +235,65 @@
 					{/if}
 				</ul>
 			{/if}
+			{#if moderation}
+				<div class="mn-mod">
+					<div class="mn-mod-buttons">
+						{#each ['timeout', 'kick', 'ban'] as const as m (m)}
+							<button
+								type="button"
+								class="mn-btn"
+								class:on={mode === m}
+								class:danger={m !== 'timeout'}
+								onclick={() => choose(m)}>{VERB[m]}</button
+							>
+						{/each}
+					</div>
+					{#if mode}
+						<form
+							class="mn-form"
+							onsubmit={(e) => {
+								e.preventDefault();
+								confirm();
+							}}
+						>
+							{#if mode === 'timeout'}
+								<label>
+									For
+									<select bind:value={minutes}>
+										<option value={5}>5 minutes</option>
+										<option value={60}>1 hour</option>
+										<option value={1440}>1 day</option>
+										<option value={10080}>1 week</option>
+										<option value={40320}>28 days (the most)</option>
+									</select>
+								</label>
+							{/if}
+							{#if mode === 'ban'}
+								<label>
+									Delete their messages from
+									<select bind:value={deleteDays}>
+										<option value={0}>none</option>
+										<option value={1}>the last day</option>
+										<option value={7}>the last 7 days</option>
+									</select>
+								</label>
+							{/if}
+							<input
+								type="text"
+								placeholder="Reason (goes in the audit log)"
+								maxlength="400"
+								bind:value={reason}
+							/>
+							<button type="submit" class="mn-btn danger on" disabled={busy}>
+								{busy ? 'Working…' : `${VERB[mode]} ${shown}`}
+							</button>
+						</form>
+					{/if}
+					{#if note}
+						<p class="mn-note" class:bad={!note.ok} role="status">{note.text}</p>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	{/if}
 {:else}
@@ -154,7 +320,6 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
 		box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-		pointer-events: none;
 		font-size: 1rem;
 		font-weight: 400;
 		text-align: left;
@@ -212,5 +377,67 @@
 		padding: 0.1rem 0.5rem;
 		border: 1px solid var(--role);
 		border-radius: 999px;
+	}
+	.mn-mod {
+		margin-top: 0.8rem;
+		padding-top: 0.7rem;
+		border-top: 1px solid var(--color-border);
+	}
+	.mn-mod-buttons {
+		display: flex;
+		gap: 0.4rem;
+	}
+	.mn-btn {
+		padding: 0.25rem 0.7rem;
+		font: inherit;
+		font-size: 0.8rem;
+		color: inherit;
+		background: transparent;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		cursor: pointer;
+	}
+	.mn-btn:hover,
+	.mn-btn.on {
+		border-color: var(--color-primary);
+	}
+	.mn-btn.danger.on {
+		border-color: #ef4444;
+		color: #ef4444;
+	}
+	.mn-btn:disabled {
+		opacity: 0.6;
+		cursor: wait;
+	}
+	.mn-form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		margin-top: 0.6rem;
+		font-size: 0.8rem;
+	}
+	.mn-form label {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+	.mn-form select,
+	.mn-form input {
+		font: inherit;
+		color: inherit;
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		padding: 0.25rem 0.5rem;
+		min-width: 0;
+	}
+	.mn-note {
+		margin: 0.5rem 0 0;
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+	}
+	.mn-note.bad {
+		color: #ef4444;
 	}
 </style>

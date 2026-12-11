@@ -487,6 +487,21 @@ export const ACTION_TYPES = {
 			},
 		},
 	},
+	UNBAN_MEMBER: {
+		name: 'Unban Member',
+		description: 'Lift a ban so a member can rejoin',
+		icon: '🔓',
+		targetUser: true,
+		configSchema: {
+			target_user: {
+				type: 'user_source',
+				required: true,
+				label: 'Target User',
+				description: 'Which user to unban',
+			},
+			reason: { type: 'text', label: 'Reason', supportsVariables: true },
+		},
+	},
 	TIMEOUT_MEMBER: {
 		name: 'Timeout Member',
 		description: 'Timeout a member',
