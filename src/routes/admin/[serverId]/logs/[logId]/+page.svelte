@@ -1,7 +1,8 @@
 <script lang="ts">
 	import MemberName from '$lib/components/MemberName.svelte';
 	import { formatDateFull, formatRelativeTime as tzFormatRelative } from '$lib/timezone.js';
-	import { getAvatarUrl, useDefaultAvatar } from '$lib/utils/avatar.js';
+	import { targetIsMember } from '$lib/members/target.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -86,15 +87,15 @@
 						{#if data.log.actor_id && data.log.actor_name}
 							<div class="actor-avatar-section">
 								<img
-									src={getAvatarUrl(
-										data.log.actor_id,
-										data.log.actor_avatar,
-										data.log.actor_discriminator,
-										64
-									)}
+									use:memberAvatar={{
+										serverId: data.serverId,
+										id: data.log.actor_id,
+										avatar: data.log.actor_avatar,
+										discriminator: data.log.actor_discriminator,
+										size: 64,
+									}}
 									alt="{data.log.actor_name}'s avatar"
 									class="detail-avatar"
-									onerror={(e) => useDefaultAvatar(e, data.log.actor_id)}
 								/>
 								<div class="actor-text">
 									<span class="actor-name"
@@ -144,7 +145,13 @@
 						{#if data.log.target_name}
 							<div class="detail-row">
 								<span class="label">{tr('logDetail.name')}</span>
-								<span class="value">{data.log.target_name}</span>
+								<span class="value"
+									>{#if targetIsMember(data.log)}<MemberName
+											serverId={data.serverId}
+											id={data.log.target_id}
+											name={data.log.target_name}
+										/>{:else}{data.log.target_name}{/if}</span
+								>
 							</div>
 						{/if}
 						{#if data.log.target_id}

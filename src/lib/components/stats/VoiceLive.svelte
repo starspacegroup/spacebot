@@ -8,7 +8,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { parseUTCDate, formatChartDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberName from '$lib/components/MemberName.svelte';
 
 	type LogFilters = {
@@ -665,18 +665,16 @@
 					<li class="vl-row">
 						{#if entry.actorId}
 							<img
-								src={getAvatarUrl(
-									entry.actorId,
-									entry.actorAvatar,
-									entry.actorDiscriminator,
-									32
-								)}
+								use:memberAvatar={{
+									serverId: serverId,
+									id: entry.actorId,
+									avatar: entry.actorAvatar,
+									discriminator: entry.actorDiscriminator,
+									size: 32,
+								}}
 								alt=""
 								class="vl-row-avatar"
 								loading="lazy"
-								onerror={(e) => {
-									(e.target as HTMLElement).style.visibility = 'hidden';
-								}}
 							/>
 						{:else}
 							<span class="vl-row-avatar"></span>

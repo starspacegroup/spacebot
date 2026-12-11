@@ -4,7 +4,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { toast } from '$lib/toast.svelte.js';
 	import { getDiscordEventTypeMeta } from '$lib/discord/event-metadata.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberName from '$lib/components/MemberName.svelte';
 	import { formatChartDate, formatDate as tzFormatDate, parseUTCDate } from '$lib/timezone.js';
 	import { fetchChannelsWithCache, fetchRolesWithCache } from '$lib/discord/cache.js';
@@ -318,22 +318,19 @@
 															<span class="trigger-summary-val">
 																{#if item.label === 'Actor' && item.id}
 																	<img
-																		src={getAvatarUrl(
-																			item.id,
-																			log.trigger_data
+																		use:memberAvatar={{
+																			serverId:
+																				selectedGuildId,
+																			id: item.id,
+																			avatar: log.trigger_data
 																				?.actor_avatar,
-																			log.trigger_data
-																				?.actor_discriminator,
-																			18
-																		)}
+																			discriminator:
+																				log.trigger_data
+																					?.actor_discriminator,
+																			size: 18,
+																		}}
 																		alt="{item.value}'s avatar"
 																		class="trigger-actor-avatar"
-																		onerror={(e) => {
-																			(
-																				e.target as HTMLImageElement
-																			).style.display =
-																				'none';
-																		}}
 																	/>
 																{/if}
 																{#if item.label === 'Actor' && item.id}

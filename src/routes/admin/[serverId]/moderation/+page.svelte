@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { parseUTCDate } from '$lib/timezone.js';
 
 	const { data } = $props();
@@ -114,7 +114,13 @@
 				{#each shown as b (b.id)}
 					<li>
 						<img
-							src={getAvatarUrl(b.id, b.avatar, b.discriminator, 64)}
+							use:memberAvatar={{
+								serverId: data.serverId,
+								id: b.id,
+								avatar: b.avatar,
+								discriminator: b.discriminator,
+								size: 64,
+							}}
 							alt=""
 							width="32"
 							height="32"

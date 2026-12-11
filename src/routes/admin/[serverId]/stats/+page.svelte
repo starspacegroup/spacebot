@@ -2,7 +2,7 @@
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
 	import { formatChartDate, parseUTCDate, getTodayLocal } from '$lib/timezone.js';
-	import { getAvatarUrl, useDefaultAvatar } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import VoiceLive from '$lib/components/stats/VoiceLive.svelte';
@@ -1004,16 +1004,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) =>
-																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
 													<MemberName
@@ -1073,16 +1073,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) =>
-																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
 													<MemberName
@@ -1145,16 +1145,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) =>
-																useDefaultAvatar(e, user.actor_id)}
 														/>
 													{/if}
 													<MemberName
@@ -1973,16 +1973,15 @@
 									<span class="list-name">
 										{#if booster.user_id}
 											<img
-												src={getAvatarUrl(
-													booster.user_id,
-													booster.guild_avatar || booster.avatar,
-													booster.discriminator,
-													20
-												)}
+												use:memberAvatar={{
+													serverId: data.serverId,
+													id: booster.user_id,
+													avatar: booster.guild_avatar || booster.avatar,
+													discriminator: booster.discriminator,
+													size: 20,
+												}}
 												alt="{booster.display_name || 'User'} avatar"
 												class="inline-user-avatar"
-												onerror={(e) =>
-													useDefaultAvatar(e, booster.user_id)}
 											/>
 										{/if}
 										<MemberName
