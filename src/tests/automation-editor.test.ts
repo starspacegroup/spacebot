@@ -107,19 +107,32 @@ describe('filters', () => {
 		expect(normalizeStoredFilters('{"a":"b"}')).toEqual({ a: 'b' });
 	});
 
+	it('serializeFilters never lets a key change the prototype', () => {
+		const f = JSON.parse('{"__proto__":"!","a":"b"}');
+		const out = serializeFilters(f);
+		expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+		expect(out).toEqual({ a: 'b' });
+	});
+
 	it('serializeFilters only drops blanks and is idempotent', () => {
 		fc.assert(
-			fc.property(fc.dictionary(fc.string({ minLength: 1 }), fc.string()), (f) => {
-				const out = serializeFilters(f);
-				expect(serializeFilters(out)).toEqual(out);
-				for (const [k, v] of Object.entries(out)) {
-					expect(v.trim()).not.toBe('');
-					expect(f[k]).toBe(v);
+			fc.property(
+				fc.dictionary(
+					fc.string({ minLength: 1 }).filter((k) => k !== '__proto__'),
+					fc.string()
+				),
+				(f) => {
+					const out = serializeFilters(f);
+					expect(serializeFilters(out)).toEqual(out);
+					for (const [k, v] of Object.entries(out)) {
+						expect(v.trim()).not.toBe('');
+						expect(f[k]).toBe(v);
+					}
+					for (const [k, v] of Object.entries(f)) {
+						if (v.trim() !== '') expect(out[k]).toBe(v);
+					}
 				}
-				for (const [k, v] of Object.entries(f)) {
-					if (v.trim() !== '') expect(out[k]).toBe(v);
-				}
-			})
+			)
 		);
 	});
 
@@ -476,14 +489,17 @@ describe('summarize', () => {
 	});
 
 	it('property: never throws, mentions each trigger and action once, no raw keys leak', () => {
+		// The sentence echoes what the owner typed, so a value that itself reads "{abc}" is
+		// text, not a leaked key. Keep braces out of the generated text to test the keys.
+		const plain = fc.string().filter((text) => !/[{}]/.test(text));
 		fc.assert(
 			fc.property(
 				fc.subarray(eventKeys, { maxLength: 3 }),
-				fc.dictionary(fc.constantFrom(...filterKeys), fc.string()),
+				fc.dictionary(fc.constantFrom(...filterKeys), plain),
 				fc.array(
 					fc.record({
 						type: fc.constantFrom(...actionKeys),
-						config: fc.dictionary(fc.string(), fc.oneof(fc.string(), fc.integer())),
+						config: fc.dictionary(plain, fc.oneof(plain, fc.integer())),
 					}),
 					{ maxLength: 4 }
 				),

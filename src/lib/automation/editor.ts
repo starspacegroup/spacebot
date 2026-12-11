@@ -216,7 +216,7 @@ export function normalizeStoredFilters(
 	if (!source || typeof source !== 'object' || Array.isArray(source)) return {};
 	const out: Record<string, string> = {};
 	for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
-		if (value === undefined || value === null) continue;
+		if (key === '__proto__' || value === undefined || value === null) continue;
 		let text: string;
 		if (Array.isArray(value)) text = value.join(',');
 		else if (typeof value === 'object') text = JSON.stringify(value);
@@ -233,7 +233,8 @@ export function normalizeStoredFilters(
 export function serializeFilters(filters: Record<string, unknown>): Record<string, string> {
 	const out: Record<string, string> = {};
 	for (const [key, value] of Object.entries(filters ?? {})) {
-		if (value === undefined || value === null) continue;
+		// `out.__proto__ = text` changes the prototype instead of adding a filter.
+		if (key === '__proto__' || value === undefined || value === null) continue;
 		const text = String(value);
 		if (text.trim() === '') continue;
 		out[key] = text;
