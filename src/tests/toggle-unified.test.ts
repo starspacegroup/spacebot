@@ -35,9 +35,9 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
 		count: 1,
 		why: 'pick the personalities to show',
 	},
-	'src/routes/admin/[serverId]/rooms/+page.svelte': {
-		count: 5,
-		why: 'pick roles, owner commands, and permissions from lists',
+	'src/lib/components/ui/Checkbox.svelte': {
+		count: 1,
+		why: 'the shared checkbox for list picks (roles, owner commands, permissions)',
 	},
 	'src/routes/admin/[serverId]/voice-chat/+page.svelte': {
 		count: 1,
