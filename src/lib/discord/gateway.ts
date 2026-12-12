@@ -676,6 +676,29 @@ export function clearPendingEvents(userId) {
 }
 
 /**
+ * Ask the edge app to DM the superadmins who opted into this alert. The
+ * gateway has no database, so it only reports what happened; who hears about it
+ * is decided there. Fire and forget: a failed alert must never disturb the event.
+ */
+async function raiseSuperadminAlert(category, guild) {
+	try {
+		await fetch(`${API_BASE}/api/superadmin/alerts/notify`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+			},
+			body: JSON.stringify({
+				category,
+				guild: { id: guild.id, name: guild.name, memberCount: guild.memberCount },
+			}),
+		});
+	} catch (error) {
+		log.warn(`[Alerts] Could not raise ${category} for ${guild.id}: ${error.message}`);
+	}
+}
+
+/**
  * Check if a user is a superadmin (defined in ADMIN_USER_IDS env var)
  * @param {string} userId - Discord user ID
  * @returns {boolean}
@@ -3302,6 +3325,8 @@ function setupEventHandlers(client, logFn) {
 	client.on(Events.GuildCreate, async (guild) => {
 		if (!client.isReady()) return;
 
+		void raiseSuperadminAlert('server_joined', guild);
+
 		try {
 			const response = await fetch(`${API_BASE}/api/guilds/${guild.id}/sync-commands`, {
 				method: 'POST',
@@ -3325,6 +3350,12 @@ function setupEventHandlers(client, logFn) {
 		} catch (error) {
 			log.warn(`[Commands] Join sync failed for guild ${guild.id}: ${error.message}`);
 		}
+	});
+
+	// A GuildDelete with `available === false` is a Discord outage, not a removal.
+	client.on(Events.GuildDelete, async (guild) => {
+		if (guild.available === false) return;
+		void raiseSuperadminAlert('server_left', guild);
 	});
 
 	client.on(Events.GuildMemberAdd, async (member) => {

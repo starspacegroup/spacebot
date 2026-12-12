@@ -14,7 +14,7 @@ import {
 import { getBuiltInCommands, ACTION_TYPES, RESPONSE_TYPES } from '$lib/db/commands.js';
 import { listIntegrations } from '$lib/db/integrations.js';
 import { usesIntegrationTokenAuth } from '$lib/integrations/registry.js';
-import { getFirstLoginDmEnabled } from '$lib/server/superadmin-notifications.js';
+import { ALERT_CATEGORIES, getAlertSettings } from '$lib/server/superadmin-notifications.js';
 import { getMessagePurgeSettings } from '$lib/server/message-purge-settings.js';
 import { LISTING_FRESHNESS_DAYS, getListingHealth } from '$lib/db/server-listings.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
@@ -326,7 +326,7 @@ export async function load({ cookies, platform }) {
 		activitySummary,
 		builtInCommands,
 		integrations,
-		firstLoginDmEnabled,
+		dmAlerts,
 		messagePurgeSettings,
 	] = await Promise.all([
 		isDevMockToken ? Promise.resolve([]) : getBotGuildsWithDetails(botToken),
@@ -339,7 +339,7 @@ export async function load({ cookies, platform }) {
 		getGlobalStatsSummary(db, '30d'),
 		db ? getBuiltInCommands(db) : [],
 		db ? listIntegrations(db) : [],
-		db ? getFirstLoginDmEnabled(db) : false,
+		db ? getAlertSettings(db, userId) : {},
 		getMessagePurgeSettings(db),
 	]);
 
@@ -418,7 +418,8 @@ export async function load({ cookies, platform }) {
 		integrations: externalIntegrations,
 		actionTypes: ACTION_TYPES,
 		responseTypes: RESPONSE_TYPES,
-		firstLoginDmEnabled,
+		dmAlerts,
+		dmAlertCategories: ALERT_CATEGORIES,
 		messagePurgeSettings,
 		user: {
 			id: userId,

@@ -44,9 +44,16 @@
 	});
 	const builtInCommands = $derived(data?.builtInCommands ?? []);
 	const responseTypes: Record<string, any> = $derived(data?.responseTypes ?? {});
-	let firstLoginDmEnabled = $state(false);
-	let firstLoginDmSaving = $state(false);
-	let firstLoginDmError = $state(null);
+	let dmAlerts = $state({});
+	let dmAlertSaving = $state(null);
+	let dmAlertError = $state(null);
+	const dmAlertCategories = $derived(data?.dmAlertCategories ?? []);
+	const dmAlertGroups = $derived(
+		[...new Set(dmAlertCategories.map((c) => c.group))].map((group) => ({
+			group,
+			items: dmAlertCategories.filter((c) => c.group === group),
+		}))
+	);
 
 	// Message purge (server-wide delete sweep) settings
 	let purgeMaxBatches = $state(33);
@@ -63,7 +70,7 @@
 	$effect(() => {
 		cronJobs = data?.cronJobs ?? [];
 		cronJobHistory = data?.cronJobHistory ?? [];
-		firstLoginDmEnabled = data?.firstLoginDmEnabled === true;
+		dmAlerts = { ...(data?.dmAlerts ?? {}) };
 		purgeMaxBatches = data?.messagePurgeSettings?.maxBatches ?? 33;
 		purgeCheckpointContinue = data?.messagePurgeSettings?.checkpointContinue === true;
 	});
@@ -155,31 +162,26 @@
 		}
 	}
 
-	async function updateFirstLoginDmSetting(enabled) {
-		firstLoginDmSaving = true;
-		firstLoginDmError = null;
+	async function setDmAlert(category, enabled) {
+		dmAlertSaving = category;
+		dmAlertError = null;
+		const previous = dmAlerts[category];
+		dmAlerts[category] = enabled;
 
 		try {
-			const response = await fetch('/api/superadmin/settings/first-login-dm', {
+			const response = await fetch('/api/superadmin/settings/dm-alerts', {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ enabled }),
+				body: JSON.stringify({ category, enabled }),
 			});
-			const result = await parseJsonResponse(
-				response,
-				'Failed to update first-login DM setting'
-			);
-
-			firstLoginDmEnabled = result.enabled === true;
+			const result = await parseJsonResponse(response, 'Failed to update DM alert');
+			dmAlerts = { ...result.alerts };
 		} catch (error) {
-			firstLoginDmError = error.message;
+			dmAlerts[category] = previous;
+			dmAlertError = error.message;
 		} finally {
-			firstLoginDmSaving = false;
+			dmAlertSaving = null;
 		}
-	}
-
-	function toggleFirstLoginDmSetting() {
-		return updateFirstLoginDmSetting(!firstLoginDmEnabled);
 	}
 
 	async function saveMessagePurgeSettings() {
@@ -636,44 +638,42 @@
 			<div class="superadmin-settings-header">
 				<h2 class="section-title">
 					<span class="section-icon">📬</span>
-					Superadmin Alerts
+					My DM Alerts
 				</h2>
-				<div class="superadmin-settings-actions">
-					<span
-						class:gateway-log-status={true}
-						class:enabled={firstLoginDmEnabled}
-						class:disabled={!firstLoginDmEnabled}
-					>
-						{firstLoginDmEnabled ? 'First-Login DMs On' : 'First-Login DMs Off'}
-					</span>
-					<button
-						class="btn btn-sm {firstLoginDmEnabled ? 'btn-danger' : 'btn-primary'}"
-						onclick={toggleFirstLoginDmSetting}
-						disabled={firstLoginDmSaving}
-					>
-						{#if firstLoginDmSaving}
-							Saving...
-						{:else if firstLoginDmEnabled}
-							Disable Alerts
-						{:else}
-							Enable Alerts
-						{/if}
-					</button>
-				</div>
 			</div>
 
 			<p class="gateway-logs-hint">
-				When enabled, any Discord OAuth user signing into SpaceBot for the first time
-				triggers a DM to every configured superadmin account.
+				SpaceBot can DM you when these things happen. The choices are yours alone; other
+				superadmins set their own.
 			</p>
 
-			{#if firstLoginDmError}
+			{#each dmAlertGroups as group (group.group)}
+				<fieldset class="dm-alert-group">
+					<legend>{group.group}</legend>
+					{#each group.items as item (item.key)}
+						<!-- Switch is a real checkbox, so its change event bubbles to here. -->
+						<div
+							class="dm-alert-row"
+							onchange={(event) =>
+								setDmAlert(item.key, (event.target as HTMLInputElement).checked)}
+						>
+							<Switch
+								name={`dm_alert_${item.key}`}
+								label={item.label}
+								description={item.description}
+								checked={dmAlerts[item.key] === true}
+								disabled={dmAlertSaving === item.key}
+							/>
+						</div>
+					{/each}
+				</fieldset>
+			{/each}
+
+			{#if dmAlertError}
 				<div class="cmd-toast cmd-toast-error">
 					<span>✗</span>
-					{firstLoginDmError}
-					<button class="cmd-toast-close" onclick={() => (firstLoginDmError = null)}
-						>✕</button
-					>
+					{dmAlertError}
+					<button class="cmd-toast-close" onclick={() => (dmAlertError = null)}>✕</button>
 				</div>
 			{/if}
 		</section>
@@ -2792,5 +2792,23 @@
 		height: 3rem;
 		width: auto;
 		border-radius: 8px;
+	}
+
+	.dm-alert-group {
+		margin: 0 0 1rem;
+		padding: 0.5rem 1rem 0.75rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+	}
+
+	.dm-alert-group legend {
+		padding: 0 0.35rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text);
+	}
+
+	.dm-alert-row {
+		padding: 0.5rem 0;
 	}
 </style>
