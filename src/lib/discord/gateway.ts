@@ -8,6 +8,7 @@
  * Production: pm2 start ecosystem.config.cjs
  */
 
+import { channelLogLine } from './log-channel-line.js';
 import 'dotenv/config';
 import { loadSecrets } from '../secrets.js';
 import { escapeDiscordMarkdown, findGuildMatches } from './markdown.js';
@@ -2757,7 +2758,9 @@ async function executeAutomationAction(automation, event) {
 			if (event.channel_id) {
 				embed.fields.push({
 					name: 'Channel',
-					value: `<#${event.channel_id}>`,
+					value: channelLogLine(event, event.details)
+						.replace(/^\*\*Channel:\*\* /, '')
+						.trim(),
 					inline: true,
 				});
 			}
