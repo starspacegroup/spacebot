@@ -1,24 +1,46 @@
 <script lang="ts">
-	/** Button visual style. */
-	export let variant: 'primary' | 'secondary' | 'danger' = 'primary';
-	/** Button text when no child content is supplied. */
-	export let label = 'Button';
-	export let type: 'button' | 'submit' | 'reset' = 'button';
-	export let disabled = false;
+	import type { Snippet } from 'svelte';
+
+	let {
+		variant = 'primary',
+		size = 'md',
+		label = 'Button',
+		type = 'button',
+		disabled = false,
+		onclick,
+		children,
+	}: {
+		variant?: 'primary' | 'secondary' | 'danger';
+		size?: 'sm' | 'md';
+		/** Button text when no child content is supplied. */
+		label?: string;
+		type?: 'button' | 'submit' | 'reset';
+		disabled?: boolean;
+		onclick?: (event: MouseEvent) => void;
+		children?: Snippet;
+	} = $props();
 </script>
 
-<button class="ui-button {variant}" {type} {disabled}>
-	<slot>{label}</slot>
+<button class="ui-button {variant} {size}" {type} {disabled} {onclick}>
+	{#if children}{@render children()}{:else}{label}{/if}
 </button>
 
 <style>
 	.ui-button {
 		border: 1px solid transparent;
 		border-radius: var(--radius-md);
-		padding: 0.65rem 0.9rem;
+		padding: 0.6rem 0.95rem;
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
+	}
+	.sm {
+		padding: 0.35rem 0.65rem;
+		font-size: 0.82rem;
+	}
+	.ui-button:focus-visible {
+		outline: none;
+		box-shadow: var(--focus-ring);
 	}
 	.ui-button:disabled {
 		opacity: 0.55;
