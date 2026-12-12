@@ -686,6 +686,7 @@ export const ACTION_TYPES = {
 					'rename',
 					'invite',
 					'kick',
+					'disconnect',
 					'lock',
 					'unlock',
 					'limit',

@@ -20,6 +20,79 @@ export const UI_CHOICE_INTEGER = 104;
 /** Discord option types that nest further options; the editor never edits these. */
 export const CONTAINER_TYPES = [1, 2];
 
+/**
+ * Pseudo-options the interaction handler adds for a command built from subcommands, so
+ * an action can run only for one of them. They are not in the option list; they are
+ * derived from it.
+ */
+export const SUBCOMMAND_KEY = '__subcommand';
+export const SUBCOMMAND_GROUP_KEY = '__subcommand_group';
+export const SUBCOMMAND_PATH_KEY = '__subcommand_path';
+export const SUBCOMMAND_KEYS = [SUBCOMMAND_KEY, SUBCOMMAND_GROUP_KEY, SUBCOMMAND_PATH_KEY];
+
+/** A nested option as stored on Discord's side, flattened out of its subcommand. */
+export interface NestedOption {
+	name: string;
+	type: number;
+	description: string;
+	/** The subcommand it belongs to, for display. */
+	parent: string;
+}
+
+/** Raw stored options nested under a container option (`extra.options`). */
+function storedChildren(option: { extra?: Record<string, unknown> }): any[] {
+	const children = option?.extra?.options;
+	return Array.isArray(children) ? children : [];
+}
+
+/** Names of every subcommand (type 1), including those inside a subcommand group (type 2). */
+export function subcommandNames(options: Array<{ name: string; type: number; extra?: any }>) {
+	const names: string[] = [];
+	for (const option of options) {
+		if (option.type === 1 && option.name) names.push(normalizeOptionName(option.name));
+		if (option.type === 2) {
+			for (const child of storedChildren(option)) {
+				if (child?.type === 1 && child?.name) names.push(String(child.name));
+			}
+		}
+	}
+	return names;
+}
+
+export function subcommandGroupNames(options: Array<{ name: string; type: number }>) {
+	return options.filter((o) => o.type === 2 && o.name).map((o) => normalizeOptionName(o.name));
+}
+
+/** Options that live inside subcommands, which the editor otherwise cannot see. */
+export function nestedOptions(
+	options: Array<{ name: string; type: number; extra?: any }>
+): NestedOption[] {
+	const found: NestedOption[] = [];
+	const walk = (raw: any, parent: string) => {
+		if (!raw) return;
+		if (raw.type === 1 || raw.type === 2) {
+			for (const child of Array.isArray(raw.options) ? raw.options : []) {
+				walk(child, raw.name || parent);
+			}
+			return;
+		}
+		if (raw.name) {
+			found.push({
+				name: String(raw.name),
+				type: Number(raw.type) || 3,
+				description: String(raw.description ?? ''),
+				parent,
+			});
+		}
+	};
+	for (const option of options) {
+		if (option.type === 1 || option.type === 2) {
+			for (const child of storedChildren(option)) walk(child, option.name);
+		}
+	}
+	return found;
+}
+
 const NAME_RE = /^[\w-]{1,32}$/;
 
 export interface ChoiceDraft {
@@ -267,6 +340,18 @@ export function validateCommandName(name: string): ValidationIssue | null {
  * `option.<i>.default`, `action.<i>.type`, `action.<i>.<configKey>`,
  * `action.<i>.condition`, `reply`.
  */
+/** A `__subcommand…` condition is real whenever the command has the subcommands it tests. */
+export function isSubcommandCondition(
+	key: string,
+	options: Array<{ name: string; type: number; extra?: any }>
+): boolean {
+	if (key === SUBCOMMAND_GROUP_KEY) return subcommandGroupNames(options).length > 0;
+	if (key === SUBCOMMAND_KEY || key === SUBCOMMAND_PATH_KEY) {
+		return subcommandNames(options).length > 0;
+	}
+	return false;
+}
+
 export function validateCommand(draft: DraftToValidate): ValidationErrors {
 	const errors: ValidationErrors = {};
 	if (draft.permissionsOnly) return errors;
@@ -360,7 +445,10 @@ export function validateCommand(draft: DraftToValidate): ValidationErrors {
 			if (!action.condition.option) {
 				errors[`action.${i}.condition`] = { code: 'conditionOptionRequired' };
 			} else if (
-				!draft.options.some((o) => normalizeOptionName(o.name) === action.condition.option)
+				!draft.options.some(
+					(o) => normalizeOptionName(o.name) === action.condition.option
+				) &&
+				!isSubcommandCondition(action.condition.option, draft.options)
 			) {
 				errors[`action.${i}.condition`] = { code: 'conditionOptionMissing' };
 			}

@@ -5,9 +5,12 @@
 	import ButtonEditor from '$lib/components/ButtonEditor.svelte';
 	import Switch from '$lib/components/Switch.svelte';
 	import {
+		SUBCOMMAND_KEY,
 		isChoiceUiType,
+		nestedOptions,
 		newActionDraft,
 		normalizeOptionName,
+		subcommandNames,
 		type ActionDraft,
 		type OptionDraft,
 	} from '$lib/command-editor.js';
@@ -75,7 +78,13 @@
 		action.config = config;
 	}
 
+	const subcommands = $derived(subcommandNames(options));
+	const nested = $derived(nestedOptions(options));
+
 	function conditionChoices(optionName: string) {
+		if (optionName === SUBCOMMAND_KEY) {
+			return subcommands.map((name) => ({ value: name, label: name }));
+		}
 		const option = options.find((o) => normalizeOptionName(o.name) === optionName);
 		if (!option) return [];
 		if (option.type === 5) {
@@ -110,18 +119,35 @@
 				});
 			}
 		}
+		for (const opt of nested) {
+			if (opt.type === 6) {
+				sources.push({
+					value: `option:${normalizeOptionName(opt.name)}`,
+					label: tr('cmded.actions.fromOption', { name: `${opt.parent} ${opt.name}` }),
+					description: opt.description,
+				});
+			}
+		}
 		return sources;
 	});
 
-	const numberOptions = $derived(
-		options
+	const numberOptions = $derived([
+		...options
 			.filter((o) => (o.type === 4 || o.type === 10) && o.name)
 			.map((o) => ({
 				value: `option:${normalizeOptionName(o.name)}`,
 				label: o.name,
 				description: o.description,
-			}))
-	);
+			})),
+		// Options inside a subcommand (e.g. /room create limit) are read the same way.
+		...nested
+			.filter((o) => o.type === 4 || o.type === 10)
+			.map((o) => ({
+				value: `option:${normalizeOptionName(o.name)}`,
+				label: `${o.parent} ${o.name}`,
+				description: o.description,
+			})),
+	]);
 
 	const isOptionRef = (v: unknown) => typeof v === 'string' && v.startsWith('option:');
 	const staticValue = (v: unknown) => (isOptionRef(v) || v == null ? '' : v);
@@ -496,7 +522,12 @@
 										}}
 									>
 										<option value="">{tr('cmded.actions.pickOption')}</option>
-										{#each options.filter((o) => o.name) as o (o.uid)}
+										{#if subcommands.length}
+											<option value={SUBCOMMAND_KEY}
+												>{tr('cmded.actions.whichSubcommand')}</option
+											>
+										{/if}
+										{#each options.filter((o) => o.name && o.type !== 1 && o.type !== 2) as o (o.uid)}
 											<option value={normalizeOptionName(o.name)}
 												>{o.name}</option
 											>
