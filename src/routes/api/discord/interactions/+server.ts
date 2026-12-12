@@ -34,6 +34,12 @@ import { buildHelpEmbed, buildHelpEntries } from '$lib/discord/help.js';
 import { collectGuildCommands } from '$lib/discord/commands.js';
 import { buildGuildChannels, createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { handleQuorumCommand, handleQuorumComponent } from '$lib/server/quorum.js';
+import { handleClearChatCommand } from '$lib/server/clearchat-command.js';
+import {
+	handleMessageDeleteCommand,
+	isMessageDeleteCommand,
+} from '$lib/server/message-delete-commands.js';
+import { handleTokenCommand, isTokenCommand } from '$lib/server/token-commands.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
 import {
 	handleStockCommand,
@@ -413,6 +419,53 @@ export async function POST({ request, platform: rawPlatform }) {
 						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
 						else
 							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
+					}
+				)
+			);
+		}
+
+		// Token commands: /balance, /leaderboard, /give (each only when the server turned it on).
+		if (isTokenCommand(data.name) && guildId && data.type !== 2 && data.type !== 3) {
+			const tokenReply = await handleTokenCommand(
+				body,
+				{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+				(work) => {
+					if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+					else work.catch((err) => log.error('[Tokens] after-reply work failed:', err));
+				}
+			);
+			if (tokenReply) return json(tokenReply);
+		}
+
+		// Moderator message commands (Apps menu on a message): delete it, or what its author posted.
+		if (isMessageDeleteCommand(data.name) && guildId) {
+			return json(
+				await handleMessageDeleteCommand(
+					body,
+					{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) =>
+								log.error('[MessageDelete] after-reply work failed:', err)
+							);
+					}
+				)
+			);
+		}
+
+		// `/clearchat`: delete a voice channel's chat (Manage Server; off until a server turns it on).
+		if (data.name === 'clearchat' && guildId) {
+			return json(
+				handleClearChatCommand(
+					body,
+					{ botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'), db },
+					(work) => {
+						if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+						else
+							work.catch((err) =>
+								log.error('[ClearChat] after-reply work failed:', err)
+							);
 					}
 				)
 			);
@@ -2037,6 +2090,8 @@ function createRESTClient(platform: PlatformLike | undefined) {
 
 	// Create a minimal mock of discord.js client structure
 	return {
+		// By guild and user id; the moderation rank check uses it.
+		members: rest.members,
 		channels: {
 			edit: rest.channels.edit,
 			delete: rest.channels.delete,
@@ -2171,6 +2226,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 				return {
 					id: guild.id,
 					name: guild.name,
+					// Who owns the server and what its roles are: moderation actions check rank.
+					owner_id: guild.owner_id,
+					roles: guild.roles,
 					channels: {
 						// `fetch` below returns the lightweight shape the other
 						// actions expect (isTextBased/isVoiceBased), so only
@@ -2246,7 +2304,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 											method: 'DELETE',
 											headers: {
 												...headers,
-												'X-Audit-Log-Reason': reason || '',
+												'X-Audit-Log-Reason': encodeURIComponent(
+													String(reason || '').slice(0, 512)
+												),
 											},
 										}
 									);
@@ -2257,14 +2317,19 @@ function createRESTClient(platform: PlatformLike | undefined) {
 									}
 								},
 								async timeout(duration, reason) {
-									const until = new Date(Date.now() + duration).toISOString();
+									// A duration of 0 ends the timeout; Discord clears it with null.
+									const until = duration
+										? new Date(Date.now() + duration).toISOString()
+										: null;
 									const res = await fetch(
 										`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`,
 										{
 											method: 'PATCH',
 											headers: {
 												...headers,
-												'X-Audit-Log-Reason': reason || '',
+												'X-Audit-Log-Reason': encodeURIComponent(
+													String(reason || '').slice(0, 512)
+												),
 											},
 											body: JSON.stringify({
 												communication_disabled_until: until,
@@ -2279,6 +2344,25 @@ function createRESTClient(platform: PlatformLike | undefined) {
 								},
 							};
 						},
+						async unban(userId: any, reason?: any) {
+							const res = await fetch(
+								`https://discord.com/api/v10/guilds/${guildId}/bans/${userId}`,
+								{
+									method: 'DELETE',
+									headers: {
+										...headers,
+										'X-Audit-Log-Reason': encodeURIComponent(
+											String(reason || '').slice(0, 512)
+										),
+									},
+								}
+							);
+							if (!res.ok) {
+								const error = await res.text();
+								log.error('Unban failed:', error);
+								throw new Error(`Failed to unban member: ${res.status}`);
+							}
+						},
 						async ban(
 							userId: any,
 							options: { reason?: any; deleteMessageSeconds?: any } = {}
@@ -2289,7 +2373,9 @@ function createRESTClient(platform: PlatformLike | undefined) {
 									method: 'PUT',
 									headers: {
 										...headers,
-										'X-Audit-Log-Reason': options.reason || '',
+										'X-Audit-Log-Reason': encodeURIComponent(
+											String(options.reason || '').slice(0, 512)
+										),
 									},
 									body: JSON.stringify({
 										delete_message_seconds: options.deleteMessageSeconds || 0,

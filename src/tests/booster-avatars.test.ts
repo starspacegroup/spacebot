@@ -37,3 +37,14 @@ describe('boosters: server avatars', () => {
 		);
 	});
 });
+
+describe('animated avatars stand still until asked', () => {
+	it('serves the still picture by default and the gif when playing', () => {
+		expect(getAvatarUrl('u', 'a_abc', '0', 64)).toContain('/avatars/u/a_abc.png');
+		expect(getAvatarUrl('u', 'a_abc', '0', 64, true)).toContain('/avatars/u/a_abc.gif');
+		const guild = 'https://cdn.discordapp.com/guilds/g/users/u/avatars/a_x.gif?size=64';
+		expect(getAvatarUrl('u', guild, '0', 32)).toContain('/a_x.png?size=32');
+		expect(getAvatarUrl('u', guild, '0', 32, true)).toContain('/a_x.gif?size=32');
+		expect(getAvatarUrl('u', 'plainhash', '0', 64)).toContain('/plainhash.png');
+	});
+});

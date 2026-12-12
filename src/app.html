@@ -42,6 +42,22 @@
 				}
 				document.documentElement.dataset.theme = theme;
 				document.documentElement.style.colorScheme = theme;
+				// A server's accent colour (set from its icon once the page is up) is set here too,
+				// from the colours stored last time, so its pages do not flash the default one.
+				try {
+					const m = /^\/admin\/(\d{17,20})(?:\/|$)/.exec(location.pathname);
+					const saved =
+						m &&
+						JSON.parse(localStorage.getItem('spacebot:guild-hues:v1') || '{}')[m[1]];
+					if (saved && typeof saved.hue === 'number' && saved.btn && saved.hover) {
+						const root = document.documentElement.style;
+						root.setProperty('--hue', String(saved.hue));
+						root.setProperty('--color-primary-button', saved.btn);
+						root.setProperty('--color-primary-button-hover', saved.hover);
+					}
+				} catch (e) {
+					// No stored colour: the page sets it once it is up.
+				}
 				// Set base font size immediately to prevent flash
 				document.documentElement.style.fontSize = '118%';
 			})();

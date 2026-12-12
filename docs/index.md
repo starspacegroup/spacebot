@@ -19,6 +19,7 @@ database — see the architecture overview below.
 - [Architecture](architecture.md) — the four+ runtimes and the request → event → automation flow
 - [API reference](api.md) — REST endpoints and authentication
 - [Integrations](integrations.md) — external integration protocol
+- [Admin forms](admin-forms.md) — when to use the shared Switch and when to use a checkbox; the enable switch goes at the top
 
 ## Features & subsystems
 

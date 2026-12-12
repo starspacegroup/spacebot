@@ -1,0 +1,345 @@
+/* Shared styles for the command editor. Everything lives under .cmded so it
+   cannot leak into the rest of the admin. Colours come from the global theme
+   tokens, so dark and light both work. */
+
+.cmded {
+	--cmded-gap: 1rem;
+	color: var(--color-text);
+}
+
+.cmded .field {
+	display: grid;
+	gap: 0.35rem;
+	min-width: 0;
+}
+
+.cmded .field > label,
+.cmded .label {
+	font-weight: 600;
+	font-size: 0.875rem;
+	color: var(--color-text);
+}
+
+.cmded .req {
+	color: var(--color-danger);
+}
+
+.cmded .hint {
+	margin: 0;
+	font-size: 0.8rem;
+	line-height: 1.45;
+	color: var(--color-text-muted);
+}
+
+.cmded .hint code,
+.cmded code {
+	background: var(--color-code-bg);
+	border-radius: var(--radius-sm);
+	padding: 0.05rem 0.3rem;
+	font-size: 0.85em;
+}
+
+.cmded .err {
+	margin: 0;
+	display: flex;
+	gap: 0.4rem;
+	align-items: flex-start;
+	font-size: 0.8rem;
+	font-weight: 500;
+	color: var(--color-danger);
+}
+
+.cmded .err::before {
+	content: '!';
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 1rem;
+	height: 1rem;
+	margin-top: 0.1rem;
+	border-radius: 50%;
+	background: var(--color-danger);
+	color: var(--color-fixed-text-bright);
+	font-size: 0.7rem;
+	font-weight: 700;
+}
+
+.cmded input[type='text'],
+.cmded input[type='number'],
+.cmded textarea,
+.cmded select {
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.55rem 0.75rem;
+	background: var(--color-background);
+	border: 1px solid var(--color-border-strong);
+	border-radius: var(--radius-md);
+	color: var(--color-text);
+	font: inherit;
+	font-size: 0.9rem;
+	box-sizing: border-box;
+	transition:
+		border-color var(--transition-fast),
+		box-shadow var(--transition-fast);
+}
+
+.cmded textarea {
+	resize: vertical;
+	line-height: 1.45;
+}
+
+.cmded input:focus-visible,
+.cmded textarea:focus-visible,
+.cmded select:focus-visible,
+.cmded button:focus-visible,
+.cmded summary:focus-visible {
+	outline: none;
+	border-color: var(--color-primary);
+	box-shadow: var(--focus-ring);
+}
+
+.cmded .invalid input,
+.cmded .invalid textarea,
+.cmded .invalid select,
+.cmded input.invalid {
+	border-color: var(--color-danger);
+}
+
+.cmded input[type='color'] {
+	width: 3.5rem;
+	height: 2.5rem;
+	padding: 0.2rem;
+	cursor: pointer;
+}
+
+.cmded .card {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-sm);
+}
+
+/* Buttons */
+.cmded .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 2.5rem;
+	padding: 0.5rem 1rem;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--color-border-strong);
+	background: var(--color-surface-elevated);
+	color: var(--color-text);
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background var(--transition-fast);
+}
+
+.cmded .btn:hover:not(:disabled) {
+	background: var(--color-surface-hover);
+}
+
+.cmded .btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.cmded .btn-primary {
+	background: var(--color-primary-button);
+	border-color: transparent;
+	color: var(--color-primary-button-text);
+}
+
+.cmded .btn-primary:hover:not(:disabled) {
+	background: var(--color-primary-button-hover);
+}
+
+.cmded .btn-danger {
+	background: transparent;
+	border-color: var(--color-danger);
+	color: var(--color-danger);
+}
+
+.cmded .btn-danger:hover:not(:disabled) {
+	background: var(--color-danger-soft);
+}
+
+.cmded .btn-ghost {
+	background: transparent;
+	border-color: transparent;
+	color: var(--color-text-secondary);
+}
+
+.cmded .btn-icon {
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+	padding: 0.25rem;
+}
+
+.cmded .btn-add {
+	width: 100%;
+	border-style: dashed;
+	background: transparent;
+	color: var(--color-primary);
+}
+
+/* Switch rows */
+.cmded .switch-row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: flex-start;
+	justify-content: space-between;
+	padding: 0.25rem 0;
+}
+
+/* Collapsible item cards (options, actions) */
+.cmded .item {
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-background);
+}
+
+.cmded .item.has-error {
+	border-color: var(--color-danger);
+}
+
+.cmded .item-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+}
+
+.cmded .item-toggle {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 2.5rem;
+	padding: 0;
+	background: none;
+	border: 0;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.cmded .item-title {
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cmded .item-body {
+	padding: 0.25rem 0.75rem 0.9rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--cmded-gap);
+	border-top: 1px solid var(--color-border-light);
+}
+
+.cmded .item-body[hidden] {
+	display: none;
+}
+
+.cmded .chev {
+	flex: none;
+	transition: transform var(--transition-fast);
+	color: var(--color-text-muted);
+}
+
+.cmded .chev.open {
+	transform: rotate(90deg);
+}
+
+.cmded .pill {
+	flex: none;
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-radius: var(--radius-full);
+	background: var(--color-primary-soft);
+	color: var(--color-primary);
+	font-size: 0.72rem;
+	font-weight: 600;
+}
+
+.cmded .pill.muted {
+	background: var(--color-surface-elevated);
+	color: var(--color-text-muted);
+}
+
+.cmded .pill.warn {
+	background: var(--color-warning-soft);
+	color: var(--color-warning);
+}
+
+/* Progressive disclosure */
+.cmded details.more > summary {
+	cursor: pointer;
+	list-style: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--color-primary);
+}
+
+.cmded details.more > summary::-webkit-details-marker {
+	display: none;
+}
+
+.cmded details.more > summary::before {
+	content: '\25B8';
+	transition: transform var(--transition-fast);
+}
+
+.cmded details.more[open] > summary::before {
+	transform: rotate(90deg);
+}
+
+.cmded details.more > .more-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--cmded-gap);
+	margin-top: 0.5rem;
+}
+
+.cmded .row-2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: var(--cmded-gap);
+}
+
+.cmded .notice {
+	padding: 0.75rem 1rem;
+	border-radius: var(--radius-md);
+	border: 1px solid var(--color-info);
+	background: var(--color-info-soft);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+.cmded .notice.warn {
+	border-color: var(--color-warning);
+	background: var(--color-warning-soft);
+}
+
+.cmded .notice.bad {
+	border-color: var(--color-danger);
+	background: var(--color-danger-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cmded * {
+		transition: none !important;
+	}
+}

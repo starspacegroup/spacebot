@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 	import { getTranslator } from '$lib/i18n.js';
 	import { formatMemberCount, serverHue, serverInitials } from '$lib/server-listing-display.js';
 
@@ -737,33 +738,25 @@
 						</div>
 					</header>
 
-					<label class="switch-row">
-						<span class="switch-text">
-							<strong>{tr('listing.showMembers')}</strong>
-							<span>{tr('listing.showMembersDesc')}</span>
-						</span>
-						<input
-							type="checkbox"
+					<div class="switch-row">
+						<Switch
 							name="show_member_count"
 							bind:checked={showMembers}
+							label={tr('listing.showMembers')}
+							description={tr('listing.showMembersDesc')}
 							onchange={() => queueSave()}
 						/>
-						<span class="switch" aria-hidden="true"></span>
-					</label>
+					</div>
 
-					<label class="switch-row">
-						<span class="switch-text">
-							<strong>{tr('listing.nsfw')}</strong>
-							<span>{tr('listing.nsfwDesc')}</span>
-						</span>
-						<input
-							type="checkbox"
+					<div class="switch-row">
+						<Switch
 							name="nsfw"
 							bind:checked={nsfw}
+							label={tr('listing.nsfw')}
+							description={tr('listing.nsfwDesc')}
 							onchange={() => queueSave()}
 						/>
-						<span class="switch" aria-hidden="true"></span>
-					</label>
+					</div>
 				</section>
 			</div>
 
@@ -1432,73 +1425,12 @@
 		gap: 0.5rem;
 	}
 
-	/* Switches */
+	/* Switch rows. The control is the shared Switch component. */
 	.switch-row {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.25rem;
 		padding: 0.85rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background-alt);
-		cursor: pointer;
-	}
-
-	.switch-text {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		font-size: 0.82rem;
-		color: var(--color-text-muted);
-	}
-
-	.switch-text strong {
-		font-size: 0.9rem;
-		color: var(--color-text);
-	}
-
-	.switch-row input {
-		position: absolute;
-		opacity: 0;
-		inset: 0;
-		cursor: pointer;
-	}
-
-	.switch {
-		position: relative;
-		flex-shrink: 0;
-		width: 40px;
-		height: 22px;
-		border-radius: 999px;
-		background: var(--color-border);
-		transition: background 0.15s;
-	}
-
-	.switch::after {
-		content: '';
-		position: absolute;
-		top: 3px;
-		left: 3px;
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		background: var(--color-text);
-		transition: transform 0.15s;
-	}
-
-	.switch-row input:checked ~ .switch {
-		background: var(--color-primary);
-	}
-
-	.switch-row input:checked ~ .switch::after {
-		transform: translateX(18px);
-	}
-
-	.switch-row:has(input:focus-visible) {
-		outline: 2px solid var(--color-primary);
-		outline-offset: 2px;
 	}
 
 	/* Buttons */

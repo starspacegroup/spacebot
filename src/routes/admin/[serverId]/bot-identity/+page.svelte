@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, form } = $props();
 
@@ -63,10 +64,11 @@
 			};
 		}}
 	>
-		<label class="toggle">
-			<input type="checkbox" name="enabled" bind:checked={enabled} />
-			<span>Use a custom name and image on this server</span>
-		</label>
+		<Switch
+			name="enabled"
+			bind:checked={enabled}
+			label="Use a custom name and image on this server"
+		/>
 
 		<div class="preview" class:off={!enabled}>
 			{#if shownImage}
@@ -164,13 +166,6 @@
 	}
 	.card.err {
 		border-color: var(--color-danger, #dc3545);
-	}
-	.toggle {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
-		color: var(--color-text);
-		font-weight: 600;
 	}
 	.preview {
 		display: flex;

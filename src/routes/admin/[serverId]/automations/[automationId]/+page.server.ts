@@ -6,6 +6,7 @@ import {
 	deleteAutomation,
 	FILTER_TYPES,
 	getAutomation,
+	getAutomationLogs,
 	TEMPLATE_VARIABLES,
 	updateAutomation,
 } from '$lib/db/automations.js';
@@ -83,8 +84,21 @@ export async function load({ cookies, platform, parent, params }) {
 		const contributedEvents = await getGuildContributedEvents(db, guildId);
 		const contributedVariables = await getGuildContributedVariables(db, guildId);
 
+		// The last few runs of this automation, for the activity panel.
+		const runsResult = await getAutomationLogs(db, guildId, {
+			automationId: automation.id,
+			limit: 5,
+		});
+
 		return {
 			automation,
+			recentRuns: runsResult.logs.map((l) => ({
+				id: l.id,
+				success: l.success,
+				trigger_event: l.trigger_event,
+				error_message: l.error_message,
+				created_at: l.created_at,
+			})),
 			// Meta info for the UI
 			actionTypes: { ...ACTION_TYPES, ...contributedActions },
 			filterTypes: FILTER_TYPES,

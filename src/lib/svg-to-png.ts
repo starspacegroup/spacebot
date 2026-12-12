@@ -21,18 +21,42 @@ const FONT_URL =
  */
 async function ensureInit(origin) {
 	if (wasmInitialized) return;
+	// One init at a time: two charts starting together must not both call initWasm.
+	initPromise ??= initResvg(origin).finally(() => {
+		initPromise = null;
+	});
+	await initPromise;
+}
 
+let initPromise: Promise<void> | null = null;
+
+async function initResvg(origin) {
 	try {
-		const wasmUrl = `${origin}/resvg_bg.wasm`;
-		const resp = await fetch(wasmUrl);
-		if (!resp.ok) {
-			throw new Error(`Failed to fetch WASM: ${resp.status}`);
+		// Cloudflare Workers refuse to compile WebAssembly from bytes ("Wasm code generation
+		// disallowed by embedder"); they accept a precompiled module the bundler imports.
+		// The import below is the Workers way (see resvgWasmModule in vite.config.js). Where it does not exist (Node, the gateway,
+		// tests) the import fails and we fall back to fetching the bytes.
+		let source: any = null;
+		try {
+			// @ts-expect-error resolved by the resvgWasmModule plugin in vite.config.js
+			source = (await import('virtual:resvg-wasm')).default;
+		} catch {
+			source = null;
 		}
-		const wasmBuffer = await resp.arrayBuffer();
-		await initWasm(wasmBuffer);
+		if (!source) {
+			const resp = await fetch(`${origin}/resvg_bg.wasm`);
+			if (!resp.ok) throw new Error(`Failed to fetch WASM: ${resp.status}`);
+			source = await resp.arrayBuffer();
+		}
+		await initWasm(source);
 		wasmInitialized = true;
 		log.info('[SVG-PNG] resvg WASM initialized');
 	} catch (err) {
+		// initWasm throws if it already ran in this isolate; that is success, not failure.
+		if (String(err).includes('Already initialized')) {
+			wasmInitialized = true;
+			return;
+		}
 		log.error('[SVG-PNG] Failed to initialize resvg WASM:', err);
 		throw err;
 	}

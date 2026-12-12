@@ -48,6 +48,10 @@ export interface Point {
 }
 
 export interface Series {
+	/** Where the prices came from, for the footer. */
+	source?: string;
+	/** Set when this is a saved copy: how many seconds old it is. */
+	staleSeconds?: number;
 	symbol: string;
 	name: string;
 	currency: string;
@@ -87,6 +91,7 @@ export function parseYahooChart(json: any): Series | null {
 	const meta = r.meta ?? {};
 	const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 	return {
+		source: 'Yahoo Finance',
 		symbol: text(meta.symbol, 20),
 		name: text(meta.longName || meta.shortName, 60),
 		currency: text(meta.currency, 8),
@@ -187,7 +192,16 @@ export interface SceneOptions {
 
 /** Shown on every chart: the library credit, the data source and the disclaimer. */
 export const CREDIT = 'Made with svjeez.texoport.in';
-export const FOOTER_TEXT = `${CREDIT}  ·  Yahoo Finance data, may be delayed. Not financial advice.`;
+/** The footer line for the series on a chart: credit, where the prices came from, the disclaimer. */
+export function footerText(list: Series[]): string {
+	const sources = [...new Set(list.map((x) => x.source ?? 'Yahoo Finance'))].join(' + ');
+	const age = Math.max(0, ...list.map((x) => x.staleSeconds ?? 0));
+	const old =
+		age >= 120
+			? ` Saved copy, ${age >= 7200 ? `${Math.round(age / 3600)} hours` : `${Math.round(age / 60)} minutes`} old.`
+			: '';
+	return `${CREDIT}  ·  ${sources} data, may be delayed.${old} Not financial advice.`;
+}
 
 export const WIDTH = 1000;
 export const HEIGHT = 560;
@@ -442,7 +456,7 @@ export function buildStockSvg(series: Series, opts: SceneOptions): string {
 				fontFamily: 'Inter, sans-serif',
 				opacity: 0.8,
 			},
-			FOOTER_TEXT
+			footerText([series])
 		)
 	);
 

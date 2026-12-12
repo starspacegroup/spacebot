@@ -65,7 +65,9 @@
 	.footer-links {
 		display: flex;
 		align-items: center;
-		gap: 1.25rem;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
 	}
 
 	.footer-links a {

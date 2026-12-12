@@ -9,9 +9,11 @@
  * @param {string|null} avatar - Avatar hash (null for default)
  * @param {string} discriminator - User discriminator (or '0' for new accounts)
  * @param {number} size - Avatar size (32, 64, 128, 256, 512, 1024)
+ * @param {boolean} animated - Play an animated avatar. Off by default: like Discord, an
+ *   animated avatar shows its first frame until someone hovers it.
  * @returns {string} Full avatar URL
  */
-export function getAvatarUrl(userId, avatar, discriminator = '0', size = 64) {
+export function getAvatarUrl(userId, avatar, discriminator = '0', size = 64, animated = false) {
 	if (!userId) return '';
 
 	if (avatar) {
@@ -24,6 +26,8 @@ export function getAvatarUrl(userId, avatar, discriminator = '0', size = 64) {
 				const url = new URL(avatarValue);
 				if (url.hostname === 'cdn.discordapp.com' && Number.isFinite(size) && size > 0) {
 					url.searchParams.set('size', String(size));
+					// A still picture unless asked to play: Discord serves the same hash as .png.
+					if (!animated) url.pathname = url.pathname.replace(/\.gif$/, '.png');
 				}
 				return url.toString();
 			} catch {
@@ -36,7 +40,7 @@ export function getAvatarUrl(userId, avatar, discriminator = '0', size = 64) {
 		}
 
 		// Custom avatar hash
-		const ext = avatarValue.startsWith('a_') ? 'gif' : 'png';
+		const ext = avatarValue.startsWith('a_') && animated ? 'gif' : 'png';
 		return `https://cdn.discordapp.com/avatars/${userId}/${avatarValue}.${ext}?size=${size}`;
 	}
 

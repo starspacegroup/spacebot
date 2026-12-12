@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { filterAdminGuilds, getBotGuildIds, getUserGuilds } from '$lib/discord/guilds.js';
+import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { getGuildTimezone } from '$lib/db/settings.js';
-import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { fetchDashboardLiveData, getDashboardCacheEntry } from '$lib/server/dashboard-stats.js';
 
 // Backs the admin dashboard's client-side hotload: src/routes/admin/[serverId]/+page.svelte
@@ -30,20 +29,8 @@ export async function GET({ params, cookies, platform }) {
 
 	const botToken = (platform as any)?.env?.DISCORD_BOT_TOKEN || process.env.DISCORD_BOT_TOKEN;
 
-	if (!checkIsSuperAdmin(userId, platform)) {
-		const [userGuilds, botGuildIds] = await Promise.all([
-			getUserGuilds(accessToken, cookies),
-			getBotGuildIds(botToken, cookies),
-		]);
-
-		const adminGuilds = filterAdminGuilds(userGuilds);
-		const hasAccess =
-			adminGuilds.some((guild) => guild.id === serverId) && botGuildIds.has(serverId);
-
-		if (!hasAccess) {
-			return json({ error: 'Forbidden' }, { status: 403 });
-		}
-	}
+	const refused = await refuseUnlessGuildAdmin(serverId, cookies, platform);
+	if (refused) return json({ error: refused.error }, { status: refused.status });
 
 	const userTimezone = cookies.get('user_timezone') || null;
 	const { cachedEntry, hasFreshCache } = getDashboardCacheEntry(serverId, userTimezone);

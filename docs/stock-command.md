@@ -67,9 +67,39 @@ looks off, or hide the badge; their own colors still apply.
   and the icon.
 - `stock-command.ts`: resolves the name, fetches, draws, rasterizes with resvg (`svg-to-png.ts`) and
   edits the deferred reply with the PNG and buttons.
-- Data comes from Yahoo Finance's public chart and search endpoints through `safeFetch`. They are
-  unofficial: no key, no promise they stay as they are. The chart says "may be delayed. Not
-  financial advice."
+- `stock-data.ts` gets the prices; see Data sources below.
+- `svg-to-png.ts` starts resvg from a precompiled module on Workers (see "Why the wasm import" below).
+
+## Data sources and the cache
+
+Order for one symbol and period:
+
+1. A fresh saved copy (60 seconds for 1 day, 5 minutes for 5 days, 15 minutes up to 6 months, an hour
+   for YTD and 1 year, 6 hours beyond).
+2. Yahoo Finance's public chart endpoint. Unofficial: no key, and it can throttle or change.
+3. If Yahoo fails: Binance's public candles for a coin (`BTC-USD`, `ETH-EUR`; `data-api.binance.vision`),
+   or Frankfurter's ECB daily rates for a currency pair (`EURUSD=X`; daily only, so a "1 day" chart
+   shows the last week of daily points).
+4. If those fail or do not apply: a saved copy up to 24 hours old, and the footer says how old it is.
+
+Saved copies use Cloudflare's Cache API (per data center, free, no database writes), or memory where
+that does not exist. Name-to-symbol lookups are saved for a day. Identical requests at the same
+moment share one fetch. The footer names the source (`Yahoo Finance`, `Binance`,
+`ECB rates (Frankfurter)`, or several for a comparison).
+
+Stooq was considered for daily stocks and is not used: it now serves a JavaScript proof-of-work page
+to scripts. There is no stock fallback beyond the saved copy; a keyed provider (Twelve Data,
+Tiingo) would be the next step.
+
+## Why the wasm import
+
+Cloudflare Workers refuse to compile WebAssembly from bytes ("Wasm code generation disallowed by
+embedder"); they accept a precompiled module. `/chart` first shipped starting resvg from bytes and
+failed in production with "Something went wrong drawing that chart" (found 2026-11-29; reproduced in
+workerd). `vite.config.js` (`resvgWasmModule`) leaves `import('virtual:resvg-wasm')` as
+`import('./resvg_bg.wasm')` and emits the file beside the server chunks; wrangler turns it into a
+module. Node, the gateway and tests have no such import, so `svg-to-png.ts` falls back to fetching the
+bytes there.
 
 ## Credit
 

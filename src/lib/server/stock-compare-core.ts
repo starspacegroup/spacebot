@@ -5,7 +5,7 @@
 
 import { el, render } from 'svjeez';
 import {
-	FOOTER_TEXT,
+	footerText,
 	HEIGHT,
 	PERIODS,
 	WIDTH,
@@ -217,7 +217,7 @@ export function buildCompareSvg(list: Series[], opts: SceneOptions): string {
 				fontFamily: font,
 				opacity: 0.8,
 			},
-			FOOTER_TEXT
+			footerText(list)
 		)
 	);
 

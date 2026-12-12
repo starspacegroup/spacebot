@@ -119,6 +119,22 @@
 				keywords: ['plugins', 'apps', 'connect', 'external', 'integraciones'],
 			},
 			{
+				label: tr('cmd.moderation.label'),
+				icon: '🛡️',
+				path: '/moderation',
+				desc: tr('cmd.moderation.desc'),
+				keywords: [
+					'ban',
+					'bans',
+					'warn',
+					'warnings',
+					'kick',
+					'timeout',
+					'unban',
+					'moderación',
+				],
+			},
+			{
 				label: tr('cmd.logs.label'),
 				icon: '📋',
 				path: '/logs',
@@ -152,6 +168,13 @@
 				path: '/stock',
 				desc: 'Style the /chart command: colors, defaults and server branding',
 				keywords: ['stock', 'chart', 'finance', 'ticker', 'colors', 'branding', 'theme'],
+			},
+			{
+				label: 'Voice chat cleanup',
+				icon: '🧹',
+				path: '/voice-chat',
+				desc: "Delete a person's messages in a voice channel chat when they leave",
+				keywords: ['voice', 'chat', 'cleanup', 'delete', 'messages', 'leave', 'privacy'],
 			},
 			{
 				label: 'Bot name and image',

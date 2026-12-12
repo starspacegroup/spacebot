@@ -16,7 +16,9 @@ own room.
 
 ## The two entry points
 
-**`/room`** is a built-in command family. A guild enables it like any other
+**`/room`** is a built-in command family. It is **off by default**: the server
+owner turns it on under Commands (migration 0123; servers that already had a
+preset or a room kept it on). A guild enables it like any other
 built-in command; per-guild enable/disable and the Discord permission gate come
 from `built_in_command_overrides`. Its subcommands are `create`, `rename`,
 `invite`, `kick`, `mute`, `unmute`, `lock`, `unlock`, `limit`, `transfer`,

@@ -7,6 +7,7 @@
  * Only accessible by superadmins.
  */
 
+import { runVoiceTokens } from '$lib/server/token-announce.js';
 import { json } from '@sveltejs/kit';
 import {
 	runHourlyAggregation,
@@ -18,6 +19,9 @@ import { processScheduledMessages } from '$lib/db/scheduled-messages.js';
 import { processAnniversaryTimelines } from '$lib/db/anniversary-timeline.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
+import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
+import { drainRenames } from '$lib/automation/channel-rename.js';
+import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
 import { sweepTimebox } from '$lib/server/timebox.js';
 import { sweepGame } from '$lib/server/game.js';
 import { sweepShiritori } from '$lib/server/shiritori-game.js';
@@ -590,7 +594,22 @@ export async function POST({ request, cookies, platform }) {
 			const shiritori = await sweepShiritori(db, createDiscordRestClient(botToken)).catch(
 				(err: any) => ({ error: String(err?.message ?? err) })
 			);
-			result = { ...gameResult, shiritori };
+			// Same rule for the voice chat sweep: a channel just switched on gets its one cleanup.
+			const voiceChat = await sweepVoiceChat(db, botToken).catch((err: any) => ({
+				error: String(err?.message ?? err),
+			}));
+			// A big voice sweep has used most of this run's request budget: renames wait for the next minute.
+			const renames =
+				(voiceChat as any)?.swept > 0
+					? { skipped: 'voice sweep ran' }
+					: await drainRenames(db, (guildId) => restRenameIO(botToken, guildId), 3).catch(
+							(err: any) => ({ error: String(err?.message ?? err) })
+						);
+			// Everyone in a voice channel earns toward their voice token rules.
+			const tokens = await runVoiceTokens(db, botToken).catch((err: any) => ({
+				error: String(err?.message ?? err),
+			}));
+			result = { ...gameResult, shiritori, voiceChat, renames, tokens };
 		} else if (jobName === 'sync_commands') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { toast } from '$lib/toast.svelte.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
 
@@ -566,18 +566,15 @@
 								<div class="event-actor">
 									{#if event.actor_id}
 										<img
-											src={getAvatarUrl(
-												event.actor_id,
-												event.actor_avatar,
-												event.actor_discriminator,
-												24
-											)}
+											use:memberAvatar={{
+												serverId: data.serverId,
+												id: event.actor_id,
+												avatar: event.actor_avatar,
+												discriminator: event.actor_discriminator,
+												size: 24,
+											}}
 											alt="{event.actor_name}'s avatar"
 											class="event-actor-avatar"
-											onerror={(e) => {
-												(e.target as HTMLImageElement).style.display =
-													'none';
-											}}
 										/>
 									{/if}
 									<span

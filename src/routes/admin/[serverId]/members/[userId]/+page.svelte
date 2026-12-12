@@ -3,7 +3,7 @@
 	 * Everything the server recorded about one member. For server admins only.
 	 * Counts and lists from the gateway's own records; message text is not shown here.
 	 */
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { formatDiscordEventTypeLabel } from '$lib/discord/event-metadata.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
 
@@ -101,7 +101,13 @@
 	<header class="mp-head">
 		<img
 			class="mp-av"
-			src={getAvatarUrl(who.id, who.avatar, who.discriminator, 128)}
+			use:memberAvatar={{
+				serverId: data.serverId,
+				id: who.id,
+				avatar: who.avatar,
+				discriminator: who.discriminator,
+				size: 128,
+			}}
 			alt=""
 			width="72"
 			height="72"
@@ -237,7 +243,13 @@
 						<li>
 							<MemberLink id={o.id} serverId={data.serverId} label={o.name}>
 								<img
-									src={getAvatarUrl(o.id, o.avatar, o.discriminator, 64)}
+									use:memberAvatar={{
+										serverId: data.serverId,
+										id: o.id,
+										avatar: o.avatar,
+										discriminator: o.discriminator,
+										size: 64,
+									}}
 									alt=""
 									width="28"
 									height="28"

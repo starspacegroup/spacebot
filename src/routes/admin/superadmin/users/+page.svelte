@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
 	import { getAvatarUrl as getDiscordAvatarUrl } from '$lib/utils/avatar.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data } = $props();
 
@@ -307,19 +308,15 @@
 					</div>
 
 					<div class="form-group">
-						<label>
-							<input type="checkbox" bind:checked={editingUser.banned} />
-							<span>Banned from dashboard</span>
-						</label>
+						<Switch bind:checked={editingUser.banned} label="Banned from dashboard" />
 					</div>
 
 					<div class="form-group">
-						<label>
-							<input type="checkbox" bind:checked={editingUser.is_superadmin} />
-							<span
-								>Superadmin (DB flag only — must also be in ADMIN_USER_IDS env var)</span
-							>
-						</label>
+						<Switch
+							bind:checked={editingUser.is_superadmin}
+							label="Superadmin"
+							description="DB flag only — must also be in ADMIN_USER_IDS env var."
+						/>
 					</div>
 
 					<div class="form-group">

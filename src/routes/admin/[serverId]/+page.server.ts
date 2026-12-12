@@ -7,6 +7,8 @@ import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { fallbackDisplayGuild } from '$lib/server/guild-display.js';
 import { getDashboardCacheEntry } from '$lib/server/dashboard-stats.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
+import { getCommandSyncStatus } from '$lib/discord/commands.js';
+import { listCleanupChannels } from '$lib/db/voice-chat-cleanup.js';
 
 // Track server start time for uptime calculation
 const SERVER_START_TIME = Date.now();
@@ -100,6 +102,21 @@ export async function load({ cookies, platform, parent, params }) {
 	// Cheap, always-fresh — used for the per-server accent theme in the root
 	// layout, so it shouldn't wait on the cache/hotload cycle below.
 	const guildMetadata = db ? await getGuildMetadata(db, serverId) : null;
+
+	// Two single-row-ish D1 reads for the "needs attention" list. They run together, never
+	// throw (a failed read is null, and the rule that needs it stays quiet), and skip the
+	// voice list for anyone who cannot open that page.
+	const [commandSync, voiceCleanupChannels] =
+		db && botInGuild
+			? await Promise.all([
+					getCommandSyncStatus(db, serverId),
+					hasFullAdminAccess
+						? listCleanupChannels(db, serverId)
+								.then((ids) => ids.length)
+								.catch(() => null)
+						: Promise.resolve(null),
+				])
+			: [null, null];
 
 	// The Discord guild list can come back without this server: a rate-limited
 	// /users/@me/guilds, or a superadmin viewing a server they aren't a member of.
@@ -223,6 +240,8 @@ export async function load({ cookies, platform, parent, params }) {
 		guild: displayGuild,
 		guildMetadata,
 		botInGuild,
+		commandSync,
+		voiceCleanupChannels,
 		logStats,
 		settings,
 		basicStats,

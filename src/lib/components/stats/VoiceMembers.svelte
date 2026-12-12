@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	/**
 	 * Every member who spent time in voice in the chosen range, as a plain list:
 	 * face, name, time in voice, and when they were last there. The leaders cards
 	 * show the top five; this is everyone.
 	 */
 	import { parseUTCDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	type Member = {
 		id: string;
@@ -47,7 +50,7 @@
 		const controller = new AbortController();
 		loading = true;
 		failed = false;
-		fetch(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -110,10 +113,7 @@
 				aria-label="Find a voice member"
 				bind:value={query}
 			/>
-			<label class="vm-bots">
-				<input type="checkbox" bind:checked={withBots} />
-				Bots
-			</label>
+			<Switch size="sm" bind:checked={withBots} label="🤖 Bots" title="Include bots" />
 		</div>
 	</header>
 
@@ -132,7 +132,12 @@
 					<MemberLink id={m.id} {serverId} label={m.name}>
 						<img
 							class="vm-av"
-							src={getAvatarUrl(m.id, m.avatar, m.discriminator, 64)}
+							use:memberAvatar={{
+								serverId,
+								id: m.id,
+								avatar: m.avatar,
+								discriminator: m.discriminator,
+							}}
 							alt=""
 							width="32"
 							height="32"
@@ -140,7 +145,22 @@
 						/>
 					</MemberLink>
 					<span class="vm-name" title={m.name}
-						><MemberLink id={m.id} {serverId} label={m.name}>{m.name}</MemberLink></span
+						><MemberName
+							{serverId}
+							id={m.id}
+							name={m.name}
+							avatar={m.avatar}
+							discriminator={m.discriminator}
+							bot={m.bot}
+							info={m}
+							facts={[
+								[
+									'In voice',
+									duration(m.seconds) +
+										(m.last_active ? ', last ' + ago(m.last_active) : ''),
+								],
+							]}
+						/></span
 					>
 					<span class="vm-time">{duration(m.seconds)}</span>
 					<span class="vm-last">{ago(m.last_active)}</span>
@@ -200,13 +220,6 @@
 		min-width: 0;
 		flex: 1 1 8rem;
 		max-width: 13rem;
-	}
-	.vm-bots {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
 	}
 	.vm-grid {
 		list-style: none;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	/**
 	 * Text channels: who starts conversations, who starts big ones, who ends up killing them,
 	 * and how each channel is used. The twin of the Voice tab's boards. Loads its own data.
@@ -16,9 +17,12 @@
 		const controller = new AbortController();
 		loading = true;
 		failed = false;
-		fetch(`/api/admin/${serverId}/text-conversations?period=${encodeURIComponent(period)}`, {
-			signal: controller.signal,
-		})
+		fetchRetry(
+			`/api/admin/${serverId}/text-conversations?period=${encodeURIComponent(period)}`,
+			{
+				signal: controller.signal,
+			}
+		)
 			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
 			.then((body) => {
 				data = body;
@@ -108,7 +112,7 @@
 				older part is left out.
 			</p>
 		{/if}
-		<RoleBoards {boards} />
+		<RoleBoards {boards} {serverId} />
 
 		{#if data.channels.length}
 			<div class="tc-card">

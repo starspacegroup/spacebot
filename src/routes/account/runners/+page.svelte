@@ -4,6 +4,7 @@
 	import { toast } from '$lib/toast.svelte.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const tr = getTranslator();
 	const dateLocale = getLocale() === 'es' ? 'es-ES' : 'en-US';
@@ -563,12 +564,10 @@
 					<span class="setting-desc">{tr('runners.routeDmsDesc')}</span>
 				</div>
 				<div class="setting-control">
-					<label class="runner-option-toggle">
-						<input type="checkbox" bind:checked={preferLocalRunnerForDM} />
-						<span class="toggle-label"
-							>{preferLocalRunnerForDM ? tr('runners.on') : tr('runners.off')}</span
-						>
-					</label>
+					<Switch
+						bind:checked={preferLocalRunnerForDM}
+						label={preferLocalRunnerForDM ? tr('runners.on') : tr('runners.off')}
+					/>
 				</div>
 			</div>
 			<div class="setting-item">
@@ -732,22 +731,13 @@
 								{/if}
 							</div>
 							<div class="workflow-actions">
-								<label class="runner-option-toggle">
-									<input
-										type="checkbox"
-										checked={Boolean(workflow.enabled)}
-										onchange={(event) =>
-											setWorkflowEnabled(
-												workflow,
-												event.currentTarget.checked
-											)}
-									/>
-									<span
-										>{workflow.enabled
-											? tr('runners.enabled')
-											: tr('runners.disabled')}</span
-									>
-								</label>
+								<Switch
+									checked={Boolean(workflow.enabled)}
+									label={workflow.enabled
+										? tr('runners.enabled')
+										: tr('runners.disabled')}
+									onchange={(checked) => setWorkflowEnabled(workflow, checked)}
+								/>
 								<button
 									class="btn btn-danger btn-sm"
 									onclick={() => deleteWorkflow(workflow.id)}
@@ -782,10 +772,7 @@
 		</div>
 
 		<div class="runner-options-row">
-			<label class="runner-option-toggle">
-				<input type="checkbox" bind:checked={showRevokedRunners} />
-				<span>{tr('runners.showRevoked')}</span>
-			</label>
+			<Switch size="sm" bind:checked={showRevokedRunners} label={tr('runners.showRevoked')} />
 		</div>
 
 		<!-- Show raw token once after creation -->
@@ -1239,14 +1226,6 @@
 		display: flex;
 		align-items: center;
 		margin-bottom: 0.875rem;
-	}
-
-	.runner-option-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.8125rem;
-		color: var(--color-text-muted);
 	}
 
 	/* Token reveal */

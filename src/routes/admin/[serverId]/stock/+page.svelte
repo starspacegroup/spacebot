@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, form } = $props();
 
@@ -72,15 +73,18 @@
 		}}
 	>
 		<h2>Server look</h2>
-		<label class="toggle">
-			<input type="checkbox" name="use_branding" bind:checked={useBranding} />
-			<span>Use my server's look automatically</span>
-		</label>
-		<small>
-			Reads the main color of the server icon{data.hasDescription
-				? ', and a theme from the description when it clearly suggests one'
-				: ''}. If neither says anything clear, charts stay plain.
-		</small>
+		<div class="switch-line">
+			<Switch
+				name="use_branding"
+				bind:checked={useBranding}
+				label="Use my server's look automatically"
+				description={`Reads the main color of the server icon${
+					data.hasDescription
+						? ', and a theme from the description when it clearly suggests one'
+						: ''
+				}. If neither says anything clear, charts stay plain.`}
+			/>
+		</div>
 		<p class="status">
 			{#if data.detectedAccent}
 				<span class="swatch" style="background:{data.detectedAccent}"></span>
@@ -89,15 +93,14 @@
 				? sourceText[data.source]
 				: 'Automatic look is off.'}
 		</p>
-		<label class="toggle">
-			<input
-				type="checkbox"
+		<div class="switch-line">
+			<Switch
 				name="show_badge"
 				bind:checked={showBadge}
 				disabled={!useBranding}
+				label="Show the server icon and name at the bottom of each chart"
 			/>
-			<span>Show the server icon and name at the bottom of each chart</span>
-		</label>
+		</div>
 
 		<h2>Your own styling</h2>
 		<label>
@@ -116,10 +119,7 @@
 
 		{#each colorFields as f (f.key)}
 			<div class="color-row">
-				<label class="toggle">
-					<input type="checkbox" name="{f.key}_on" bind:checked={on[f.key]} />
-					<span>{f.label}</span>
-				</label>
+				<Switch name="{f.key}_on" bind:checked={on[f.key]} label={f.label} />
 				<input type="color" name={f.key} bind:value={val[f.key]} disabled={!on[f.key]} />
 				<small>{f.help}</small>
 			</div>
@@ -152,10 +152,9 @@
 				</select>
 			</label>
 		</div>
-		<label class="toggle">
-			<input type="checkbox" name="default_volume" bind:checked={volume} />
-			<span>Show volume by default</span>
-		</label>
+		<div class="switch-line">
+			<Switch name="default_volume" bind:checked={volume} label="Show volume by default" />
+		</div>
 
 		<p class="note">
 			Rising and falling stay green and red unless you change them, so a chart still reads at
@@ -203,12 +202,8 @@
 		padding: 1rem;
 		margin: 0.75rem 0;
 	}
-	.toggle {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
-		color: var(--color-text);
-		font-weight: 600;
+	.switch-line {
+		margin: 0.6rem 0;
 	}
 	label {
 		display: block;

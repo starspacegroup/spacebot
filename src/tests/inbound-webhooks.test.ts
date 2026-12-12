@@ -252,6 +252,11 @@ describe('payload variables', () => {
 		).not.toThrow();
 	});
 
+	it('drops an object key that holds a mention (found by a property run)', () => {
+		const vars = buildWebhookVariables('n', '{}', { '<@0': 0, '@everyone': 1, ok: 2 });
+		expect(Object.keys(vars).sort()).toEqual(['body', 'name', 'ok']);
+	});
+
 	// A "<@" not followed by a zero-width space (U+200B).
 	const LIVE_MENTION_OPENER = new RegExp('<@(?!\\u200b)');
 

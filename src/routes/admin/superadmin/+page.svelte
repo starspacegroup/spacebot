@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatDate as tzFormatDate } from '$lib/timezone.js';
 
 	const { data } = $props();
@@ -704,13 +705,13 @@
 					/>
 				</label>
 
-				<label class="purge-checkbox">
-					<input type="checkbox" bind:checked={purgeCheckpointContinue} />
-					<span>
-						<strong>Checkpoint &amp; continue</strong> — when a run hits the batch cap, automatically
-						re-queue to keep going instead of stopping. Off = stop and let the user re-run.
-					</span>
-				</label>
+				<div class="purge-switch">
+					<Switch
+						bind:checked={purgeCheckpointContinue}
+						label="Checkpoint & continue"
+						description="When a run hits the batch cap, automatically re-queue to keep going instead of stopping. Off = stop and let the user re-run."
+					/>
+				</div>
 
 				<div class="purge-settings-actions">
 					<button
@@ -1014,13 +1015,10 @@
 									</div>
 								{/if}
 								<div class="form-row form-row-inline">
-									<label class="form-checkbox">
-										<input
-											type="checkbox"
-											bind:checked={editingCommand.ephemeral}
-										/>
-										<span>Ephemeral (only visible to user)</span>
-									</label>
+									<Switch
+										bind:checked={editingCommand.ephemeral}
+										label="Ephemeral (only visible to user)"
+									/>
 								</div>
 								<div class="form-actions">
 									<button
@@ -1173,10 +1171,10 @@
 							</div>
 						{/if}
 						<div class="form-row form-row-inline">
-							<label class="form-checkbox">
-								<input type="checkbox" bind:checked={newCommand.ephemeral} />
-								<span>Ephemeral (only visible to user)</span>
-							</label>
+							<Switch
+								bind:checked={newCommand.ephemeral}
+								label="Ephemeral (only visible to user)"
+							/>
 						</div>
 						<div class="form-actions">
 							<button
@@ -1616,18 +1614,8 @@
 		font-size: 0.95rem;
 	}
 
-	.purge-checkbox {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
+	.purge-switch {
 		max-width: 32rem;
-		font-size: 0.9rem;
-		color: var(--color-text-muted);
-		line-height: 1.4;
-	}
-
-	.purge-checkbox input {
-		margin-top: 0.2rem;
 	}
 
 	.purge-settings-actions {
@@ -2736,21 +2724,6 @@
 
 	.input-with-prefix .form-input {
 		border-radius: 0 var(--radius-md) var(--radius-md) 0;
-	}
-
-	.form-checkbox {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-		cursor: pointer;
-	}
-
-	.form-checkbox input[type='checkbox'] {
-		width: 16px;
-		height: 16px;
-		accent-color: var(--color-primary);
 	}
 
 	.form-actions {

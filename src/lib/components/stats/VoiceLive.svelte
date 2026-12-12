@@ -8,8 +8,8 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { parseUTCDate, formatChartDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
-	import MemberLink from '$lib/components/MemberLink.svelte';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
+	import MemberName from '$lib/components/MemberName.svelte';
 
 	type LogFilters = {
 		search: string;
@@ -518,11 +518,11 @@
 								<div class="vl-member-main">
 									<div class="vl-member-line">
 										<span class="vl-name"
-											><MemberLink
+											><MemberName
+												{serverId}
 												id={member.userId}
-												label={member.displayName}
-												>{member.displayName}</MemberLink
-											></span
+												name={member.displayName}
+											/></span
 										>
 										{#if member.userName && member.userName !== member.displayName}
 											<span class="vl-handle">@{member.userName}</span>
@@ -665,27 +665,29 @@
 					<li class="vl-row">
 						{#if entry.actorId}
 							<img
-								src={getAvatarUrl(
-									entry.actorId,
-									entry.actorAvatar,
-									entry.actorDiscriminator,
-									32
-								)}
+								use:memberAvatar={{
+									serverId: serverId,
+									id: entry.actorId,
+									avatar: entry.actorAvatar,
+									discriminator: entry.actorDiscriminator,
+									size: 32,
+								}}
 								alt=""
 								class="vl-row-avatar"
 								loading="lazy"
-								onerror={(e) => {
-									(e.target as HTMLElement).style.visibility = 'hidden';
-								}}
 							/>
 						{:else}
 							<span class="vl-row-avatar"></span>
 						{/if}
 						<span class="vl-row-text">
 							<strong
-								><MemberLink id={entry.actorId} label={entry.actorName}
-									>{entry.actorName}</MemberLink
-								></strong
+								><MemberName
+									{serverId}
+									id={entry.actorId}
+									name={entry.actorName}
+									avatar={entry.actorAvatar}
+									discriminator={entry.actorDiscriminator}
+								/></strong
 							>
 							<span class="vl-row-action"
 								>{entry.actionIcon

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ScheduleEditor from './ScheduleEditor.svelte';
 	import StepCard from './StepCard.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import { JOB_TYPE_SUGGESTIONS } from './workflow-ui.js';
 	import { createStep } from '$lib/superadmin-workflow-graph.js';
 
@@ -72,6 +73,12 @@
 </script>
 
 <div class="editor">
+	<Switch
+		bind:checked={draft.enabled}
+		label="Enabled"
+		description="The schedule starts runs only when this is on."
+	/>
+
 	{#if isNew && operationTemplates.length > 0}
 		<label class="field">
 			<span>Start from a preset (optional)</span>

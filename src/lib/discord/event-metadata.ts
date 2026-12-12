@@ -114,6 +114,7 @@ export const DISCORD_EVENT_TYPES = {
 	MEMBER_UNBAN: { category: 'moderation', description: 'Member was unbanned', icon: '🔓' },
 	MEMBER_KICK: { category: 'moderation', description: 'Member was kicked', icon: '👢' },
 	MEMBER_TIMEOUT: { category: 'moderation', description: 'Member was timed out', icon: '⏳' },
+	MEMBER_WARN: { category: 'moderation', description: 'Member was warned', icon: '⚠️' },
 
 	MESSAGE_CREATE: { category: 'message', description: 'Message was sent', icon: '💬' },
 	MESSAGE_UPDATE: { category: 'message', description: 'Message was edited', icon: '✏️' },

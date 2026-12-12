@@ -3,6 +3,10 @@
  * Processes events and executes matching automations
  */
 
+import { addWarning } from '../db/warnings.js';
+import { loadGateFacts, mayModerate, type GateAction } from '../server/moderation-gate.js';
+import { renderTemplate } from './template-language.js';
+import { requestRename } from './channel-rename.js';
 import { fetchGuildChannel } from './channel-scope.js';
 import { safeRegexTest } from './safe-regex.js';
 import { getTriggeredAutomations, logAutomationExecution } from '../db/automations.js';
@@ -170,16 +174,26 @@ async function sendChannelImage(channel, pngData, filename, content = '') {
  * @param {Object} context - Variable context
  * @returns {string}
  */
+const UNSAFE_PATH_PARTS = new Set(['constructor', '__proto__', 'prototype']);
+
 export function processTemplate(template, context) {
 	if (!template) return template;
 
-	return template.replace(/\{([^}]+)\}/g, (match, path) => {
+	// A bare path ({user.name}) works exactly as it always did; anything else ({user.name | first},
+	// {n > 3 ? "a" : "b"}) goes through the template language (template-language.ts).
+	return renderTemplate(template, context, (path, match) => {
 		const parts = path.split('.');
 		let value = context;
 		let pathExists = true;
 
 		for (const part of parts) {
+			// Never walk into the prototype chain: {constructor} must not print Object's source.
 			if (value === undefined || value === null) {
+				pathExists = false;
+				break;
+			}
+			if (UNSAFE_PATH_PARTS.has(part)) {
+				value = undefined;
 				pathExists = false;
 				break;
 			}
@@ -714,6 +728,11 @@ export function buildContext(event, guildInfo: Record<string, any> = {}) {
 			id: event.channel_id,
 			name: event.channel_name,
 			mention: event.channel_id ? `<#${event.channel_id}>` : '',
+			// Who is in a voice channel after a join, leave or move (the gateway adds these).
+			members: Array.isArray(event.details?.channel_members)
+				? event.details.channel_members
+				: [],
+			count: event.details?.channel_count ?? 0,
 		},
 		guild: {
 			id: event.guild_id,
@@ -739,6 +758,46 @@ export function buildContext(event, guildInfo: Record<string, any> = {}) {
 		widget_signing_secret: event._widget_signing_secret,
 		widget_origin: event._widget_origin,
 	};
+}
+
+/**
+ * A moderation action run from a slash command acts with the bot's role, not the invoker's.
+ * Without this check anyone who may run /kick could remove a member above them. Returns a
+ * message when the invoker may not act on this member, or null when it may go ahead.
+ * Automations (no interaction) and acting on yourself are not checked.
+ */
+async function refuseCommandTarget(
+	action: GateAction,
+	event: any,
+	targetId: string,
+	discord: any
+): Promise<string | null> {
+	if (!event?.interaction_token || !event.actor_id || event.actor_id === targetId) return null;
+	// If this client cannot look up roles, refuse rather than skip the check.
+	if (!discord?.members?.fetch || !discord?.guilds?.fetch)
+		return 'Could not check roles with this client';
+	try {
+		const facts = await loadGateFacts(
+			discord,
+			event.guild_id,
+			event.actor_id,
+			targetId,
+			event.member_role_ids || []
+		);
+		const verdict = mayModerate({
+			action,
+			bypass: false,
+			moderatorId: event.actor_id,
+			targetId,
+			guildId: event.guild_id,
+			trustPermission: true,
+			...facts,
+		});
+		return verdict.ok ? null : (verdict as { error: string }).error;
+	} catch (error: any) {
+		// If Discord cannot tell us who outranks whom, do not guess in favour of acting.
+		return `Could not check roles: ${error?.message || 'Discord did not answer'}`;
+	}
 }
 
 /**
@@ -1367,6 +1426,9 @@ export async function executeAction(automation, event, context, discord, db: any
 					return { success: false, error: 'Missing user ID' };
 				}
 
+				const refused = await refuseCommandTarget('kick', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
 					return { success: false, error: 'Guild not found' };
@@ -1384,11 +1446,18 @@ export async function executeAction(automation, event, context, discord, db: any
 			case 'BAN_MEMBER': {
 				const userId = resolveTargetUser(action_config, event);
 				const reason = processTemplate(action_config.reason || 'Automated action', context);
-				const deleteDays = action_config.delete_days || 0;
+				// A number, or an option reference such as option:delete_days from a command.
+				const deleteDays = Math.min(
+					7,
+					Math.max(0, resolveNumberValue(action_config.delete_days, event, 0) || 0)
+				);
 
 				if (!userId) {
 					return { success: false, error: 'Missing user ID' };
 				}
+
+				const refused = await refuseCommandTarget('ban', event, userId, discord);
+				if (refused) return { success: false, error: refused };
 
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
@@ -1400,6 +1469,52 @@ export async function executeAction(automation, event, context, discord, db: any
 					deleteMessageSeconds: deleteDays * 24 * 60 * 60,
 				});
 				return { success: true, result: { banned: userId } };
+			}
+
+			case 'WARN_MEMBER': {
+				const userId = resolveTargetUser(action_config, event);
+				const reason = processTemplate(action_config.reason || '', context);
+
+				if (!userId) {
+					return { success: false, error: 'Missing user ID' };
+				}
+				if (!db) {
+					return { success: false, error: 'Database not available' };
+				}
+
+				const refused = await refuseCommandTarget('warn', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
+				const saved = await addWarning(db, {
+					guild_id: event.guild_id,
+					user_id: userId,
+					moderator_id: event.actor_id || null,
+					moderator_name: event.actor_name || null,
+					reason,
+					source: event.interaction_token ? 'command' : 'automation',
+				});
+				if (!saved.success) return { success: false, error: saved.error };
+				return { success: true, result: { warned: userId } };
+			}
+
+			case 'UNBAN_MEMBER': {
+				const userId = resolveTargetUser(action_config, event);
+				const reason = processTemplate(action_config.reason || 'Automated action', context);
+
+				if (!userId) {
+					return { success: false, error: 'Missing user ID' };
+				}
+
+				const refused = await refuseCommandTarget('unban', event, userId, discord);
+				if (refused) return { success: false, error: refused };
+
+				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
+				if (!guild) {
+					return { success: false, error: 'Guild not found' };
+				}
+
+				await guild.members.unban(userId, reason);
+				return { success: true, result: { unbanned: userId } };
 			}
 
 			case 'TIMEOUT_MEMBER': {
@@ -1418,6 +1533,9 @@ export async function executeAction(automation, event, context, discord, db: any
 				if (!userId) {
 					return { success: false, error: 'Missing user ID' };
 				}
+
+				const refused = await refuseCommandTarget('timeout', event, userId, discord);
+				if (refused) return { success: false, error: refused };
 
 				const guild = await discord.guilds.fetch(event.guild_id).catch(() => null);
 				if (!guild) {
@@ -1625,6 +1743,53 @@ export async function executeAction(automation, event, context, discord, db: any
 				});
 
 				return { success: true, result: { threadId: thread.id } };
+			}
+
+			case 'RENAME_CHANNEL': {
+				const channelId = action_config.channel_id || event.channel_id;
+				if (!channelId) return { success: false, error: 'No channel to rename' };
+				if (!db) return { success: false, error: 'Database not available' };
+				const mode = action_config.mode === 'restore' ? 'restore' : 'set';
+				const result = await requestRename({
+					db,
+					guildId: String(event.guild_id),
+					channelId: String(channelId),
+					mode,
+					name:
+						mode === 'set' ? processTemplate(action_config.name ?? '', context) : null,
+					io: {
+						getName: async (id) => {
+							const ch = await fetchGuildChannel(discord, id, event.guild_id);
+							return ch && typeof ch.name === 'string' ? ch.name : null;
+						},
+						setName: async (id, name) => {
+							const ch = await fetchGuildChannel(discord, id, event.guild_id);
+							if (!ch || typeof ch.edit !== 'function') {
+								return { ok: false, error: 'This channel cannot be renamed' };
+							}
+							try {
+								await ch.edit({ name }, 'Renamed by an automation');
+								return { ok: true };
+							} catch (err: any) {
+								const code = err?.status ?? err?.code;
+								if (code === 429) return { ok: false, limited: true };
+								return {
+									ok: false,
+									error:
+										code === 403 || code === 50013 || code === 50001
+											? 'SpaceBot needs Manage Channels in that channel to rename it.'
+											: `Could not rename the channel: ${err?.message ?? err}`,
+								};
+							}
+						},
+					},
+				});
+				return result.success
+					? {
+							success: true,
+							result: { outcome: result.outcome, message: result.message },
+						}
+					: { success: false, error: result.message ?? 'Could not rename the channel' };
 			}
 
 			case 'SET_CHANNEL_TOPIC': {

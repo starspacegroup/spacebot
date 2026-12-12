@@ -5,6 +5,7 @@
 	 * Mobile-first responsive design with drag-and-drop reordering
 	 */
 	import ActionFlowBuilder from './ActionFlowBuilder.svelte';
+	import Switch from './Switch.svelte';
 
 	let {
 		value = $bindable([]),
@@ -403,20 +404,17 @@
 										</div>
 									{/if}
 									<div class="config-field">
-										<label class="checkbox-label">
-											<input
-												type="checkbox"
-												checked={btn.disabled || false}
-												onchange={(e) =>
-													updateButton(
-														rowIndex,
-														btnIndex,
-														'disabled',
-														(e.target as HTMLInputElement).checked
-													)}
-											/>
-											<span>Disabled</span>
-										</label>
+										<Switch
+											checked={btn.disabled || false}
+											label="Disabled"
+											onchange={(checked) =>
+												updateButton(
+													rowIndex,
+													btnIndex,
+													'disabled',
+													checked
+												)}
+										/>
 									</div>
 								</div>
 
@@ -770,14 +768,6 @@
 	}
 
 	/* Checkbox */
-	.checkbox-label {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
-		cursor: pointer;
-	}
-
 	/* Button Actions Section */
 	.button-actions-section {
 		margin-top: 0.75rem;

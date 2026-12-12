@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, form } = $props();
 
@@ -202,13 +203,21 @@
 
 	{#if editing}
 		<section class="editor">
-			<h2>{editing.id ? `Edit “${editing.name}”` : 'New preset'}</h2>
-
 			<form
 				method="POST"
 				action={editing.id ? '?/updatePreset' : '?/createPreset'}
 				use:enhance
 			>
+				<div class="editor-head">
+					<h2>{editing.id ? `Edit “${editing.name}”` : 'New preset'}</h2>
+					<Switch
+						name="enabled"
+						bind:checked={editing.enabled}
+						label="Enabled"
+						description="When off, members cannot make new rooms from this preset."
+					/>
+				</div>
+
 				{#if editing.id}
 					<input type="hidden" name="presetId" value={editing.id} />
 				{/if}
@@ -297,7 +306,7 @@
 					<fieldset class="subsection">
 						<legend>What a new room is like</legend>
 						<p class="hint">
-							The default applies to every room. Tick the box to let the member
+							The default applies to every room. Turn on the switch to let the member
 							creating one choose something else with <code>/room create</code>. A
 							join-to-create lobby has nobody to ask, so it always takes the default.
 						</p>
@@ -315,14 +324,11 @@
 							</select>
 						</label>
 
-						<label class="check">
-							<input
-								type="checkbox"
-								name="allow_visibility_choice"
-								bind:checked={editing.allow_visibility_choice}
-							/>
-							<span>Let the member choose</span>
-						</label>
+						<Switch
+							name="allow_visibility_choice"
+							bind:checked={editing.allow_visibility_choice}
+							label="Let the member choose"
+						/>
 
 						{#if editing.channel_type === data.channelTypes.voice}
 							<label class="field">
@@ -348,14 +354,11 @@
 								</small>
 							</label>
 
-							<label class="check">
-								<input
-									type="checkbox"
-									name="allow_voice_mode_choice"
-									bind:checked={editing.allow_voice_mode_choice}
-								/>
-								<span>Let the member choose</span>
-							</label>
+							<Switch
+								name="allow_voice_mode_choice"
+								bind:checked={editing.allow_voice_mode_choice}
+								label="Let the member choose"
+							/>
 						{/if}
 					</fieldset>
 
@@ -582,11 +585,6 @@
 					</div>
 				</fieldset>
 
-				<label class="check standalone">
-					<input type="checkbox" name="enabled" checked={editing.enabled} />
-					<span>Enabled</span>
-				</label>
-
 				<div class="editor-actions">
 					<button class="btn btn-primary" type="submit">Save preset</button>
 					<button
@@ -750,6 +748,14 @@
 		display: inline;
 	}
 
+	.editor-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		flex-wrap: wrap;
+	}
+
 	.editor {
 		margin-top: 2rem;
 		background: var(--color-surface);
@@ -831,10 +837,6 @@
 		gap: 0.4rem;
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
-	}
-
-	.check.standalone {
-		margin-bottom: 1rem;
 	}
 
 	.editor-actions {

@@ -22,6 +22,15 @@ vi.mock('$lib/server/managed-channel-reaper.js', () => ({
 vi.mock('$lib/server/quorum.js', () => ({ sweepQuorum: h.spy('sweepQuorum', { closed: 0 }) }));
 vi.mock('$lib/server/timebox.js', () => ({ sweepTimebox: h.spy('sweepTimebox', { moved: 0 }) }));
 vi.mock('$lib/server/game.js', () => ({ sweepGame: h.spy('sweepGame', { resolved: 2 }) }));
+vi.mock('$lib/server/clearchat-command.js', () => ({
+	sweepVoiceChat: h.spy('sweepVoiceChat', () => Promise.resolve({ swept: 0 })),
+}));
+vi.mock('$lib/automation/channel-rename.js', () => ({
+	drainRenames: h.spy('drainRenames', () => Promise.resolve({ applied: 0, waiting: 0 })),
+}));
+vi.mock('$lib/server/token-announce.js', () => ({
+	runVoiceTokens: h.spy('runVoiceTokens', () => Promise.resolve({ awarded: 0, announced: 0 })),
+}));
 vi.mock('$lib/server/shiritori-game.js', () => ({
 	sweepShiritori: h.spy('sweepShiritori', () =>
 		h.state.shiritoriFails
@@ -86,12 +95,18 @@ describe('minute sweep operations', () => {
 		expect(await executeWorkflowOperation('sweepGame', ctx())).toEqual({
 			resolved: 2,
 			shiritori: { timedOut: 1 },
+			voiceChat: { swept: 0 },
+			renames: { applied: 0, waiting: 0 },
+			tokens: { awarded: 0, announced: 0 },
 		});
 		expect(calls.sweepShiritori).toEqual([db, { token: 'tok' }]);
 		h.state.shiritoriFails = true;
 		expect(await executeWorkflowOperation('sweepGame', ctx())).toEqual({
 			resolved: 2,
 			shiritori: { error: 'boom' },
+			voiceChat: { swept: 0 },
+			renames: { applied: 0, waiting: 0 },
+			tokens: { awarded: 0, announced: 0 },
 		});
 	});
 

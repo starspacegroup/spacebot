@@ -20,6 +20,7 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Add more slash commands — custom command system (`src/lib/db/commands.ts`)
 - [x] Implement message context menu commands — message context menu registration + routing
 - [x] Add user context menu commands
+- [x] Moderation (2026-12-10, `docs/moderation-commands.md`) — `/warn`, `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout` added switched off from Commands; Warn / Time out / Kick / Ban on member cards; a Moderation page with bans (unban) and warnings. Rank and permission checks are a proved Dafny core. Still to do: remove a warning, DM on warn, escalation rules.
 - [x] Create button and select menu interactions — `src/lib/db/button-actions.ts`
 - [x] Add modal (form) interactions — automation action system
 - [x] Implement command permission controls — server-side command permission enforcement
@@ -130,6 +131,9 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
       scene, resvg, Yahoo Finance data); compare up to four as percent change, show prices in any currency with period, style, volume and theme options and buttons to change them;
       off until a server turns it on. Charts pick up the server's icon color or a clear theme from
       its description, with owner overrides (`docs/stock-command.md`, migrations 0109 and 0110)
+- [x] Voice chat cleanup — an owner picks voice channels whose chat clears a person's messages
+      when they leave; `/clearchat` (Manage Server, off until turned on) deletes a voice
+      channel's chat on demand (`docs/voice-chat-cleanup.md`, migrations 0111 and 0112)
 - [x] Personality tests — `/personality` links to free online personality tests (Myers-Briggs
       style, Big Five, autism, BDSM, attachment and about thirty more), off until a server
       turns it on; every test shows by default, a server hides some or adds its own links;
@@ -439,6 +443,16 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       tests, 390 green. Docs: `docs/server-browser.md`.
 - [~] Bot voting and reviews — _(in-app `/vote` page; external listing-site voting/reviews not integrated)_
 - [~] Discord server for support — _(in-app `/support` page added; the support Discord server itself is external)_
+
+- [~] **Server tokens** (2026-12-09, migration 0121, `docs/tokens.md`) — a server owner names a
+  token (Stars, Coins...) and sets what earns it: messages (every N, cooldown, minimum length) and
+  minutes in voice (not alone, not muted), each with a daily cap, channel and role limits; a cap on
+  what a member can hold; announcements to a channel and/or a DM at milestones or every award, in
+  the automation template language; give/take/set by hand with a reason and a history; reset and
+  delete. Optional commands `/balance`, `/leaderboard`, `/give` (off until a server enables them).
+  Page: **Tokens**. **Open:** transfers between members, spending (a shop or role rewards), an
+  automation trigger for "token earned", reaction and invite rules, per-rule role exclusion for
+  voice, and checking the voice and announcement paths against a live server.
 
 ## Done ✅
 

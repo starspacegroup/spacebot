@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, form } = $props();
 
@@ -139,24 +140,22 @@
 				<option value="score" selected={f.sort === 'score'}>Best score first</option>
 				<option value="newest" selected={f.sort === 'newest'}>Newest first</option>
 			</select>
-			<label class="check"
-				><input
-					type="checkbox"
-					name="needs"
-					value="1"
-					checked={f.needs}
-					onchange={(e) => e.currentTarget.form?.requestSubmit()}
-				/> Needs my score</label
-			>
-			<label class="check"
-				><input
-					type="checkbox"
-					name="dups"
-					value="1"
-					checked={f.dups}
-					onchange={(e) => e.currentTarget.form?.requestSubmit()}
-				/> Has duplicates</label
-			>
+			<Switch
+				size="sm"
+				name="needs"
+				value="1"
+				checked={f.needs}
+				label="Needs my score"
+				onchange={(_, e) => e.currentTarget.form?.requestSubmit()}
+			/>
+			<Switch
+				size="sm"
+				name="dups"
+				value="1"
+				checked={f.dups}
+				label="Has duplicates"
+				onchange={(_, e) => e.currentTarget.form?.requestSubmit()}
+			/>
 			<input
 				type="search"
 				name="q"
@@ -348,10 +347,11 @@
 								</select>
 							</label>
 						</div>
-						<label class="check"
-							><input type="checkbox" name="risk" checked={Boolean(selected.risk)} /> Needs
-							a decision first (billing, privacy, member data)</label
-						>
+						<Switch
+							name="risk"
+							checked={Boolean(selected.risk)}
+							label="Needs a decision first (billing, privacy, member data)"
+						/>
 						<label
 							>Status
 							<select name="status" bind:value={statusDraft}>
@@ -536,12 +536,6 @@
 	button.ghost {
 		background: transparent;
 	}
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.9rem;
-	}
 	.msg {
 		margin: 0;
 		padding: 0.5rem 0.8rem;
@@ -696,9 +690,6 @@
 		flex-direction: column;
 		gap: 0.2rem;
 		font-size: 0.85rem;
-	}
-	.review label.check {
-		flex-direction: row;
 	}
 	.grid {
 		display: grid;

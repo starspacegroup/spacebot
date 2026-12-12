@@ -17,56 +17,11 @@ import {
 	updateCommand,
 } from '$lib/db/commands.js';
 import { syncGuildCommands } from '$lib/discord/commands.js';
-import { roleIdsFromField } from '$lib/discord/command-access.js';
+import { accessRulesFrom, parseCommandForm } from '$lib/server/command-form.js';
 import { getGuildWebhooks } from '$lib/db/webhooks.js';
 import { getGuildContributedActions, getGuildContributedVariables } from '$lib/db/integrations.js';
 import { log } from '$lib/db/logger.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
-
-interface CommandOptionChoice {
-	name: string;
-	value: string | number;
-}
-
-interface CommandOptionUpdate {
-	name: string;
-	description: string;
-	type: number;
-	required: boolean;
-	default?: string;
-	choices?: CommandOptionChoice[];
-}
-
-interface CommandUpdates {
-	name?: string;
-	description?: FormDataEntryValue;
-	ephemeral?: boolean;
-	ephemeral_option?: string | null;
-	defer?: boolean;
-	context_menu_user?: boolean;
-	require_voice?: boolean;
-	action_type?: string;
-	response_type?: string;
-	response_content?: FormDataEntryValue | null;
-	options?: CommandOptionUpdate[];
-	actions?: Array<Record<string, any>>;
-	response_embed?: Record<string, any> | null;
-	default_member_permissions?: FormDataEntryValue | null;
-	dm_permission?: boolean;
-	access_rules?: { allow_roles: string[]; deny_roles: string[] };
-}
-
-/** The role rules from the Permissions section: two comma-separated lists of role ids. */
-function accessRulesFrom(formData: FormData) {
-	const deny = roleIdsFromField(formData.get('deny_roles'));
-	return {
-		// A role in both lists is denied: the safe reading of a contradiction.
-		allow_roles: roleIdsFromField(formData.get('allow_roles')).filter(
-			(id) => !deny.includes(id)
-		),
-		deny_roles: deny,
-	};
-}
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ cookies, platform, parent, params, url }) {
@@ -199,174 +154,32 @@ export const actions = {
 			formData.set('guild_id', BUILT_IN_GUILD_ID);
 		}
 
-		// Parse form data
-		const updates: CommandUpdates = {};
-		const name = formData.get('name');
-		const description = formData.get('description');
-		const ephemeral = formData.get('ephemeral') === 'true';
-		const ephemeralOption = (formData.get('ephemeral_option') as string) || null;
-		const defer = formData.get('defer') === 'true';
-		const contextMenuUser = formData.get('context_menu_user') === 'true';
-		const requireVoice = formData.get('require_voice') === 'true';
-		const actionType = formData.get('action_type');
-		const responseType = formData.get('response_type');
-		const responseContent = formData.get('response_content');
-
-		if (name) {
-			const nameRegex = /^[\w-]{1,32}$/;
-			if (!nameRegex.test(name as string)) {
-				return fail(400, { error: 'Invalid command name format' });
-			}
-			updates.name = (name as string).toLowerCase();
+		const parsed = parseCommandForm(formData);
+		if (parsed.name && !/^[\w-]{1,32}$/.test(parsed.name)) {
+			return fail(400, { error: 'Invalid command name format' });
 		}
-		if (description !== null) updates.description = description;
-		updates.ephemeral = ephemeral;
-		updates.ephemeral_option = ephemeralOption;
-		updates.defer = defer;
-		updates.context_menu_user = contextMenuUser;
-		updates.require_voice = requireVoice;
-		if (actionType) updates.action_type = actionType as string;
-		if (responseType) updates.response_type = responseType as string;
-		updates.response_content = responseContent || null;
 
-		// Parse options from form
-		const options = [];
-		const optionNames = formData.getAll('option_name[]');
-		const optionDescs = formData.getAll('option_description[]');
-		const optionTypes = formData.getAll('option_type[]');
-		const optionRequired = formData.getAll('option_required[]');
-		const optionDefaults = formData.getAll('option_default[]');
-
-		// Helper to convert UI type values to Discord type values
-		const getDiscordType = (uiType) => {
-			const typeVal = parseInt(uiType) || 3;
-			// Map UI choice types to Discord types
-			if (typeVal === 103) return 3; // CHOICE_TEXT → STRING
-			if (typeVal === 104) return 4; // CHOICE_INTEGER → INTEGER
-			return typeVal;
+		const updates: Record<string, any> = {
+			ephemeral: parsed.ephemeral,
+			ephemeral_option: parsed.ephemeralOption,
+			defer: parsed.defer,
+			context_menu_user: parsed.contextMenuUser,
+			context_menu_message: parsed.contextMenuMessage,
+			require_voice: parsed.requireVoice,
+			response_content: parsed.responseContent,
+			options: parsed.options,
+			// updateCommand builds the stored action_config from `actions`.
+			actions: parsed.actions,
+			action_type: parsed.actionType,
+			default_member_permissions: parsed.defaultMemberPermissions,
+			dm_permission: false, // Guild commands typically don't work in DMs
 		};
-
-		let defaultIndex = 0;
-		for (let i = 0; i < optionNames.length; i++) {
-			if (optionNames[i]) {
-				const isRequired = optionRequired.includes(String(i));
-				const type = getDiscordType(optionTypes[i]);
-
-				const option: CommandOptionUpdate = {
-					name: (optionNames[i] as string).toLowerCase().replace(/\s+/g, '_'),
-					description: (optionDescs[i] as string) || 'No description',
-					type: type,
-					required: isRequired,
-				};
-
-				// Only non-required options have default values in the form
-				if (!isRequired && optionDefaults[defaultIndex]) {
-					option.default = optionDefaults[defaultIndex] as string;
-				}
-				if (!isRequired) {
-					defaultIndex++;
-				}
-
-				// Parse choices if present
-				const choiceNames = formData.getAll(`option_choice_name[${i}][]`);
-				const choiceValues = formData.getAll(`option_choice_value[${i}][]`);
-				if (choiceNames.length > 0) {
-					option.choices = [];
-					for (let j = 0; j < choiceNames.length; j++) {
-						if (choiceNames[j] && choiceValues[j]) {
-							option.choices.push({
-								name: choiceNames[j] as string,
-								value:
-									type === 4
-										? parseInt(choiceValues[j] as string)
-										: (choiceValues[j] as string),
-							});
-						}
-					}
-				}
-
-				options.push(option);
-			}
-		}
-		updates.options = options;
-
-		// Parse stacked actions (new format: action_type[] and action_config.{index}.{key})
-		const actionTypes = formData.getAll('action_type[]');
-		const actions = [];
-
-		for (let i = 0; i < actionTypes.length; i++) {
-			if (actionTypes[i]) {
-				const actionConfig = {};
-				for (const [key, value] of formData.entries()) {
-					const prefix = `action_config.${i}.`;
-					if (key.startsWith(prefix)) {
-						const configKey = key.replace(prefix, '');
-						actionConfig[configKey] = value;
-					}
-				}
-
-				const group =
-					(formData.get(`action_group.${i}`) || 'default').toString().trim() || 'default';
-				const conditionMode = (
-					formData.get(`action_condition_mode.${i}`) || 'always'
-				).toString();
-				const conditionOption = (formData.get(`action_condition_option.${i}`) || '')
-					.toString()
-					.trim();
-				const conditionValue = (
-					formData.get(`action_condition_value.${i}`) || ''
-				).toString();
-
-				actions.push({
-					type: actionTypes[i],
-					config: actionConfig,
-					group,
-					condition: {
-						mode: conditionMode,
-						option: conditionOption,
-						value: conditionValue,
-					},
-				});
-			}
-		}
-
-		// Store actions as the new format
-		updates.actions = actions;
-		// For backwards compatibility, also set legacy action_type field
-		if (actions.length === 1) {
-			updates.action_type = actions[0].type;
-			// Don't set action_config here - it will be built in updateCommand
-		} else if (actions.length === 0) {
-			updates.action_type = 'NONE';
-		} else {
-			updates.action_type = 'MULTIPLE';
-		}
-
-		// Parse response embed if needed
-		if (responseType === 'embed') {
-			const embedTitle = formData.get('embed_title');
-			const embedDescription = formData.get('embed_description');
-			const embedColor = formData.get('embed_color');
-
-			if (embedTitle || embedDescription) {
-				updates.response_embed = {
-					title: embedTitle || undefined,
-					description: embedDescription || undefined,
-					color: embedColor
-						? parseInt((embedColor as string).replace('#', ''), 16)
-						: 0x5865f2,
-				};
-			} else {
-				updates.response_embed = null;
-			}
-		}
-
-		// Parse permissions
-		const defaultMemberPermissions = formData.get('default_member_permissions') || null;
-		updates.default_member_permissions = defaultMemberPermissions;
+		if (parsed.name) updates.name = parsed.name.toLowerCase();
+		if (formData.get('description') !== null) updates.description = parsed.description;
+		if (formData.get('response_type')) updates.response_type = parsed.responseType;
+		if (parsed.responseType === 'embed') updates.response_embed = parsed.responseEmbed;
 		// Role ids belong to one server, so a global built-in row never carries them.
-		if (!isBuiltIn) updates.access_rules = accessRulesFrom(formData);
-		updates.dm_permission = false; // Guild commands typically don't work in DMs
+		if (!isBuiltIn) updates.access_rules = parsed.accessRules;
 
 		try {
 			const result = await updateCommand(

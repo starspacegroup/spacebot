@@ -1,5 +1,5 @@
 <script lang="ts">
-	import MemberLink from '$lib/components/MemberLink.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import { onMount } from 'svelte';
 	import { log } from '$lib/log.js';
 	import { formatDate as tzFormatDate, getTimezoneAbbreviation } from '$lib/timezone.js';
@@ -7,7 +7,8 @@
 		getDiscordCategoryMeta,
 		getDiscordEventTypeMeta,
 	} from '$lib/discord/event-metadata.js';
-	import { getAvatarUrl, useDefaultAvatar } from '$lib/utils/avatar.js';
+	import { targetIsMember } from '$lib/members/target.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -577,25 +578,26 @@
 										<div class="user-info">
 											{#if log.actor_id}
 												<img
-													src={getAvatarUrl(
-														log.actor_id,
-														log.actor_avatar,
-														log.actor_discriminator,
-														32
-													)}
+													use:memberAvatar={{
+														serverId: data.serverId,
+														id: log.actor_id,
+														avatar: log.actor_avatar,
+														discriminator: log.actor_discriminator,
+														size: 32,
+													}}
 													alt="{log.actor_name}'s avatar"
 													class="user-avatar"
-													onerror={(e) =>
-														useDefaultAvatar(e, log.actor_id)}
 												/>
 											{/if}
 											<div class="user-text">
 												<span class="user-tag"
-													><MemberLink
+													><MemberName
+														serverId={data.serverId}
 														id={log.actor_id}
-														label={log.actor_name}
-														>{log.actor_name}</MemberLink
-													></span
+														name={log.actor_name}
+														avatar={log.actor_avatar}
+														discriminator={log.actor_discriminator}
+													/></span
 												>
 												{#if log.actor_id}
 													<span class="user-id">{log.actor_id}</span>
@@ -608,7 +610,13 @@
 								</td>
 								<td class="target-cell">
 									{#if log.target_name}
-										<span class="target-name">{log.target_name}</span>
+										<span class="target-name"
+											>{#if targetIsMember(log)}<MemberName
+													serverId={data.serverId}
+													id={log.target_id}
+													name={log.target_name}
+												/>{:else}{log.target_name}{/if}</span
+										>
 										{#if log.target_id}
 											<span class="target-id">{log.target_id}</span>
 										{/if}
