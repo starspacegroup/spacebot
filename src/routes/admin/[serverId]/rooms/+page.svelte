@@ -2,6 +2,16 @@
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
+	import {
+		Badge,
+		Button,
+		Checkbox,
+		EmptyState,
+		Field,
+		Fieldset,
+		Select,
+	} from '$lib/components/ui';
 
 	const { data, form } = $props();
 
@@ -44,6 +54,7 @@
 				'rename',
 				'invite',
 				'kick',
+				'disconnect',
 				'mute',
 				'unmute',
 				'lock',
@@ -70,6 +81,27 @@
 			lobby_channel_id: preset.lobby_channel_id || '',
 			default_user_limit: preset.default_user_limit ?? '',
 		};
+	}
+
+	/** What each owner verb means, shown beside its checkbox. */
+	const VERB_LABELS = {
+		rename: 'Rename the room',
+		invite: 'Invite people',
+		kick: 'Remove a member (blocks them from rejoining)',
+		disconnect: 'Disconnect a member from voice (they can rejoin)',
+		lock: 'Lock and unlock',
+		limit: 'Set the user limit',
+		transfer: 'Hand the room to someone else',
+		extend: 'Extend its lifetime',
+		delete: 'Delete the room',
+		mute: 'Take a microphone away',
+		unmute: 'Hand out a microphone',
+	};
+
+	/** READ_MESSAGE_HISTORY → Read message history. */
+	function humanize(name) {
+		const words = String(name).toLowerCase().replace(/_/g, ' ');
+		return words.charAt(0).toUpperCase() + words.slice(1);
 	}
 
 	function toggle(list, value) {
@@ -123,36 +155,33 @@
 	<section class="presets-section">
 		<div class="section-header">
 			<h2>Presets</h2>
-			<button class="btn btn-primary" onclick={startCreate}>+ New preset</button>
+			<Button onclick={startCreate}>+ New preset</Button>
 		</div>
 
 		{#if data.presets.length === 0}
-			<div class="empty-state">
-				<span class="empty-icon">🚪</span>
-				<p>No room presets yet.</p>
-				<span class="empty-hint">
-					Add one, then enable the <code>/room</code> command for this server.
-				</span>
-			</div>
+			<EmptyState
+				title="No room presets yet"
+				body="Add one, then enable the /room command for this server."
+			/>
 		{:else}
 			<div class="preset-list">
 				{#each data.presets as preset (preset.id)}
 					<div class="preset-card" class:disabled={!preset.enabled}>
 						<div class="preset-head">
 							<h3>{preset.name}</h3>
-							<span class="badge">
+							<Badge>
 								{preset.channel_type === data.channelTypes.voice ? 'Voice' : 'Text'}
-							</span>
-							<span class="badge">{preset.lifetime_mode}</span>
-							<span class="badge">{preset.default_visibility || 'private'}</span>
+							</Badge>
+							<Badge>{preset.lifetime_mode}</Badge>
+							<Badge>{preset.default_visibility || 'private'}</Badge>
 							{#if preset.channel_type === data.channelTypes.voice && preset.default_voice_mode && preset.default_voice_mode !== 'open'}
-								<span class="badge"
-									>{preset.default_voice_mode === 'ptt'
+								<Badge>
+									{preset.default_voice_mode === 'ptt'
 										? 'push to talk'
-										: 'listen only'}</span
-								>
+										: 'listen only'}
+								</Badge>
 							{/if}
-							{#if !preset.enabled}<span class="badge badge-off">Disabled</span>{/if}
+							{#if !preset.enabled}<Badge tone="warning">Disabled</Badge>{/if}
 						</div>
 
 						<p class="preset-meta">
@@ -179,19 +208,12 @@
 						</p>
 
 						<div class="preset-actions">
-							<button class="btn btn-small" onclick={() => startEdit(preset)}>
+							<Button variant="secondary" size="sm" onclick={() => startEdit(preset)}>
 								Edit
-							</button>
-							<form
-								method="POST"
-								action="?/deletePreset"
-								use:enhance
-								class="inline-form"
-							>
+							</Button>
+							<form method="POST" action="?/deletePreset" use:enhance>
 								<input type="hidden" name="presetId" value={preset.id} />
-								<button class="btn btn-small btn-danger" type="submit">
-									Delete
-								</button>
+								<Button variant="danger" size="sm" type="submit">Delete</Button>
 							</form>
 						</div>
 					</div>
@@ -213,98 +235,103 @@
 					<input type="hidden" name="presetId" value={editing.id} />
 				{/if}
 
-				<div class="grid">
-					<label class="field">
-						<span>Name</span>
-						<input name="name" bind:value={editing.name} required />
-					</label>
-
-					<label class="field">
-						<span>Channel type</span>
-						<select name="channel_type" bind:value={editing.channel_type}>
+				<Fieldset title="Basics">
+					<div class="grid">
+						<Field label="Name" name="name" bind:value={editing.name} required />
+						<Select
+							label="Channel type"
+							name="channel_type"
+							bind:value={editing.channel_type}
+						>
 							<option value={data.channelTypes.voice}>Voice</option>
 							<option value={data.channelTypes.text}>Text</option>
-						</select>
-					</label>
+						</Select>
+						<Field
+							label="Name pattern"
+							name="name_pattern"
+							bind:value={editing.name_pattern}
+							hint="Variables like {'{user.name}'} are expanded."
+						/>
+						<Field
+							label="Default user limit"
+							name="default_user_limit"
+							type="number"
+							min={0}
+							max={99}
+							bind:value={editing.default_user_limit}
+							hint="0 or blank means no limit."
+						/>
+					</div>
+				</Fieldset>
 
-					<label class="field">
-						<span>Where rooms go</span>
-						<select name="category_mode" bind:value={editing.category_mode}>
-							<option value="own">Its own category, made by SpaceBot</option>
-							<option value="per_user">A category for each member</option>
-							<option value="existing">A category you already have</option>
-						</select>
-						<small>
-							{editing.category_mode === 'own'
+				<Fieldset title="Where rooms go">
+					<div class="grid">
+						<Select
+							label="Placement"
+							name="category_mode"
+							bind:value={editing.category_mode}
+							hint={editing.category_mode === 'own'
 								? 'SpaceBot makes the category on first use and adds another once Discord’s 50-channel cap is hit.'
 								: editing.category_mode === 'per_user'
 									? 'Each member’s rooms go in a category of their own, removed when their last room closes.'
-									: 'Rooms are created under the category you pick below.'}
-						</small>
-					</label>
+									: 'Rooms are created under the category you pick.'}
+						>
+							<option value="own">Its own category, made by SpaceBot</option>
+							<option value="per_user">A category for each member</option>
+							<option value="existing">A category you already have</option>
+						</Select>
 
-					{#if editing.category_mode === 'own'}
-						<label class="field">
-							<span>Category name</span>
-							<input
+						{#if editing.category_mode === 'own'}
+							<Field
+								label="Category name"
 								name="category_name"
 								bind:value={editing.category_name}
 								placeholder={editing.name || 'Rooms'}
+								hint="Blank uses the preset’s own name."
 							/>
-							<small>Blank uses the preset’s own name.</small>
-						</label>
-					{:else if editing.category_mode === 'per_user'}
-						<label class="field">
-							<span>Category name</span>
-							<input
+						{:else if editing.category_mode === 'per_user'}
+							<Field
+								label="Category name"
 								name="category_name"
 								bind:value={editing.category_name}
 								placeholder={"{user}'s rooms"}
+								hint="{'{user}'} becomes the member’s name."
 							/>
-							<small><code>{'{user}'}</code> becomes the member’s name.</small>
-						</label>
-					{:else}
-						<label class="field">
-							<span>Category</span>
-							<select name="parent_id" bind:value={editing.parent_id}>
+						{:else}
+							<Select
+								label="Category"
+								name="parent_id"
+								bind:value={editing.parent_id}
+							>
 								<option value="">(none)</option>
 								{#each categories as category (category.id)}
 									<option value={category.id}>{category.name}</option>
 								{/each}
-							</select>
-						</label>
-					{/if}
+							</Select>
+						{/if}
 
-					<label class="field">
-						<span>Name pattern</span>
-						<input name="name_pattern" bind:value={editing.name_pattern} />
-						<small>Variables like <code>{'{user.name}'}</code> are expanded.</small>
-					</label>
-
-					<label class="field">
-						<span>Join-to-create lobby</span>
-						<select name="lobby_channel_id" bind:value={editing.lobby_channel_id}>
+						<Select
+							label="Join-to-create lobby"
+							name="lobby_channel_id"
+							bind:value={editing.lobby_channel_id}
+							hint="Joining this channel makes a room and moves the member into it."
+						>
 							<option value="">(no lobby)</option>
 							{#each voiceChannels as channel (channel.id)}
 								<option value={channel.id}>{channel.name}</option>
 							{/each}
-						</select>
-						<small
-							>Joining this channel makes a room and moves the member into it.</small
-						>
-					</label>
+						</Select>
+					</div>
+				</Fieldset>
 
-					<fieldset class="subsection">
-						<legend>What a new room is like</legend>
-						<p class="hint">
-							The default applies to every room. Tick the box to let the member
-							creating one choose something else with <code>/room create</code>. A
-							join-to-create lobby has nobody to ask, so it always takes the default.
-						</p>
-
-						<label class="field">
-							<span>Visibility</span>
-							<select
+				<Fieldset
+					title="What a new room is like"
+					hint="The default applies to every room. Switch on “Let the member choose” to let whoever creates one pick something else with /room create. A join-to-create lobby has nobody to ask, so it always takes the default."
+				>
+					<div class="grid">
+						<div class="stack">
+							<Select
+								label="Visibility"
 								name="default_visibility"
 								bind:value={editing.default_visibility}
 							>
@@ -312,24 +339,25 @@
 									>Private — only people the owner invites</option
 								>
 								<option value="public">Public — anyone can see and join</option>
-							</select>
-						</label>
-
-						<label class="check">
-							<input
-								type="checkbox"
+							</Select>
+							<Switch
 								name="allow_visibility_choice"
+								label="Let the member choose"
 								bind:checked={editing.allow_visibility_choice}
 							/>
-							<span>Let the member choose</span>
-						</label>
+						</div>
 
 						{#if editing.channel_type === data.channelTypes.voice}
-							<label class="field">
-								<span>Voice mode</span>
-								<select
+							<div class="stack">
+								<Select
+									label="Voice mode"
 									name="default_voice_mode"
 									bind:value={editing.default_voice_mode}
+									hint={editing.default_voice_mode === 'ptt'
+										? 'Denies Use Voice Activity, so Discord requires push-to-talk.'
+										: editing.default_voice_mode === 'listen'
+											? 'Everyone arrives unable to speak. The owner grants the mic per person with /room unmute.'
+											: 'Discord’s normal behaviour.'}
 								>
 									<option value="open">Open mic</option>
 									<option value="ptt"
@@ -338,264 +366,195 @@
 									<option value="listen"
 										>Listen only — the owner hands out the mic</option
 									>
-								</select>
-								<small>
-									{editing.default_voice_mode === 'ptt'
-										? 'Denies Use Voice Activity, so Discord requires push-to-talk.'
-										: editing.default_voice_mode === 'listen'
-											? 'Everyone arrives unable to speak. The owner grants the mic per person with /room unmute.'
-											: 'Discord’s normal behaviour.'}
-								</small>
-							</label>
-
-							<label class="check">
-								<input
-									type="checkbox"
+								</Select>
+								<Switch
 									name="allow_voice_mode_choice"
+									label="Let the member choose"
 									bind:checked={editing.allow_voice_mode_choice}
 								/>
-								<span>Let the member choose</span>
-							</label>
+							</div>
 						{/if}
-					</fieldset>
+					</div>
+				</Fieldset>
 
-					<label class="field">
-						<span>Default user limit</span>
-						<input
-							name="default_user_limit"
-							type="number"
-							min="0"
-							max="99"
-							bind:value={editing.default_user_limit}
-						/>
-					</label>
-
-					<label class="field">
-						<span>Lifetime</span>
-						<select name="lifetime_mode" bind:value={editing.lifetime_mode}>
+				<Fieldset title="Lifetime">
+					<div class="grid">
+						<Select
+							label="Closes"
+							name="lifetime_mode"
+							bind:value={editing.lifetime_mode}
+							hint={editing.channel_type === data.channelTypes.text
+								? 'Text rooms have no occupancy, so idle uses the fixed lifetime.'
+								: ''}
+						>
 							<option value="idle">Idle — closes once empty</option>
 							<option value="fixed">Fixed — closes after a set time</option>
 							<option value="manual">Manual — never closes on its own</option>
-						</select>
-						{#if editing.channel_type === data.channelTypes.text}
-							<small>Text rooms have no occupancy, so idle uses the fixed TTL.</small>
-						{/if}
-					</label>
-
-					<label class="field">
-						<span>Fixed lifetime (minutes)</span>
-						<input
+						</Select>
+						<Field
+							label="Fixed lifetime (minutes)"
 							name="ttl_minutes"
 							type="number"
-							min="1"
+							min={1}
 							bind:value={editing.ttl_minutes}
 						/>
-					</label>
-
-					<label class="field">
-						<span>Idle window (minutes)</span>
-						<input
+						<Field
+							label="Idle window (minutes)"
 							name="idle_minutes"
 							type="number"
-							min="1"
+							min={1}
 							bind:value={editing.idle_minutes}
 						/>
-					</label>
-
-					<label class="field">
-						<span>Grace window (minutes)</span>
-						<input
+						<Field
+							label="Grace window (minutes)"
 							name="grace_minutes"
 							type="number"
-							min="0"
+							min={0}
 							bind:value={editing.grace_minutes}
+							hint="A new room is never closed inside this window."
 						/>
-						<small>A new room is never closed inside this window.</small>
-					</label>
-
-					<label class="field">
-						<span>Extension length (minutes)</span>
-						<input
+						<Field
+							label="Extension length (minutes)"
 							name="extend_minutes"
 							type="number"
-							min="1"
+							min={1}
 							bind:value={editing.extend_minutes}
 						/>
-					</label>
-
-					<label class="field">
-						<span>Max extensions</span>
-						<input
+						<Field
+							label="Max extensions"
 							name="max_extensions"
 							type="number"
-							min="0"
+							min={0}
 							bind:value={editing.max_extensions}
 						/>
-					</label>
+					</div>
+				</Fieldset>
 
-					<label class="field">
-						<span>Rooms per member</span>
-						<input
+				<Fieldset title="Limits">
+					<div class="grid">
+						<Field
+							label="Rooms per member"
 							name="max_per_user"
 							type="number"
-							min="1"
+							min={1}
 							bind:value={editing.max_per_user}
 						/>
-					</label>
-
-					<label class="field">
-						<span>Rooms per server</span>
-						<input
+						<Field
+							label="Rooms per server"
 							name="max_per_guild"
 							type="number"
-							min="1"
+							min={1}
 							bind:value={editing.max_per_guild}
+							hint="Discord caps a server at 500 channels and a category at 50."
 						/>
-						<small>Discord caps a server at 500 channels and a category at 50.</small>
-					</label>
-
-					<label class="field">
-						<span>Renames allowed</span>
-						<input
+						<Field
+							label="Renames allowed"
 							name="max_renames"
 							type="number"
-							min="0"
+							min={0}
 							bind:value={editing.max_renames}
+							hint="Discord throttles renames to 2 per 10 minutes per channel."
 						/>
-						<small>Discord throttles renames to 2 per 10 minutes per channel.</small>
-					</label>
+					</div>
+				</Fieldset>
+
+				<Fieldset
+					title="Who may create a room"
+					hint="Leave both lists empty to allow anyone who can use the command. A denied role always wins."
+				>
+					<div class="check-grid">
+						{#each roles as item (item.id)}
+							<Checkbox
+								name="allow_role_ids"
+								value={item.id}
+								label={item.name}
+								checked={editing.allow_role_ids.includes(item.id)}
+								onchange={() =>
+									(editing.allow_role_ids = toggle(
+										editing.allow_role_ids,
+										item.id
+									))}
+							/>
+						{/each}
+					</div>
+				</Fieldset>
+
+				<Fieldset title="Roles that may never create a room">
+					<div class="check-grid">
+						{#each roles as item (item.id)}
+							<Checkbox
+								name="deny_role_ids"
+								value={item.id}
+								label={item.name}
+								checked={editing.deny_role_ids.includes(item.id)}
+								onchange={() =>
+									(editing.deny_role_ids = toggle(
+										editing.deny_role_ids,
+										item.id
+									))}
+							/>
+						{/each}
+					</div>
+				</Fieldset>
+
+				<Fieldset
+					title="What the creator may do"
+					hint="Remove blocks the member from the room for good. Disconnect only drops them from voice, and they can rejoin. Moderators with Manage Channels can always do both."
+				>
+					<div class="check-grid">
+						{#each data.verbs as item (item)}
+							<Checkbox
+								name="owner_can"
+								value={item}
+								label={VERB_LABELS[item] ?? item}
+								checked={editing.owner_can.includes(item)}
+								onchange={() =>
+									(editing.owner_can = toggle(editing.owner_can, item))}
+							/>
+						{/each}
+					</div>
+				</Fieldset>
+
+				<Fieldset
+					title="Permissions granted to the creator"
+					hint="Manage Channels is never granted. Every action runs through SpaceBot with an ownership check, so the room can’t be edited or deleted out from under it."
+				>
+					<div class="check-grid">
+						{#each data.permissions as item (item)}
+							<Checkbox
+								name="owner_allow"
+								value={item}
+								label={humanize(item)}
+								checked={editing.owner_allow.includes(item)}
+								onchange={() =>
+									(editing.owner_allow = toggle(editing.owner_allow, item))}
+							/>
+						{/each}
+					</div>
+				</Fieldset>
+
+				<Fieldset title="Denied to @everyone">
+					<div class="check-grid">
+						{#each data.permissions as item (item)}
+							<Checkbox
+								name="everyone_deny"
+								value={item}
+								label={humanize(item)}
+								checked={editing.everyone_deny.includes(item)}
+								onchange={() =>
+									(editing.everyone_deny = toggle(editing.everyone_deny, item))}
+							/>
+						{/each}
+					</div>
+				</Fieldset>
+
+				<div class="enabled-row">
+					<Switch name="enabled" label="Enabled" bind:checked={editing.enabled} />
 				</div>
 
-				<fieldset class="checks">
-					<legend>Who may create a room</legend>
-					<p class="hint">
-						Leave both empty to allow anyone who can use the command. A denied role
-						always wins.
-					</p>
-					<div class="check-grid">
-						{#each roles as role (role.id)}
-							<label class="check">
-								<input
-									type="checkbox"
-									name="allow_role_ids"
-									value={role.id}
-									checked={editing.allow_role_ids.includes(role.id)}
-									onchange={() =>
-										(editing.allow_role_ids = toggle(
-											editing.allow_role_ids,
-											role.id
-										))}
-								/>
-								<span>{role.name}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-
-				<fieldset class="checks">
-					<legend>Roles that may never create a room</legend>
-					<div class="check-grid">
-						{#each roles as role (role.id)}
-							<label class="check">
-								<input
-									type="checkbox"
-									name="deny_role_ids"
-									value={role.id}
-									checked={editing.deny_role_ids.includes(role.id)}
-									onchange={() =>
-										(editing.deny_role_ids = toggle(
-											editing.deny_role_ids,
-											role.id
-										))}
-								/>
-								<span>{role.name}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-
-				<fieldset class="checks">
-					<legend>What the creator may do</legend>
-					<div class="check-grid">
-						{#each data.verbs as verb (verb)}
-							<label class="check">
-								<input
-									type="checkbox"
-									name="owner_can"
-									value={verb}
-									checked={editing.owner_can.includes(verb)}
-									onchange={() =>
-										(editing.owner_can = toggle(editing.owner_can, verb))}
-								/>
-								<span>{verb}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-
-				<fieldset class="checks">
-					<legend>Permissions granted to the creator</legend>
-					<p class="hint">
-						Manage Channels is never granted — every action runs through SpaceBot with
-						an ownership check, so the room can't be edited or deleted out from under
-						it.
-					</p>
-					<div class="check-grid">
-						{#each data.permissions as permission (permission)}
-							<label class="check">
-								<input
-									type="checkbox"
-									name="owner_allow"
-									value={permission}
-									checked={editing.owner_allow.includes(permission)}
-									onchange={() =>
-										(editing.owner_allow = toggle(
-											editing.owner_allow,
-											permission
-										))}
-								/>
-								<span>{permission}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-
-				<fieldset class="checks">
-					<legend>Denied to @everyone</legend>
-					<div class="check-grid">
-						{#each data.permissions as permission (permission)}
-							<label class="check">
-								<input
-									type="checkbox"
-									name="everyone_deny"
-									value={permission}
-									checked={editing.everyone_deny.includes(permission)}
-									onchange={() =>
-										(editing.everyone_deny = toggle(
-											editing.everyone_deny,
-											permission
-										))}
-								/>
-								<span>{permission}</span>
-							</label>
-						{/each}
-					</div>
-				</fieldset>
-
-				<label class="check standalone">
-					<input type="checkbox" name="enabled" checked={editing.enabled} />
-					<span>Enabled</span>
-				</label>
-
 				<div class="editor-actions">
-					<button class="btn btn-primary" type="submit">Save preset</button>
-					<button
-						class="btn btn-secondary"
-						type="button"
-						onclick={() => (editing = null)}
-					>
-						Cancel
-					</button>
+					<Button type="submit">Save preset</Button>
+					<Button variant="secondary" onclick={() => (editing = null)}>Cancel</Button>
 				</div>
 			</form>
 		</section>
@@ -659,6 +618,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 1rem;
 		margin-bottom: 1rem;
 	}
 
@@ -668,25 +628,6 @@
 		margin: 0;
 		font-size: 1.1rem;
 		color: var(--color-text);
-	}
-
-	.empty-state {
-		text-align: center;
-		padding: 2.5rem 1rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
-		color: var(--color-text-muted);
-	}
-
-	.empty-icon {
-		font-size: 2rem;
-		display: block;
-		margin-bottom: 0.5rem;
-	}
-
-	.empty-hint {
-		font-size: 0.85rem;
 	}
 
 	.preset-list {
@@ -719,21 +660,6 @@
 		color: var(--color-text);
 	}
 
-	.badge {
-		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		padding: 0.15rem 0.45rem;
-		border-radius: var(--radius-md);
-		background: var(--color-surface-elevated);
-		color: var(--color-text-muted);
-		border: 1px solid var(--color-border);
-	}
-
-	.badge-off {
-		color: #f59e0b;
-	}
-
 	.preset-meta {
 		margin: 0.5rem 0 0 0;
 		font-size: 0.85rem;
@@ -746,10 +672,6 @@
 		margin-top: 0.75rem;
 	}
 
-	.inline-form {
-		display: inline;
-	}
-
 	.editor {
 		margin-top: 2rem;
 		background: var(--color-surface);
@@ -758,83 +680,32 @@
 		padding: 1.25rem;
 	}
 
+	/* Each fieldset is its own block; the form just spaces them. */
+	.editor form {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 		gap: 1rem;
-		margin: 1rem 0;
 	}
 
-	.field {
+	.stack {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
+		gap: 0.75rem;
+		min-width: 0;
 	}
 
-	.field input,
-	.field select {
-		padding: 0.5rem;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-border);
-		background: var(--color-surface-elevated);
-		color: var(--color-text);
-	}
-
-	.field small {
-		font-size: 0.75rem;
-		opacity: 0.8;
-	}
-
-	.checks {
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		padding: 0.75rem 1rem 1rem;
-		margin-bottom: 1rem;
-	}
-
-	/* Sits inside the field grid, so it spans every column rather than
-	   squeezing its own selects into one 220px track. */
-	.subsection {
-		grid-column: 1 / -1;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		padding: 0.75rem 1rem 1rem;
-		display: flex;
-		flex-direction: column;
-		gap: 0.6rem;
-	}
-
-	.subsection legend,
-	.checks legend {
-		font-size: 0.85rem;
-		color: var(--color-text);
-		padding: 0 0.35rem;
-	}
-
-	.hint {
-		margin: 0 0 0.6rem 0;
-		font-size: 0.78rem;
-		color: var(--color-text-muted);
-	}
-
+	/* 220px fits READ_MESSAGE_HISTORY-length names; Checkbox wraps the rest. */
 	.check-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-		gap: 0.35rem;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.82rem;
-		color: var(--color-text-muted);
-	}
-
-	.check.standalone {
-		margin-bottom: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+		gap: 0.25rem;
 	}
 
 	.editor-actions {
