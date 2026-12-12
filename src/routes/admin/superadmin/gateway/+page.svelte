@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { formatDate as tzFormatDate } from '$lib/timezone.js';
 	import ChartTooltip from '$lib/components/charts/ChartTooltip.svelte';
+	import AreaChart from '$lib/components/charts/AreaChart.svelte';
+	import { bucketSeries } from '$lib/status/host-series.js';
 
 	const { data } = $props();
 
@@ -45,6 +47,18 @@
 		{ value: '7d', label: '7 Days' },
 		{ value: '30d', label: '30 Days' },
 	];
+
+	// VM resource series, bucketed so a 30-day range still draws a readable line.
+	const hostSeries = $derived({
+		cpu: bucketSeries(chartData, 'host_cpu_percent', selectedRange),
+		load: bucketSeries(chartData, 'host_load1', selectedRange),
+		memory: bucketSeries(chartData, 'host_mem_percent', selectedRange),
+		disk: bucketSeries(chartData, 'host_disk_percent', selectedRange),
+		process: bucketSeries(chartData, 'process_rss_mb', selectedRange),
+	});
+	const latestHost = $derived(
+		[...chartData].reverse().find((row) => row.host_mem_percent != null) ?? null
+	);
 
 	const intervalOptions = [
 		{ value: 30, label: '30 seconds' },
@@ -624,6 +638,107 @@
 				</div>
 			{/if}
 		</div>
+	</section>
+
+	<!-- VM Resources -->
+	<section class="stats-section">
+		<h2 class="section-title">
+			<span class="section-icon">🖥️</span>
+			VM Resources
+		</h2>
+
+		{#if latestHost}
+			<div class="stats-grid stats-grid-small">
+				<div class="stat-card-mini">
+					<span class="stat-label">CPU</span>
+					<span class="stat-value">{latestHost.host_cpu_percent ?? '—'}%</span>
+				</div>
+				<div class="stat-card-mini">
+					<span class="stat-label">Load (1 min)</span>
+					<span class="stat-value">{latestHost.host_load1 ?? '—'}</span>
+				</div>
+				<div class="stat-card-mini">
+					<span class="stat-label">Memory</span>
+					<span class="stat-value"
+						>{latestHost.host_mem_percent}% · {latestHost.host_mem_used_mb} /
+						{latestHost.host_mem_total_mb} MB</span
+					>
+				</div>
+				<div class="stat-card-mini">
+					<span class="stat-label">Disk</span>
+					<span class="stat-value">{latestHost.host_disk_percent ?? '—'}%</span>
+				</div>
+				<div class="stat-card-mini">
+					<span class="stat-label">Gateway process</span>
+					<span class="stat-value">{latestHost.process_rss_mb ?? '—'} MB</span>
+				</div>
+			</div>
+
+			<div class="host-charts">
+				<div>
+					<h3 class="host-chart-title">CPU</h3>
+					<AreaChart
+						data={hostSeries.cpu}
+						color="#5865F2"
+						gradientId="hostCpu"
+						unit="%"
+						{loading}
+						showPoints={false}
+					/>
+				</div>
+				<div>
+					<h3 class="host-chart-title">Memory</h3>
+					<AreaChart
+						data={hostSeries.memory}
+						color="#57F287"
+						gradientId="hostMem"
+						unit="%"
+						{loading}
+						showPoints={false}
+					/>
+				</div>
+				<div>
+					<h3 class="host-chart-title">Disk</h3>
+					<AreaChart
+						data={hostSeries.disk}
+						color="#FEE75C"
+						gradientId="hostDisk"
+						unit="%"
+						{loading}
+						showPoints={false}
+					/>
+				</div>
+				<div>
+					<h3 class="host-chart-title">Load average (1 min)</h3>
+					<AreaChart
+						data={hostSeries.load}
+						color="#EB459E"
+						gradientId="hostLoad"
+						{loading}
+						showPoints={false}
+					/>
+				</div>
+				<div>
+					<h3 class="host-chart-title">Gateway process memory (MB)</h3>
+					<AreaChart
+						data={hostSeries.process}
+						color="#F2994A"
+						gradientId="hostRss"
+						unit=" MB"
+						{loading}
+						showPoints={false}
+					/>
+				</div>
+			</div>
+		{:else}
+			<div class="chart-empty">
+				<p>No VM stats in this range yet.</p>
+				<p class="chart-empty-hint">
+					The gateway process sends CPU, memory and disk figures with each benchmark
+					snapshot, every {benchmarkInterval} seconds, once it is running this version.
+				</p>
+			</div>
+		{/if}
 	</section>
 
 	<!-- Recent Snapshots Table -->
@@ -1676,5 +1791,19 @@
 		color: inherit;
 		cursor: pointer;
 		margin-left: auto;
+	}
+
+	.host-charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 1.25rem;
+		margin-top: 1rem;
+	}
+
+	.host-chart-title {
+		margin: 0 0 0.4rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text);
 	}
 </style>
