@@ -445,6 +445,8 @@ export async function runRoomVerb({
 				return await verbInvite({ discord, room, options, reason });
 			case 'kick':
 				return await verbKick({ discord, room, guildId, actorId, options, reason });
+			case 'disconnect':
+				return await verbDisconnect({ discord, room, guildId, actorId, options, reason });
 			case 'lock':
 				return await verbLock({ db, discord, room, preset, guildId, lock: true, reason });
 			case 'unlock':
@@ -523,6 +525,43 @@ async function verbInvite({ discord, room, options, reason }): Promise<RoomOpera
 	);
 
 	return { success: true, response: { content: `✅ <@${userId}> can join now.` } };
+}
+
+/**
+ * Drop someone out of the voice channel without touching their access: they can
+ * rejoin straight away. `kick` is the one that shuts the door behind them.
+ */
+async function verbDisconnect({
+	discord,
+	room,
+	guildId,
+	actorId,
+	options,
+	reason,
+}): Promise<RoomOperationResult> {
+	if (Number(room.channel_type) !== CHANNEL_TYPE_VOICE) {
+		return { success: false, error: 'Only voice rooms have anybody to disconnect.' };
+	}
+	const userId = options.user ? String(options.user) : null;
+	if (!userId) return { success: false, error: 'Say who to disconnect.' };
+	if (userId === String(actorId)) {
+		return { success: false, error: "You can't disconnect yourself — just leave." };
+	}
+	if (userId === String(room.owner_user_id)) {
+		return { success: false, error: "You can't disconnect the room's owner." };
+	}
+
+	const guild = await discord.guilds.fetch(guildId);
+	const member = await guild.members.fetch(userId);
+	if (member?.voice?.channelId !== String(room.channel_id)) {
+		return { success: false, error: "They aren't in this room's voice channel." };
+	}
+	await member.voice.disconnect(reason);
+
+	return {
+		success: true,
+		response: { content: `🔌 <@${userId}> was disconnected. They can rejoin.` },
+	};
 }
 
 async function verbKick({

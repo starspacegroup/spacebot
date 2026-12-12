@@ -19,6 +19,7 @@ export const ROOM_VERBS = [
 	'rename',
 	'invite',
 	'kick',
+	'disconnect',
 	'lock',
 	'limit',
 	'transfer',

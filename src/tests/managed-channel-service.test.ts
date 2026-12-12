@@ -45,7 +45,17 @@ function preset(overrides: Record<string, any> = {}) {
 		default_user_limit: null,
 		allow_role_ids: [],
 		deny_role_ids: [],
-		owner_can: ['rename', 'invite', 'kick', 'lock', 'limit', 'transfer', 'extend', 'delete'],
+		owner_can: [
+			'rename',
+			'invite',
+			'kick',
+			'disconnect',
+			'lock',
+			'limit',
+			'transfer',
+			'extend',
+			'delete',
+		],
 		owner_allow: ['VIEW_CHANNEL', 'CONNECT'],
 		everyone_deny: ['VIEW_CHANNEL', 'CONNECT'],
 		...overrides,
@@ -824,6 +834,36 @@ describe('room verbs', () => {
 		expect(result.success).toBe(true);
 		expect(discord.permissionCalls[0].perms.deny).toBe(String(VIEW_CHANNEL | CONNECT));
 		expect(discord.disconnects).toEqual(['pest']);
+	});
+
+	it('disconnects from voice without touching access', async () => {
+		const discord = fakeDiscord();
+		const result = await runRoomVerb({
+			db,
+			discord,
+			guildId: 'g1',
+			actorId: 'owner1',
+			verb: 'disconnect',
+			options: { user: 'pest' },
+		});
+
+		expect(result.success).toBe(true);
+		expect(discord.permissionCalls).toHaveLength(0);
+		expect(discord.disconnects).toEqual(['pest']);
+	});
+
+	it('refuses to disconnect yourself or the room owner', async () => {
+		const discord = fakeDiscord();
+		const self = await runRoomVerb({
+			db,
+			discord,
+			guildId: 'g1',
+			actorId: 'owner1',
+			verb: 'disconnect',
+			options: { user: 'owner1' },
+		});
+		expect(self.success).toBe(false);
+		expect(discord.disconnects).toHaveLength(0);
 	});
 
 	it('refuses to kick yourself or the room owner', async () => {

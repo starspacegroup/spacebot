@@ -21,8 +21,12 @@ owner turns it on under Commands (migration 0123; servers that already had a
 preset or a room kept it on). A guild enables it like any other
 built-in command; per-guild enable/disable and the Discord permission gate come
 from `built_in_command_overrides`. Its subcommands are `create`, `rename`,
-`invite`, `kick`, `mute`, `unmute`, `lock`, `unlock`, `limit`, `transfer`,
+`invite`, `kick`, `disconnect`, `mute`, `unmute`, `lock`, `unlock`, `limit`, `transfer`,
 `extend` and `delete`.
+
+`kick` removes someone for good: it denies them the room, then drops them from
+voice. `disconnect` only drops them from the voice channel and leaves their
+access alone, so they can rejoin. It is voice-only.
 
 `create` also takes `visibility` and `voice`. Both are optional: an omitted one
 falls through to the preset default, and the preset decides whether the member's
