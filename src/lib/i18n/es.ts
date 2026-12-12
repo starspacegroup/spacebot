@@ -2249,6 +2249,7 @@ export const es: Record<string, string> = {
 	'cmded.actions.always': 'Siempre',
 	'cmded.actions.ifEquals': 'Solo cuando una opcion es igual a un valor',
 	'cmded.actions.ifNotEquals': 'Solo cuando una opcion no es igual a un valor',
+	'cmded.actions.whichSubcommand': 'Que subcomando se uso',
 	'cmded.actions.whichOption': 'Que opcion',
 	'cmded.actions.matchValue': 'Valor',
 	'cmded.actions.group': 'Grupo',

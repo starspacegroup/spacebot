@@ -7,6 +7,7 @@ import {
 	embedColorToHex,
 	fillSampleVariables,
 	hexToEmbedColor,
+	nestedOptions,
 	newOptionDraft,
 	normalizeOptionName,
 	optionToDraft,
@@ -14,6 +15,7 @@ import {
 	previewOptions,
 	requiredFirst,
 	sectionForKey,
+	subcommandNames,
 	toDiscordType,
 	tokenizeMarkdown,
 	validateCommand,
@@ -326,5 +328,80 @@ describe('preview helpers', () => {
 				expect(tokenizeMarkdown(s)).toEqual([{ text: s }]);
 			})
 		);
+	});
+});
+
+describe('commands built from subcommands', () => {
+	// The shape /room is stored in: subcommands, one of which has an option of its own.
+	const room = [
+		optionToDraft({
+			name: 'create',
+			description: 'Make a room',
+			type: 1,
+			options: [
+				{ name: 'name', description: 'What to call it', type: 3 },
+				{ name: 'limit', description: 'Max people', type: 4 },
+			],
+		}),
+		optionToDraft({ name: 'lock', description: 'Lock it', type: 1 }),
+	];
+	const action = (condition: any) => ({
+		uid: 'a1',
+		type: 'MANAGE_MANAGED_CHANNEL',
+		config: { verb: 'lock' },
+		group: 'lock',
+		condition,
+	});
+
+	it('accepts an action that runs for one subcommand', () => {
+		const errors = validateCommand(
+			draft({
+				options: room,
+				actions: [
+					action({ mode: 'if_equals', option: '__subcommand', value: 'lock' }),
+				] as any,
+			})
+		);
+		expect(Object.keys(errors).filter((k) => k.startsWith('action.'))).toEqual([]);
+	});
+
+	it('still rejects __subcommand on a command with no subcommands', () => {
+		const errors = validateCommand(
+			draft({
+				options: [option()],
+				actions: [
+					action({ mode: 'if_equals', option: '__subcommand', value: 'lock' }),
+				] as any,
+			})
+		);
+		expect(errors['action.0.condition']?.code).toBe('conditionOptionMissing');
+	});
+
+	it('still rejects an option that does not exist', () => {
+		const errors = validateCommand(
+			draft({
+				options: room,
+				actions: [action({ mode: 'if_equals', option: 'nope', value: 'x' })] as any,
+			})
+		);
+		expect(errors['action.0.condition']?.code).toBe('conditionOptionMissing');
+	});
+
+	it('lists subcommand names and the options nested inside them', () => {
+		expect(subcommandNames(room)).toEqual(['create', 'lock']);
+		expect(nestedOptions(room).map((o) => `${o.parent}.${o.name}`)).toEqual([
+			'create.name',
+			'create.limit',
+		]);
+	});
+
+	it('finds subcommands inside a subcommand group', () => {
+		const grouped = optionToDraft({
+			name: 'admin',
+			description: 'Admin',
+			type: 2,
+			options: [{ name: 'purge', description: 'Purge', type: 1 }],
+		});
+		expect(subcommandNames([grouped])).toEqual(['purge']);
 	});
 });
