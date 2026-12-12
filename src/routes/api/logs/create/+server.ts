@@ -5,6 +5,7 @@ import { log, logEvent } from '$lib/db/logger.js';
 import { findDashboardEntry } from '$lib/server/moderation-log.js';
 import { getGuildSettings } from '$lib/db/settings.js';
 import { updateMemberCount } from '$lib/db/server-stats.js';
+import { channelLogLine } from '$lib/discord/log-channel-line.js';
 
 /**
  * Format an event for Discord channel logging
@@ -71,16 +72,17 @@ function formatEventEmbed(event, customColors = {}) {
 		if (event.target_id) description += ` (<@${event.target_id}>)`;
 		description += '\n';
 	}
+	const details = event.details
+		? typeof event.details === 'string'
+			? JSON.parse(event.details)
+			: event.details
+		: null;
 	if (event.channel_name) {
-		description += `**Channel:** #${event.channel_name}`;
-		if (event.channel_id) description += ` (<#${event.channel_id}>)`;
-		description += '\n';
+		description += channelLogLine(event, details);
 	}
 
 	// Add details if present
-	if (event.details) {
-		const details =
-			typeof event.details === 'string' ? JSON.parse(event.details) : event.details;
+	if (details) {
 		if (details.roleName) {
 			const roleMention = details.roleId ? `<@&${details.roleId}>` : details.roleName;
 			description += `**Role:** ${roleMention} (${details.roleName})\n`;
