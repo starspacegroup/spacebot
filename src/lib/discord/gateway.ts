@@ -8,6 +8,7 @@
  * Production: pm2 start ecosystem.config.cjs
  */
 
+import { sampleHostStats } from '../server/host-stats.js';
 import { channelLogLine } from './log-channel-line.js';
 import 'dotenv/config';
 import { loadSecrets } from '../secrets.js';
@@ -5452,6 +5453,7 @@ function startBenchmarkReporting(client) {
 				guild_count: guildCount,
 				uptime_seconds: Math.floor(uptimeMs / 1000),
 				status,
+				...(await sampleHostStats().catch(() => ({}))),
 			};
 
 			const url = `${API_BASE}/api/gateway/benchmark`;
