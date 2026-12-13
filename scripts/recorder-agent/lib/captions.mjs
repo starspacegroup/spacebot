@@ -131,7 +131,7 @@ function hms(seconds, sep) {
 }
 
 /** @param {number} seconds */
-function assTime(seconds) {
+export function assTime(seconds) {
 	const total = Math.max(0, Math.round(seconds * 100));
 	const cs = total % 100;
 	const s = Math.floor(total / 100) % 60;
@@ -187,7 +187,7 @@ export function assColor(hex, alpha = 0) {
 }
 
 /** @param {string} s */
-function assEscape(s) {
+export function assEscape(s) {
 	return s
 		.replace(/\\/g, '/')
 		.replace(/[{}]/g, (c) => (c === '{' ? '(' : ')'))

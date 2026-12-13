@@ -35,6 +35,16 @@ export async function GET({ request, params, platform, url }) {
 		} catch {
 			// A name we cannot read is the id; the recording still works.
 		}
+		// No picture set: Discord's own default one, so the video never has an empty circle.
+		if (!avatar) {
+			let n = 0;
+			try {
+				n = Number((BigInt(id) >> 22n) % 6n);
+			} catch {
+				// not a number: first picture
+			}
+			avatar = `https://cdn.discordapp.com/embed/avatars/${n}.png`;
+		}
 		users.push({ user_id: id, name, avatar_url: avatar });
 	}
 	return json({ session_id: found.session.id, users });

@@ -323,7 +323,7 @@ describe.skipIf(!canRender)('render (real ffmpeg)', () => {
 		}));
 		fs.writeFileSync(
 			path.join(dir, 'transcript.json'),
-			JSON.stringify({ captions: groupCaptions(words) })
+			JSON.stringify({ words, captions: groupCaptions(words) })
 		);
 		const t0 = Date.now();
 		files = await renderSession(dir, {
@@ -477,18 +477,16 @@ describe.skipIf(!canRender)('render (real ffmpeg)', () => {
 		expect(quiet).toBeLessThan(20);
 	});
 
-	it('burns the caption in at the bottom, in the speaker colour, only while it is active', () => {
+	it('puts each speaker’s caption in a box in their own tile, in their colour, only while it is active', () => {
 		const file = path.join(dir, 'video-16x9.mp4');
-		const band = { x: 400, y: 900, w: 1120, h: 150 };
+		const [alice, bob] = computeLayout(1920, 1080, 3).tiles;
 		const color = hex(tpl.palette[0]);
 		// "Hello everyone welcome" runs from 1.2 s to about 2.55 s.
-		expect(near(file, TITLE + 2.0, band, color)).toBeGreaterThan(300);
-		expect(near(file, TITLE + 4.0, band, color)).toBe(0);
-		// Bob's caption (5.2 s on) is in his colour.
-		expect(near(file, TITLE + 6.0, band, hex(tpl.palette[1]))).toBeGreaterThan(300);
-		const bg = hex(tpl.background);
-		const quiet = region(file, TITLE + 4.0, band);
-		expect(dist(quiet.mean, bg)).toBeLessThan(8);
+		expect(near(file, TITLE + 2.0, alice.bubble, color)).toBeGreaterThan(60);
+		expect(near(file, TITLE + 4.0, alice.bubble, color)).toBe(0);
+		// Bob's caption (5.2 s on) is in his colour, in his tile, and not in Alice's.
+		expect(near(file, TITLE + 6.0, bob.bubble, hex(tpl.palette[1]))).toBeGreaterThan(60);
+		expect(near(file, TITLE + 6.0, alice.bubble, hex(tpl.palette[1]))).toBe(0);
 	});
 
 	it('draws the title card first (no tiles yet) and the avatar image where one was given', () => {

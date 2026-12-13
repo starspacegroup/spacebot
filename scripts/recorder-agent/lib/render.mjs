@@ -5,6 +5,7 @@ import { AgentError, EXIT } from './errors.mjs';
 import { ffmpeg, pickEncoder, probeDuration, run, FFMPEG } from './ffmpeg.mjs';
 import { readManifest, trackPath } from './session.mjs';
 import { buildAss } from './captions.mjs';
+import { buildBubbleAss } from './bubbles.mjs';
 import { loadTemplate, speakerColors, resolveFontFile } from './template.mjs';
 import { Canvas, parseHex } from './png.mjs';
 import { computeLayout } from './layout.mjs';
@@ -536,9 +537,11 @@ export async function renderSession(dir, options = {}) {
 		);
 	}
 	const transcriptFile = path.join(dir, 'transcript.json');
-	const captions = fs.existsSync(transcriptFile)
-		? (JSON.parse(fs.readFileSync(transcriptFile, 'utf8')).captions ?? [])
-		: [];
+	const transcript = fs.existsSync(transcriptFile)
+		? JSON.parse(fs.readFileSync(transcriptFile, 'utf8'))
+		: {};
+	const captions = transcript.captions ?? [];
+	const words = transcript.words ?? [];
 	const captionInfo = Object.fromEntries(
 		all.map((/** @type {any} */ s) => [s.user_id, { name: s.name, color: colors[s.user_id] }])
 	);
@@ -562,6 +565,7 @@ export async function renderSession(dir, options = {}) {
 			speakers,
 			avatarFiles,
 			captions,
+			words,
 			captionInfo,
 			encoder,
 			font,
@@ -582,6 +586,7 @@ async function renderVideo({
 	speakers,
 	avatarFiles,
 	captions,
+	words,
 	captionInfo,
 	encoder,
 	font,
@@ -590,7 +595,8 @@ async function renderVideo({
 }) {
 	const log = options.log;
 	const fps = tpl.fps;
-	const layout = computeLayout(spec.width, spec.height, speakers.length);
+	const bubbleStyle = (tpl.captions.style ?? 'bubble') === 'bubble';
+	const layout = computeLayout(spec.width, spec.height, speakers.length, { bubbles: bubbleStyle });
 	const work = path.join(dir, 'work', `render-${spec.key}`);
 	fs.mkdirSync(work, { recursive: true });
 	const encArgs = encoderArgs(encoder, fps);
@@ -660,23 +666,39 @@ async function renderVideo({
 		const lengthSec = (seg.endMs - seg.startMs) / 1000;
 		const frames = Math.max(1, Math.round(lengthSec * fps));
 		let assFile = null;
-		const inWindow = captions.some(
-			(/** @type {any} */ c) => c.end > seg.startMs / 1000 && c.start < seg.endMs / 1000
-		);
+		const from = seg.startMs / 1000;
+		const to = seg.endMs / 1000;
+		// Bubbles linger after the last word, so look a little past the segment's start.
+		const inWindow = bubbleStyle
+			? words.some((/** @type {any} */ w) => w.end > from - 1 && w.start < to)
+			: captions.some((/** @type {any} */ c) => c.end > from && c.start < to);
 		if (inWindow) {
 			assFile = `${base}.ass`;
-			fs.writeFileSync(
-				path.join(work, assFile),
-				buildAss(captions, captionInfo, {
-					width: spec.width,
-					height: spec.height,
-					font: tpl.font,
-					fontSize,
-					marginV,
-					karaoke: tpl.captions.karaoke,
-					window: { start: seg.startMs / 1000, end: seg.endMs / 1000 },
-				})
-			);
+			const ass = bubbleStyle
+				? buildBubbleAss(
+						words,
+						captionInfo,
+						Object.fromEntries(
+							speakers.map((/** @type {any} */ sp, i) => [sp.user_id, layout.tiles[i].bubble])
+						),
+						{
+							width: spec.width,
+							height: spec.height,
+							font: tpl.font,
+							window: { start: from, end: to },
+							box: tpl.panel,
+						}
+					)
+				: buildAss(captions, captionInfo, {
+						width: spec.width,
+						height: spec.height,
+						font: tpl.font,
+						fontSize,
+						marginV,
+						karaoke: tpl.captions.karaoke,
+						window: { start: from, end: to },
+					});
+			fs.writeFileSync(path.join(work, assFile), ass);
 		}
 		const graph = buildSegmentGraph({
 			layout,

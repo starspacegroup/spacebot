@@ -19,19 +19,23 @@ export function gridFor(n, portrait) {
  *   avatar: { cx: number, cy: number, d: number },
  *   name: { cx: number, cy: number, size: number },
  *   wave: { x: number, y: number, w: number, h: number },
+ *   bubble: { x: number, y: number, w: number, h: number, size: number },
  * }} Tile
  */
 
 /**
  * Lay out `n` tiles on a width x height canvas. All numbers are integers, positions in
  * canvas pixels; `avatar`, `name` and `wave` are in canvas pixels too.
+ * With `bubbles` (the default) captions sit in a box inside each speaker's own tile, so the
+ * tiles use the whole canvas; without it a caption band is kept free along the bottom.
  * @param {number} width @param {number} height @param {number} n
+ * @param {{ bubbles?: boolean }} [opts]
  */
-export function computeLayout(width, height, n) {
+export function computeLayout(width, height, n, { bubbles = true } = {}) {
 	const portrait = height > width;
 	const margin = even(Math.min(width, height) * 0.04);
 	const gap = even(margin / 2);
-	const captionBand = even(height * 0.2);
+	const captionBand = bubbles ? margin : even(height * 0.2);
 	const area = { x: margin, y: margin, w: width - margin * 2, h: height - margin - captionBand };
 	const count = Math.max(1, Math.min(9, n));
 	const { cols, rows } = gridFor(count, portrait);
@@ -55,23 +59,33 @@ export function computeLayout(width, height, n) {
 		const y = floorEven(area.y + (area.h - gridH) / 2 + row * (ch + gap));
 		const w = floorEven(cw);
 		const h = floorEven(ch);
-		const d = even(Math.min(w * 0.42, h * 0.46));
+		const d = bubbles ? even(Math.min(w * 0.34, h * 0.32)) : even(Math.min(w * 0.42, h * 0.46));
+		const avatarY = Math.round(h * (bubbles ? 0.27 : 0.38));
+		const bubbleSize = Math.max(20, Math.min(44, even(h * 0.07)));
+		const pad = even(Math.max(8, w * 0.04));
 		tiles.push({
 			x,
 			y,
 			w,
 			h,
-			avatar: { cx: x + w / 2, cy: y + Math.round(h * 0.38), d },
+			avatar: { cx: x + w / 2, cy: y + avatarY, d },
 			name: {
 				cx: x + w / 2,
-				cy: y + Math.round(h * 0.38) + d / 2 + Math.round(h * 0.09),
+				cy: y + avatarY + d / 2 + Math.round(h * (bubbles ? 0.065 : 0.09)),
 				size: Math.max(22, Math.min(56, even(h * 0.075))),
 			},
 			wave: {
 				x: x + even(w * 0.1),
-				y: y + even(h * 0.76),
+				y: y + even(h * (bubbles ? 0.55 : 0.76)),
 				w: even(w * 0.8),
-				h: even(h * 0.16),
+				h: even(h * (bubbles ? 0.07 : 0.16)),
+			},
+			bubble: {
+				x: x + pad,
+				y: y + even(h * 0.64),
+				w: w - pad * 2,
+				h: even(h * 0.32),
+				size: bubbleSize,
 			},
 		});
 	}

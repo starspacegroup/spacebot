@@ -38,6 +38,8 @@ outro:
     seconds: 3
 
 captions:
+    # bubble: a text box in each speaker's own tile, filled word by word. band: one caption strip at the bottom.
+    style: bubble
     karaoke: false
     font_size_landscape: 54
     font_size_portrait: 42
