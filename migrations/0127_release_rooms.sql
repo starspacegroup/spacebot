@@ -1,0 +1,253 @@
+-- Release Rooms: voice rooms a member can enter only after signing a release, with optional
+-- screening and green rooms in front, live sessions, and a recording agent the owner runs.
+-- See docs/release-rooms.md. The entry rule is the proved core in dafny/ReleaseGate.dfy.
+-- Everything is off until a server turns the feature on; nothing here changes managed rooms.
+
+CREATE TABLE IF NOT EXISTS release_settings (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    -- Roles that skip signing and the waiting rooms and may admit, decline and run sessions.
+    host_role_ids TEXT NOT NULL DEFAULT '[]',
+    -- Roles (besides admins) that may read the signature list.
+    reader_role_ids TEXT NOT NULL DEFAULT '[]',
+    -- Where hosts are told who is waiting, and the ping for it.
+    host_channel_id TEXT,
+    host_ping_role_id TEXT,
+    -- Which events post a line in the host channel: signed, revoked, expiring, waiting.
+    notify_on TEXT NOT NULL DEFAULT '["waiting"]',
+    -- Keep signatures this many days after they stop counting; NULL keeps them.
+    retention_days INTEGER,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS releases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+
+    -- How people sign: click (a button), typed_name (they type their name), clauses (tick each
+    -- clause, web page only). Where: discord, web, or both.
+    sign_method TEXT NOT NULL DEFAULT 'click',
+    sign_where TEXT NOT NULL DEFAULT 'discord',
+    -- Extra questions, JSON: [{"key":"legal_name","required":true}, ...]
+    fields TEXT NOT NULL DEFAULT '[]',
+    min_age INTEGER,
+
+    -- Expiry: never, days (after signing), date (a fixed day), on_new_version.
+    expiry_mode TEXT NOT NULL DEFAULT 'never',
+    expiry_days INTEGER,
+    expiry_date TEXT,
+    -- Re-sign: version (when the text changes), period (every N days), session (each live session).
+    resign_mode TEXT NOT NULL DEFAULT 'version',
+    resign_period_days INTEGER,
+    allow_revoke INTEGER NOT NULL DEFAULT 1,
+
+    -- Who must sign: everyone, only_roles, or except_roles. Who may sign: everyone, only_roles,
+    -- or invited.
+    must_mode TEXT NOT NULL DEFAULT 'everyone',
+    must_role_ids TEXT NOT NULL DEFAULT '[]',
+    may_mode TEXT NOT NULL DEFAULT 'everyone',
+    may_role_ids TEXT NOT NULL DEFAULT '[]',
+
+    -- Before they sign, the rooms are visible but cannot be joined (0) or hidden (1).
+    hide_until_signed INTEGER NOT NULL DEFAULT 0,
+    -- Waiting rooms: admission to the main room is manual (a host admits) or auto.
+    admission_mode TEXT NOT NULL DEFAULT 'manual',
+    waiting_timeout_minutes INTEGER,
+    guest_cap INTEGER,
+    session_required INTEGER NOT NULL DEFAULT 0,
+
+    -- The roles the bot keeps for this release (made on first use).
+    signed_role_id TEXT,
+    approved_role_id TEXT,
+    admitted_role_id TEXT,
+
+    -- Recording through the owner's agent. A person is recorded only when the release says so.
+    covers_recording INTEGER NOT NULL DEFAULT 0,
+    recording_notice TEXT NOT NULL DEFAULT '',
+    record_mode TEXT NOT NULL DEFAULT 'off',
+    record_agent_id INTEGER,
+    record_outputs TEXT NOT NULL DEFAULT '["video16x9","audio"]',
+    transcribe_provider TEXT NOT NULL DEFAULT 'local',
+    language TEXT NOT NULL DEFAULT 'en',
+    template TEXT NOT NULL DEFAULT 'default',
+    record_retention_days INTEGER,
+
+    -- The "Sign the release" message the bot keeps in a text channel.
+    panel_channel_id TEXT,
+    panel_message_id TEXT,
+
+    created_by TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (guild_id, name)
+);
+CREATE INDEX IF NOT EXISTS idx_releases_guild ON releases(guild_id);
+
+-- Every version of a release's text. Never edited: a change is a new row, and a signature
+-- points at the exact row it was made against (and carries its hash).
+CREATE TABLE IF NOT EXISTS release_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    clauses TEXT NOT NULL DEFAULT '[]',
+    text_hash TEXT NOT NULL,
+    created_by TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (release_id, version)
+);
+
+-- The gated voice channels. kind: main, green, screening. A channel belongs to one release.
+CREATE TABLE IF NOT EXISTS release_rooms (
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'main',
+    PRIMARY KEY (release_id, channel_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_release_rooms_channel ON release_rooms(guild_id, channel_id);
+
+CREATE TABLE IF NOT EXISTS release_signatures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    version_id INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    text_hash TEXT NOT NULL,
+    signed_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL DEFAULT 0,
+    -- active, revoked, or superseded (replaced by a newer signature from the same person).
+    status TEXT NOT NULL DEFAULT 'active',
+    method TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'discord',
+    signed_name TEXT,
+    field_values TEXT NOT NULL DEFAULT '{}',
+    revoked_at INTEGER,
+    revoked_by TEXT,
+    revoke_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_release_signatures_user ON release_signatures(release_id, user_id, status);
+CREATE INDEX IF NOT EXISTS idx_release_signatures_guild ON release_signatures(guild_id, signed_at DESC);
+
+CREATE TABLE IF NOT EXISTS release_invites (
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    invited_by TEXT,
+    created_at INTEGER NOT NULL,
+    used_at INTEGER,
+    PRIMARY KEY (release_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS release_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    started_by TEXT,
+    ended_by TEXT,
+    record INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_release_sessions_release ON release_sessions(release_id, id DESC);
+
+-- Where each guest stands in the waiting rooms, per session (session_id 0 = no session).
+-- status: waiting, approved, admitted, declined.
+CREATE TABLE IF NOT EXISTS release_admissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    release_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    session_id INTEGER NOT NULL DEFAULT 0,
+    user_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'waiting',
+    decided_by TEXT,
+    decided_at INTEGER,
+    reason TEXT,
+    waiting_since INTEGER NOT NULL,
+    UNIQUE (release_id, session_id, user_id)
+);
+
+-- Every sign, revoke, edit, admit, export and recording event. Never edited.
+CREATE TABLE IF NOT EXISTS release_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    release_id INTEGER,
+    user_id TEXT,
+    actor_id TEXT,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_release_audit_guild ON release_audit(guild_id, id DESC);
+
+-- The recording agent a server owner runs on their own machine. Only the hash of its token is kept.
+CREATE TABLE IF NOT EXISTS recorder_agents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    token_prefix TEXT NOT NULL,
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER,
+    version TEXT,
+    revoked_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_recorder_agents_guild ON recorder_agents(guild_id);
+
+CREATE TABLE IF NOT EXISTS recorder_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    release_id INTEGER NOT NULL,
+    session_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',
+    detail TEXT,
+    payload TEXT NOT NULL DEFAULT '{}',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_recorder_jobs_agent ON recorder_jobs(agent_id, status, id);
+
+CREATE TABLE IF NOT EXISTS recorder_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    user_id TEXT,
+    detail TEXT,
+    at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_recorder_events_session ON recorder_events(session_id, id);
+
+-- Names and sizes of what the agent made. The files stay on the owner's machine.
+CREATE TABLE IF NOT EXISTS recorder_artifacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    bytes INTEGER NOT NULL DEFAULT 0,
+    kind TEXT NOT NULL DEFAULT 'file',
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_recorder_artifacts_session ON recorder_artifacts(session_id);
+
+-- /release, OFF until a server turns it on from Commands (like every built-in). The Release Rooms
+-- feature has its own switch on its page; the command is how members sign and hosts run sessions.
+INSERT OR IGNORE INTO commands (
+    guild_id, name, description, enabled, is_built_in,
+    options, ephemeral, defer,
+    action_type, action_config,
+    response_type, response_content, response_embed,
+    default_member_permissions, created_by
+) VALUES (
+    '__built_in__', 'release', 'Sign a release, check it, or run a release room', 0, 1,
+    '[{"name":"sign","description":"Read and sign the release for a room","type":1,"options":[{"name":"release","description":"Which release (if the server has several)","type":3,"required":false}]},{"name":"status","description":"Are you (or someone else) cleared?","type":1,"options":[{"name":"user","description":"Check someone else (hosts only)","type":6,"required":false},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"revoke","description":"Take your signature back, or revoke someone''s (hosts only)","type":1,"options":[{"name":"user","description":"Whose signature (hosts only; yours if left out)","type":6,"required":false},{"name":"reason","description":"Why","type":3,"required":false},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"invite","description":"Invite a guest who may sign (hosts only)","type":1,"options":[{"name":"user","description":"The guest","type":6,"required":true},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"admit","description":"Let a waiting guest on (hosts only)","type":1,"options":[{"name":"user","description":"The guest","type":6,"required":true},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"decline","description":"Turn a waiting guest away (hosts only)","type":1,"options":[{"name":"user","description":"The guest","type":6,"required":true},{"name":"reason","description":"Sent to the guest","type":3,"required":false},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"admit-all","description":"Let everyone who is waiting on (hosts only)","type":1,"options":[{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"session-start","description":"Start a live session (hosts only)","type":1,"options":[{"name":"title","description":"A name for the session","type":3,"required":false},{"name":"release","description":"Which release","type":3,"required":false}]},{"name":"session-end","description":"End the live session (hosts only)","type":1,"options":[{"name":"release","description":"Which release","type":3,"required":false}]}]',
+    1, 0, 'NONE', '{}', 'action_only', NULL, NULL, NULL, 'system'
+);
