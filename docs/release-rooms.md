@@ -223,17 +223,23 @@ Old signatures are kept until the owner sets a retention period on the Release R
 
 ## What costs money, and who pays (decided 2026-12-13)
 
-There is no base fee and no plan for Release Rooms. A server pays only for hosted services it
-actually uses, at SpaceBot's cost plus 20%. Using your own recording agent (recording, local
+This follows SpaceBot's whole pricing model (workspace `planning/PRICING.md`, decided 2026-12-13):
+no plans, no subscriptions, no base fee. A server pays only for services that cost SpaceBot money
+each time they run, at SpaceBot's cost plus 20%. Using your own recording agent (recording, local
 transcription, cleanup, video, YouTube upload) costs SpaceBot nothing and is free.
 
-- **Metered today:** hosted transcription (Workers AI Whisper, $0.0005 per audio minute at cost;
-  checked 2026-12-12). Each use is one row in `usage_events` with our cost and the price in
-  millionths of a dollar (`src/lib/db/usage.ts`).
+- **Metered today:** hosted transcription (Workers AI `whisper-large-v3-turbo`, $0.0005 per audio
+  minute at cost; checked on developers.cloudflare.com 2026-12-13). Each use is one row in
+  `usage_events` with our cost and the price in millionths of a dollar (`src/lib/db/usage.ts`,
+  `UNIT_COST`).
+- **Recorded, not gated:** the Workers AI features outside Release Rooms (assistant chat, event
+  images, listing and idea drafts) are shadow-metered in the same table so real spend is visible
+  on the superadmin "Usage and spend" page. They need no switch and are never refused for cost.
 - **Switch and cap:** `usage_accounts` holds `enabled` (default off) and a monthly cap (default
   $5). Hosted transcription answers HTTP 402 when the server is not switched on or has reached
   the cap this month (UTC). The owner sets the cap on the Releases page; only a SpaceBot
-  superadmin can switch a server on, until servers have a way to pay.
+  superadmin can switch a server on, until servers have a way to pay. The server's "Usage and
+  billing" page (`/admin/[serverId]/billing`) shows the same switch, cap and spend.
 - **Not built:** collecting payment. Nothing charges anyone yet. The expected shape is prepaid
   credit or one invoice of the month's metered total, because charging fractions of a cent one by
   one is not workable with a card processor. The payment processor is still an open decision in

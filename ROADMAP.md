@@ -117,8 +117,8 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Delete a server — Settings → Delete this server removes every row about a server, its
       slash commands and the bot, after the owner or an Administrator types its name; keeps one
       row of who and when (migration 0105, `docs/server-deletion.md`)
-- [x] Incoming webhooks — a server makes as many incoming webhooks as its plan allows (Starter 3,
-      Pro 25); each has its own URL and a one-time bearer secret (stored as a hash) and fires
+- [x] Incoming webhooks — a server makes up to 100 incoming webhooks (the safety limit for
+      every server); each has its own URL and a one-time bearer secret (stored as a hash) and fires
       automations with the new "Webhook received" trigger; the JSON body reads as
       `{webhook.<path>}`, mentions in sent text are defused. Proved Dafny gate, 60 calls a
       minute and 64 KB per call. REST routes and MCP tools for owners behind `webhooks:read` and
@@ -163,6 +163,14 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Implement data migration scripts — `scripts/migrate.ts`
 
 ## Priority: Medium
+
+### Billing
+
+- [ ] Collect payment for metered services — prepaid credit or one monthly invoice of the
+      metered total, no minimum (design and open questions in the workspace
+      `planning/PRICING.md`). Until then nothing charges and a superadmin switches servers on.
+- [ ] Decide whether to gate the Workers AI features — they are shadow-metered now; decide
+      from the superadmin "Usage and spend" page once there is real data.
 
 ### Admin Dashboard Enhancements
 
@@ -441,6 +449,15 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       cost plus 20% under a monthly cap the owner sets (nothing charges yet). Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
+- [x] **Pricing rebased on usage** (2026-12-13) — no plans, subscriptions or base fees.
+      Everything that costs SpaceBot about nothing is free for every server, with one set of
+      anti-abuse ceilings (200 commands, 200 automations, 50 API keys, 100 + 100 webhooks, 365
+      days of stats; superadmin overrides per server). Services that cost money per use are
+      metered at cost plus 20% under an owner-set cap (`UNIT_COST` in `src/lib/db/usage.ts`):
+      hosted transcription is gated; the Workers AI features are shadow-metered (recorded,
+      never gated) and shown on the superadmin "Usage and spend" page. Each server has a
+      "Usage and billing" page. The Stripe subscription routes answer 410; `src/lib/stripe.ts`
+      stays for later. Not built: collecting payment (see Priority: Medium).
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running
       SpaceBot at `/servers`. Admins publish from **Server settings → Public server
       browser**; the switch is **off by default** and nothing is listed until they turn it

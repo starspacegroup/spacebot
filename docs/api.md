@@ -44,7 +44,7 @@ Errors return JSON with a top-level `error` string. Rate-limited requests return
 
 Each write is limited to the key's own guild (an id from another server is a
 404, a channel from another server a 403), runs the same function the
-dashboard does (`$lib/server/control-actions.ts`: plan limits, Discord sync),
+dashboard does (`$lib/server/control-actions.ts`: safety limits, Discord sync),
 and is logged to the guild's event log as an `api` event naming the key.
 
 - `PATCH /api/v1/automations/:id` with `{ "enabled": boolean }` requires

@@ -26,7 +26,7 @@ SpaceBot will send the member who triggered it a direct message.").
   `validateAutomation`.
 - The on/off switch on the edit page posts to the list page's `?/toggle` action
   and takes effect at once. On the new page it only sets the starting state
-  (`start_enabled`); the plan limit can still create it switched off.
+  (`start_enabled`); the server's safety limit can still create it switched off.
 - Strings are `automations.*` in `src/lib/i18n/en.ts` and `es.ts`; a test checks
   both catalogues have every key the editor uses.
 

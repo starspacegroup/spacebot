@@ -139,7 +139,7 @@ A review on 2026-11-08 found numbers that did not mean what they said. These are
   built from daily summaries (messages, voice) cover the whole range; the heatmap, member growth,
   top lists and event totals cover at most the last 90 days. The page says so on ranges longer
   than 90 days, and the totals are labelled "Events on record". The period in the URL must be one
-  the page offers and the plan allows, or it becomes 30d.
+  the page offers and the server's stats retention allows (365 days for every server unless a superadmin overrides it), or it becomes 30d.
 - **The hour in progress** is added to the voice and message charts from raw rows. The member
   growth chart reads raw events for the whole range, so it adds nothing on top.
 - **Member count** changes from join and leave events are written by one statement that reads the
