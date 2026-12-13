@@ -654,7 +654,7 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		background: rgba(88, 101, 242, 0.15);
 		color: #5865f2;
 		border-radius: 9999px;
@@ -670,7 +670,7 @@
 
 	.category-badge {
 		font-size: 0.75rem;
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
 		color: var(--color-text-muted);
@@ -686,13 +686,13 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-end;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 
 	.status-badge {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 9999px;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -711,7 +711,7 @@
 	.connection-badge {
 		font-size: 0.65rem;
 		font-weight: 500;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 9999px;
 	}
 
@@ -744,7 +744,7 @@
 
 	.feature-tag {
 		font-size: 0.75rem;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
@@ -837,7 +837,7 @@
 	.template-item {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.template-row {
@@ -854,7 +854,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding-left: 0.75rem;
 		border-left: 2px solid var(--color-border);
 		font-size: 0.8rem;
@@ -867,8 +867,8 @@
 	.applied-command {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
-		padding: 0.1rem 0.45rem;
+		gap: 0.25rem;
+		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm, 4px);
 		font-family: 'JetBrains Mono', 'Fira Code', monospace;
@@ -912,7 +912,7 @@
 		margin-top: 0.25rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		padding-left: 0.75rem;
 		border-left: 2px solid var(--color-border);
 	}
@@ -920,7 +920,7 @@
 	.subcommand {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 
 	.subcommand code {
@@ -935,7 +935,7 @@
 	.config-fields {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.config-field {
@@ -954,7 +954,7 @@
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 		background: var(--color-surface);
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 	}
 
@@ -1018,7 +1018,7 @@
 		background: rgba(239, 68, 68, 0.08);
 		border: 1px solid rgba(239, 68, 68, 0.25);
 		border-radius: 0.5rem;
-		padding: 0.6rem 0.85rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8rem;
 		color: #f87171;
 		line-height: 1.5;
@@ -1067,7 +1067,7 @@
 	/* Code snippets come from TrustedHtml, so the scoped selector must be :global. */
 	.setup-instructions :global(code) {
 		font-size: 0.8rem;
-		padding: 0.1rem 0.3rem;
+		padding: 0.125rem 0.25rem;
 		background: var(--color-surface);
 		border-radius: var(--radius-sm);
 		color: var(--color-text);
@@ -1102,7 +1102,7 @@
 		flex-shrink: 0;
 		font-size: 0.75rem;
 		font-weight: 600;
-		padding: 0.3rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
 		border: none;
@@ -1118,13 +1118,13 @@
 	.github-events-list {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin-top: 0.5rem;
 	}
 
 	.github-event-tag {
 		font-size: 0.75rem;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		background: rgba(36, 41, 46, 0.1);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);

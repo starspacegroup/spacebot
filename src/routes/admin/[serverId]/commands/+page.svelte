@@ -736,7 +736,7 @@
 
 	.builtin-badge {
 		font-size: 0.7rem;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--accent-color, #5865f2);
 		color: var(--color-fixed-text-bright);
 		border-radius: 4px;
@@ -883,7 +883,7 @@
 	.config-item {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.25rem 0.5rem;
 		background: var(--bg-tertiary, #36393f);
 		border-radius: 4px;
@@ -1038,7 +1038,7 @@
 	.log-detail-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	.log-detail-json {

@@ -162,7 +162,7 @@
 	.vp {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.vp-head {
 		display: flex;
@@ -175,7 +175,7 @@
 		font-size: 1.05rem;
 		display: flex;
 		align-items: baseline;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 	.vp-sub {
@@ -195,15 +195,15 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1rem 1.15rem;
+		padding: 1rem 1.25rem;
 	}
 	.vp-recent h3 {
-		margin: 0 0 0.4rem;
+		margin: 0 0 0.5rem;
 		font-size: 0.9rem;
 	}
 	.vp-recent ul {
 		margin: 0;
-		padding-left: 1.1rem;
+		padding-left: 1rem;
 		font-size: 0.85rem;
 		display: flex;
 		flex-direction: column;

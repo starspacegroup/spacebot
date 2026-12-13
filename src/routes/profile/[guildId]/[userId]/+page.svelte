@@ -58,7 +58,7 @@
 		border-radius: var(--radius-full);
 		background: var(--color-primary-soft);
 		color: var(--color-primary);
-		padding: 0.35rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		font-weight: 700;
 	}
 	dl {

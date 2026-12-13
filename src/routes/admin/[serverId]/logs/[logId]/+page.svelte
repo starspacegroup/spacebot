@@ -452,7 +452,7 @@
 	.actor-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.actor-name {
@@ -507,7 +507,7 @@
 		background: none;
 		border: none;
 		cursor: pointer;
-		padding: 0.15rem 0.25rem;
+		padding: 0.125rem 0.25rem;
 		font-size: 0.75rem;
 		opacity: 0.6;
 		transition: opacity 0.2s;

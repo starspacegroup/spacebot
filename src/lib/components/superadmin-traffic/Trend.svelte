@@ -127,7 +127,7 @@
 	.legend li {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.swatch {
 		display: inline-block;
@@ -142,7 +142,7 @@
 	.plot {
 		position: relative;
 		height: 14rem;
-		margin-left: 2.6rem;
+		margin-left: 2.5rem;
 		touch-action: pan-y;
 	}
 	svg {
@@ -187,7 +187,7 @@
 		flex-direction: column;
 		justify-content: space-between;
 		align-items: flex-end;
-		padding: 0 0.4rem 0 0;
+		padding: 0 0.5rem 0 0;
 		box-sizing: border-box;
 		font-size: 0.7rem;
 		color: var(--color-text-muted);
@@ -198,8 +198,8 @@
 		top: 0.25rem;
 		transform: translateX(0.75rem);
 		display: grid;
-		gap: 0.15rem;
-		padding: 0.45rem 0.65rem;
+		gap: 0.125rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
@@ -212,14 +212,14 @@
 		transform: translateX(calc(-100% - 0.75rem));
 	}
 	.tip i {
-		margin-right: 0.35rem;
+		margin-right: 0.25rem;
 		vertical-align: -1px;
 	}
 	.axis {
-		margin-left: 2.6rem;
+		margin-left: 2.5rem;
 		display: flex;
 		justify-content: space-between;
-		margin-top: 0.3rem;
+		margin-top: 0.25rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 	}

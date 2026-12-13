@@ -100,7 +100,7 @@
 	th,
 	td {
 		text-align: left;
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border-bottom: 1px solid var(--color-border);
 		vertical-align: top;
 	}
@@ -116,8 +116,8 @@
 		font-size: 0.72rem;
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
-		padding: 0.05rem 0.4rem;
-		margin-right: 0.4rem;
+		padding: 0.0625rem 0.5rem;
+		margin-right: 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 		color: var(--color-text-muted);

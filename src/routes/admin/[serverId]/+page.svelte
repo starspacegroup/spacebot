@@ -808,7 +808,7 @@
 	.health {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -817,8 +817,8 @@
 	.pill {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.25rem 0.65rem;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.78rem;
 		font-weight: 500;
 		border-radius: var(--radius-full);
@@ -857,7 +857,7 @@
 	.section-head {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 		margin-bottom: 0.75rem;
 	}
@@ -871,7 +871,7 @@
 	.count {
 		min-width: 1.4rem;
 		text-align: center;
-		padding: 0.05rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 		font-size: 0.75rem;
 		font-weight: 700;
 		border-radius: var(--radius-full);
@@ -949,7 +949,7 @@
 	}
 
 	.attn-text p {
-		margin: 0.15rem 0 0;
+		margin: 0.125rem 0 0;
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
 	}
@@ -957,7 +957,7 @@
 	.all-clear {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		margin: 0;
 		font-size: 0.9rem;
 		color: var(--color-text-secondary);
@@ -978,7 +978,7 @@
 
 	.checklist {
 		margin-top: 1rem;
-		padding-top: 0.9rem;
+		padding-top: 1rem;
 		border-top: 1px solid var(--color-border-light);
 	}
 
@@ -1011,7 +1011,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	@media (min-width: 720px) {
@@ -1083,7 +1083,7 @@
 		align-items: center;
 		gap: 0.75rem;
 		flex-wrap: wrap;
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
 	}
@@ -1105,8 +1105,8 @@
 	.tile {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
-		padding: 0.8rem 1rem;
+		gap: 0.125rem;
+		padding: 0.75rem 1rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1175,7 +1175,7 @@
 	.search input {
 		width: 100%;
 		box-sizing: border-box;
-		padding: 0.5rem 2rem 0.5rem 0.8rem;
+		padding: 0.5rem 2rem 0.5rem 0.75rem;
 		font-size: 0.9rem;
 		color: var(--color-text);
 		background: var(--color-surface);
@@ -1217,7 +1217,7 @@
 	}
 
 	.group-desc {
-		margin: 0.1rem 0 0.5rem;
+		margin: 0.125rem 0 0.5rem;
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
 	}
@@ -1253,9 +1253,9 @@
 	.link-card {
 		display: flex;
 		align-items: center;
-		gap: 0.7rem;
+		gap: 0.75rem;
 		position: relative;
-		padding: 0.7rem 0.8rem;
+		padding: 0.75rem 0.75rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1303,7 +1303,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 
 	.link-title {
@@ -1321,7 +1321,7 @@
 	.link-usage {
 		font-size: 0.72rem;
 		color: var(--color-text-muted);
-		margin-top: 0.1rem;
+		margin-top: 0.125rem;
 	}
 
 	.usage-count {
@@ -1361,7 +1361,7 @@
 		font-size: 0.6rem;
 		font-weight: 700;
 		letter-spacing: 0.06em;
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		background: var(--color-warning-soft);
 		border: 1px solid var(--color-warning);
@@ -1426,8 +1426,8 @@
 	.ai-stat-card {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
-		padding: 0.65rem 0.75rem;
+		gap: 0.25rem;
+		padding: 0.75rem 0.75rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1477,7 +1477,7 @@
 		font-size: 0.78rem;
 		color: var(--color-text-muted);
 		line-height: 1.35;
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 		overflow-wrap: anywhere;
 	}
 

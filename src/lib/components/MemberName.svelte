@@ -335,7 +335,7 @@
 		position: fixed;
 		z-index: 1000;
 		width: 18rem;
-		padding: 0.9rem 1rem;
+		padding: 1rem 1rem;
 		background: var(--color-surface-elevated);
 		color: var(--color-text);
 		border: 1px solid var(--color-border);
@@ -350,7 +350,7 @@
 		display: flex;
 		gap: 0.75rem;
 		align-items: center;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 	}
 	.mn-av {
 		width: 3.5rem;
@@ -371,7 +371,7 @@
 	.mn-facts {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 0.2rem 0.75rem;
+		gap: 0.25rem 0.75rem;
 		margin: 0;
 		font-size: 0.82rem;
 	}
@@ -387,7 +387,7 @@
 	}
 	.mn-warns {
 		list-style: none;
-		margin: 0.6rem 0 0;
+		margin: 0.5rem 0 0;
 		padding: 0;
 		font-size: 0.78rem;
 		display: flex;
@@ -404,29 +404,29 @@
 	}
 	.mn-roles {
 		list-style: none;
-		margin: 0.7rem 0 0;
+		margin: 0.75rem 0 0;
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 	.mn-roles li {
 		font-size: 0.72rem;
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--role);
 		border-radius: 999px;
 	}
 	.mn-mod {
-		margin-top: 0.8rem;
-		padding-top: 0.7rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
 	}
 	.mn-mod-buttons {
 		display: flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.mn-btn {
-		padding: 0.25rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		font: inherit;
 		font-size: 0.8rem;
 		color: inherit;
@@ -450,8 +450,8 @@
 	.mn-form {
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
-		margin-top: 0.6rem;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
 		font-size: 0.8rem;
 	}
 	.mn-form label {

@@ -719,7 +719,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.875rem 1rem;
+		padding: 1rem 1rem;
 		border-bottom: 1px solid var(--color-border);
 	}
 
@@ -775,7 +775,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border-radius: var(--radius-md);
 		cursor: pointer;
 		transition: background var(--transition-fast);
@@ -820,13 +820,13 @@
 	.item-label-row {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 
 	.item-badge {
 		flex-shrink: 0;
-		padding: 0.125rem 0.375rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.62rem;
 		font-weight: 700;
@@ -857,7 +857,7 @@
 
 	.item-hint {
 		flex-shrink: 0;
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
@@ -892,13 +892,13 @@
 	.footer-hint {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		font-size: 0.7rem;
 		color: var(--color-text-muted);
 	}
 
 	.footer-hint kbd {
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);

@@ -174,14 +174,14 @@
 	.tc {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.tc-title {
 		margin: 0;
 		font-size: 1.05rem;
 		display: flex;
 		align-items: baseline;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 	.tc-sub {
@@ -198,7 +198,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1rem 1.15rem;
+		padding: 1rem 1.25rem;
 		overflow-x: auto;
 	}
 	.tc-card h3 {
@@ -213,7 +213,7 @@
 	th,
 	td {
 		text-align: left;
-		padding: 0.3rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-bottom: 1px solid var(--color-border);
 	}
 	.n {
@@ -222,7 +222,7 @@
 	}
 	ul {
 		margin: 0;
-		padding-left: 1.1rem;
+		padding-left: 1rem;
 		font-size: 0.85rem;
 		display: flex;
 		flex-direction: column;

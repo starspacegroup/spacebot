@@ -579,7 +579,7 @@
 	.editor :global(select),
 	.editor :global(textarea) {
 		width: 100%;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -608,10 +608,10 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem;
+		padding: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 		min-width: 0;
 	}
 	h2 {
@@ -626,12 +626,12 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		min-width: 0;
 	}
 	label {
@@ -657,10 +657,10 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
-		padding: 0.9rem;
+		padding: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.8rem;
+		gap: 0.75rem;
 	}
 	.rule.off {
 		opacity: 0.65;
@@ -672,7 +672,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		flex-wrap: wrap;
 	}
 	.rule-title {
@@ -688,7 +688,7 @@
 	}
 	.summary {
 		margin: 0;
-		padding: 0.5rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-soft);
 		font-size: 0.9rem;
@@ -696,11 +696,11 @@
 	.checks {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.add-row {
 		display: flex;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 	.ghost,
@@ -708,7 +708,7 @@
 		border: 1px dashed var(--color-border);
 		background: transparent;
 		color: var(--color-text);
-		padding: 0.5rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		cursor: pointer;
 	}
@@ -740,7 +740,7 @@
 	.preview {
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		background: var(--color-surface-elevated);
 	}
 	.preview p {
@@ -761,14 +761,14 @@
 		gap: 1rem;
 		position: sticky;
 		bottom: 0;
-		padding: 0.8rem 0;
+		padding: 0.75rem 0;
 		background: linear-gradient(transparent, var(--color-background, transparent) 40%);
 	}
 	.primary {
 		background: var(--color-primary);
 		color: white;
 		border: none;
-		padding: 0.65rem 1.4rem;
+		padding: 0.75rem 1.5rem;
 		border-radius: var(--radius-md);
 		font-weight: 600;
 		cursor: pointer;

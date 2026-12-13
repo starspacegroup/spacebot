@@ -716,7 +716,7 @@
 	.alert-action {
 		display: inline-block;
 		margin-top: 0.5rem;
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-warning);
 		color: white;
 		border: none;
@@ -754,8 +754,8 @@
 	.plan-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.875rem;
+		gap: 0.5rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-full);
 		font-weight: 700;
 		font-size: 0.9rem;
@@ -779,7 +779,7 @@
 	.status-tag {
 		font-size: 0.75rem;
 		font-weight: 600;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-full);
 	}
 
@@ -835,7 +835,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font-size: 0.875rem;
@@ -920,15 +920,15 @@
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
-		padding: 3px;
+		padding: 4px;
 		gap: 2px;
 	}
 
 	.interval-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.875rem;
+		gap: 0.5rem;
+		padding: 0.5rem 1rem;
 		border: none;
 		border-radius: var(--radius-full);
 		background: transparent;
@@ -953,7 +953,7 @@
 
 	.save-badge {
 		display: inline-block;
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		background: var(--color-success);
 		color: white;
@@ -1022,7 +1022,7 @@
 		position: absolute;
 		top: -0.6rem;
 		left: 1rem;
-		padding: 0.1rem 0.6rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -1047,7 +1047,7 @@
 	.plan-card-header h3 {
 		font-size: 1.1rem;
 		font-weight: 700;
-		margin: 0 0 0.375rem;
+		margin: 0 0 0.5rem;
 		color: var(--color-text);
 	}
 
@@ -1177,7 +1177,7 @@
 		align-items: center;
 		flex-shrink: 0;
 		width: 1rem;
-		padding-top: 0.375rem;
+		padding-top: 0.5rem;
 	}
 
 	.event-dot {
@@ -1232,7 +1232,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		margin-bottom: 0.375rem;
+		margin-bottom: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -1240,7 +1240,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -1302,14 +1302,14 @@
 	.event-plan-change {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		margin-top: 0.25rem;
 		font-size: 0.8rem;
 	}
 
 	.plan-pill-sm {
 		display: inline-block;
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -1344,7 +1344,7 @@
 	.event-actor {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 		margin-top: 0.25rem;
@@ -1360,7 +1360,7 @@
 	}
 
 	.event-changes {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 		font-size: 0.8rem;
 	}
 
@@ -1409,7 +1409,7 @@
 	}
 
 	.faq-item summary {
-		padding: 0.875rem 1rem;
+		padding: 1rem 1rem;
 		font-weight: 600;
 		font-size: 0.9rem;
 		cursor: pointer;

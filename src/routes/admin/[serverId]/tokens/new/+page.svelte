@@ -37,6 +37,6 @@
 		border: 1px solid var(--color-danger);
 		background: var(--color-danger-soft);
 		border-radius: var(--radius-md);
-		padding: 0.6rem 0.9rem;
+		padding: 0.5rem 1rem;
 	}
 </style>

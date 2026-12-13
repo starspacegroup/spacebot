@@ -75,7 +75,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
-		padding: 0.05rem 0.35rem;
+		padding: 0.0625rem 0.25rem;
 	}
 
 	.dev-section {
@@ -108,11 +108,11 @@
 	.doc-card {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem;
+		padding: 1rem 1.25rem;
 		text-decoration: none;
 		transition:
 			border-color 0.15s ease,

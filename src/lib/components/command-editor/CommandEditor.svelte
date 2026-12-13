@@ -1096,13 +1096,16 @@
 </div>
 
 <style>
+	/* One vertical rhythm for everything on the page: header, notices, then the editor.
+	   Children do not carry their own outer margins, so a notice can never sit flush against
+	   what follows it, and two blocks can never add their margins up into a double gap. */
 	.page {
-		padding: 1rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+		padding: var(--space-4);
 		max-width: 1240px;
 		margin: 0 auto;
-	}
-	.page-head {
-		margin-bottom: 1rem;
 	}
 	.back {
 		display: inline-block;
@@ -1124,7 +1127,7 @@
 		color: var(--color-primary);
 	}
 	.sub {
-		margin: 0.35rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 	}
 	.layout {
@@ -1158,14 +1161,14 @@
 	}
 	.aside-title {
 		display: none;
-		margin: 0 0 0.6rem;
+		margin: 0 0 0.5rem;
 		font-size: 0.95rem;
 	}
 	.preview-toggle {
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		min-height: 2.5rem;
 		padding: 0;
 		background: none;
@@ -1183,7 +1186,7 @@
 	}
 	.preview-body {
 		display: none;
-		margin-top: 0.6rem;
+		margin-top: 0.5rem;
 	}
 	.preview-body.open {
 		display: block;
@@ -1203,7 +1206,7 @@
 
 	.chips {
 		display: flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		overflow-x: auto;
 		padding-bottom: 0.25rem;
 		scrollbar-width: thin;
@@ -1213,9 +1216,9 @@
 		flex: none;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		min-height: 2.25rem;
-		padding: 0 0.85rem;
+		padding: 0 0.75rem;
 		border-radius: var(--radius-full);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -1248,7 +1251,7 @@
 		font-size: 1.1rem;
 	}
 	.sec-head .hint {
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 	}
 	.num {
 		flex: none;
@@ -1263,7 +1266,7 @@
 		font-size: 0.85rem;
 	}
 	.opt-tag {
-		margin-left: 0.4rem;
+		margin-left: 0.5rem;
 		font-size: 0.72rem;
 		font-weight: 600;
 		color: var(--color-text-muted);
@@ -1286,7 +1289,7 @@
 		box-shadow: var(--focus-ring);
 	}
 	.slashbox span {
-		padding: 0 0.2rem 0 0.8rem;
+		padding: 0 0.25rem 0 0.75rem;
 		font-weight: 700;
 		font-size: 1.1rem;
 		color: var(--color-primary);
@@ -1312,7 +1315,7 @@
 	}
 
 	.surfaces {
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.surface {
 		display: flex;
@@ -1341,7 +1344,7 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 	/* The switch repeats the label for screen readers; sighted users read the card. */
 	.surface :global(.switch .text) {
@@ -1360,9 +1363,9 @@
 	}
 	.preset {
 		display: flex;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: flex-start;
-		padding: 0.65rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background);
@@ -1373,16 +1376,16 @@
 		background: var(--color-primary-soft);
 	}
 	.preset input {
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 		accent-color: var(--color-primary-button);
 	}
 	.p-text {
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		min-width: 0;
 	}
 	.preset.small {
-		padding: 0.5rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 	}
 
 	.seg-group {
@@ -1412,7 +1415,7 @@
 	.cond {
 		display: grid;
 		gap: 0.5rem;
-		padding: 0.6rem;
+		padding: 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 	}
@@ -1429,7 +1432,7 @@
 	.check {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		min-height: 2.25rem;
 	}
 	.warn-text {

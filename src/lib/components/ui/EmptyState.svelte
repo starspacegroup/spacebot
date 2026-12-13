@@ -22,7 +22,7 @@
 		color: var(--color-text-secondary);
 	}
 	p {
-		margin: 0.4rem 0 0;
+		margin: 0.5rem 0 0;
 		color: var(--color-text-muted);
 	}
 </style>

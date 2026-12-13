@@ -1563,7 +1563,7 @@
 	.gateway-log-status {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.35rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -1595,7 +1595,7 @@
 	.purge-field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.purge-field-label {
@@ -1606,7 +1606,7 @@
 
 	.purge-number-input {
 		width: 7rem;
-		padding: 0.4rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 6px;
 		background: var(--color-surface-elevated);
@@ -1621,7 +1621,7 @@
 	.purge-settings-actions {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.purge-saved {
@@ -1799,8 +1799,8 @@
 	}
 
 	.listing-health-warn {
-		margin: 0.875rem 0 0;
-		padding: 0.75rem 0.875rem;
+		margin: 1rem 0 0;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-warning);
 		background: var(--color-warning-soft);
@@ -1839,7 +1839,7 @@
 
 	.servers-table th,
 	.servers-table td {
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 	}
@@ -1847,7 +1847,7 @@
 	@media (min-width: 768px) {
 		.servers-table th,
 		.servers-table td {
-			padding: 0.875rem 1rem;
+			padding: 1rem 1rem;
 		}
 	}
 
@@ -1946,11 +1946,11 @@
 	.activity-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.375rem;
+		padding: 0.5rem;
 	}
 
 	@media (min-width: 640px) {
@@ -1964,7 +1964,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border-radius: var(--radius-md);
 		transition: background var(--transition-fast);
 		gap: 0.5rem;
@@ -2183,7 +2183,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.8rem;
 		color: var(--color-text);
 	}
@@ -2197,7 +2197,7 @@
 
 	.cron-value code {
 		background: var(--color-surface-elevated);
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		font-family: monospace;
 		font-size: 0.75rem;
@@ -2205,7 +2205,7 @@
 
 	@media (min-width: 640px) {
 		.cron-value code {
-			padding: 0.2rem 0.5rem;
+			padding: 0.25rem 0.5rem;
 			font-size: 0.85rem;
 		}
 	}
@@ -2224,7 +2224,7 @@
 	.status-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 600;
@@ -2247,8 +2247,8 @@
 	}
 
 	.force-cancel-btn {
-		margin-left: 0.4rem;
-		padding: 0.1rem 0.4rem;
+		margin-left: 0.5rem;
+		padding: 0.125rem 0.5rem;
 		font-size: 0.65rem;
 		vertical-align: middle;
 	}
@@ -2407,7 +2407,7 @@
 	.trigger-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 500;
@@ -2625,7 +2625,7 @@
 
 	.meta-tag {
 		font-size: 0.7rem;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
 		color: var(--color-text-muted);
@@ -2651,7 +2651,7 @@
 
 	.command-actions {
 		display: flex;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	/* Command Edit Form */
@@ -2802,7 +2802,7 @@
 	}
 
 	.dm-alert-group legend {
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 		font-size: 0.9rem;
 		font-weight: 600;
 		color: var(--color-text);

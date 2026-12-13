@@ -203,12 +203,12 @@
 		margin: 0.75rem 0;
 	}
 	.switch-line {
-		margin: 0.6rem 0;
+		margin: 0.5rem 0;
 	}
 	label {
 		display: block;
 		color: var(--color-text);
-		margin: 0.6rem 0;
+		margin: 0.5rem 0;
 	}
 	.status {
 		display: flex;
@@ -225,7 +225,7 @@
 	input[name='style_hint'],
 	select {
 		width: 100%;
-		padding: 0.4rem;
+		padding: 0.5rem;
 		margin-top: 0.25rem;
 	}
 	.color-row {
@@ -233,7 +233,7 @@
 		grid-template-columns: 1fr auto;
 		gap: 0.25rem 0.75rem;
 		align-items: center;
-		margin: 0.4rem 0;
+		margin: 0.5rem 0;
 	}
 	.color-row small {
 		grid-column: 1 / -1;
@@ -245,7 +245,7 @@
 		gap: 0.75rem;
 	}
 	.btn {
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);

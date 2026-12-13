@@ -436,7 +436,7 @@
 		color: var(--color-primary);
 	}
 	.page-header h1 {
-		margin: 0.2rem 0;
+		margin: 0.25rem 0;
 	}
 	.subtitle {
 		color: var(--color-text-muted);
@@ -490,13 +490,13 @@
 		cursor: pointer;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--color-border);
-		padding: 0.45rem 0.9rem;
+		padding: 0.5rem 1rem;
 		font-size: 0.85rem;
 		background: var(--color-surface);
 		color: inherit;
 	}
 	:global(.workflows-page .btn-sm) {
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.78rem;
 	}
 	:global(.workflows-page .btn-primary) {

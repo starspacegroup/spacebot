@@ -94,7 +94,7 @@
 		color: var(--color-text-muted);
 		background: var(--color-code-bg);
 		border-radius: var(--radius-sm, 4px);
-		padding: 0.6rem 0.85rem;
+		padding: 0.5rem 0.75rem;
 		word-break: break-word;
 	}
 

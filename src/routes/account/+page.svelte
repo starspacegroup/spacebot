@@ -920,8 +920,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.375rem;
-		padding: 0.625rem 1rem;
+		gap: 0.5rem;
+		padding: 0.75rem 1rem;
 		background: transparent;
 		border: none;
 		border-radius: 6px;
@@ -1048,9 +1048,9 @@
 	.profile-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		margin-top: 1rem;
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.8125rem;
 		font-weight: 600;
@@ -1106,8 +1106,8 @@
 	}
 
 	.autopilot-latest {
-		margin-top: 0.85rem;
-		padding-top: 0.85rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
 		display: flex;
 		align-items: flex-start;
@@ -1242,7 +1242,7 @@
 	.server-plan-identity {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.75rem;
 	}
 
 	.server-plan-icon {
@@ -1292,7 +1292,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.25rem 0.625rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -1401,7 +1401,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.125rem;
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-sm);
 		background: color-mix(in srgb, var(--color-surface) 82%, white 18%);
 		border: 1px solid color-mix(in srgb, var(--color-border) 85%, var(--color-primary) 15%);
@@ -1429,13 +1429,13 @@
 	}
 
 	.billing-server-card {
-		padding: 0.875rem;
+		padding: 1rem;
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		display: flex;
 		flex-direction: column;
-		gap: 0.625rem;
+		gap: 0.75rem;
 	}
 
 	.billing-server-header {
@@ -1482,7 +1482,7 @@
 	}
 
 	.subscription-row + .subscription-row {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 	}
 
 	.subscription-info {
@@ -1652,13 +1652,13 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.625rem 0.875rem;
+		padding: 0.75rem 1rem;
 	}
 
 	.timeline-header {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -1676,7 +1676,7 @@
 		font-size: 0.6875rem;
 		color: var(--color-text-muted);
 		background: var(--color-surface-hover, hsla(var(--hue), 10%, 50%, 0.1));
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: var(--radius-full);
 		margin-left: auto;
 	}
@@ -1691,8 +1691,8 @@
 	.timeline-meta {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
-		margin-top: 0.375rem;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -1712,14 +1712,14 @@
 		font-weight: 500;
 		color: var(--color-text-muted);
 		background: var(--color-primary-soft);
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: var(--radius-sm);
 	}
 
 	.timeline-actor {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.6875rem;
 		color: var(--color-text-muted);
 		font-style: italic;
@@ -1757,7 +1757,7 @@
 
 	.plan-table th,
 	.plan-table td {
-		padding: 0.625rem 0.875rem;
+		padding: 0.75rem 1rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 	}
@@ -1789,7 +1789,7 @@
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-sm);
 		font-size: 0.875rem;
@@ -1801,7 +1801,7 @@
 	}
 
 	.btn-sm {
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8125rem;
 	}
 
@@ -1862,7 +1862,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.875rem 1.25rem;
+		padding: 1rem 1.25rem;
 	}
 
 	.setting-item + .setting-item {
@@ -1895,7 +1895,7 @@
 	.connected-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.25rem 0.625rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 600;

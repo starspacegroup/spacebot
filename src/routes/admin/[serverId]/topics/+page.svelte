@@ -293,7 +293,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.9rem;
 		color: var(--color-text);
 	}
@@ -335,7 +335,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.6rem 0;
+		padding: 0.5rem 0;
 		border-bottom: 1px solid var(--color-border);
 	}
 	.text {

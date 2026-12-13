@@ -461,7 +461,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		min-width: 0;
 	}
 
@@ -503,13 +503,13 @@
 	}
 
 	.sub {
-		margin-top: 0.4rem;
+		margin-top: 0.5rem;
 	}
 
 	.color-row {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.color-row input[type='color'],
@@ -532,7 +532,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		width: 100%;
 	}
 
@@ -567,7 +567,7 @@
 	select,
 	textarea {
 		width: 100%;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);

@@ -834,7 +834,7 @@
 	.empty-ctas {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		justify-content: center;
 	}
 
@@ -842,7 +842,7 @@
 	.toolbar {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		margin-bottom: 1rem;
 	}
 
@@ -860,7 +860,7 @@
 
 	.search {
 		width: 100%;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -879,8 +879,8 @@
 	.seg a {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.45rem 0.85rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.85rem;
 		color: var(--color-text-secondary);
 		text-decoration: none;
@@ -909,7 +909,7 @@
 		padding: 0;
 		display: grid;
 		grid-template-columns: 1fr;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 
 	@media (min-width: 900px) {
@@ -927,7 +927,7 @@
 	.automation-card {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		padding: 1rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
@@ -971,7 +971,7 @@
 
 	.sentence {
 		margin: 0;
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.92rem;
 		line-height: 1.45;
 		background: var(--color-background-alt);
@@ -990,7 +990,7 @@
 		flex: none;
 		background: none;
 		border: none;
-		padding: 0.15rem;
+		padding: 0.125rem;
 		color: var(--color-text-muted);
 		font-size: 0.8rem;
 		cursor: pointer;
@@ -1031,7 +1031,7 @@
 	.card-foot {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	@media (min-width: 480px) {
@@ -1046,7 +1046,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.3rem 0.5rem;
+		gap: 0.25rem 0.5rem;
 		font-size: 0.8rem;
 	}
 
@@ -1055,7 +1055,7 @@
 	}
 
 	.badge {
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.72rem;
 		font-weight: 600;
@@ -1080,7 +1080,7 @@
 
 	.automation-actions {
 		display: flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.automation-actions form {
@@ -1109,7 +1109,7 @@
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		gap: 0.5rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		align-items: center;
 		width: 100%;
 		background: none;
@@ -1212,7 +1212,7 @@
 	.log-detail-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	.log-detail-json {
@@ -1249,7 +1249,7 @@
 	.log-trigger-summary {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	.trigger-summary-items {
@@ -1262,7 +1262,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--bg-primary, #202225);
 		border-radius: 4px;
 		font-size: 0.75rem;
@@ -1276,7 +1276,7 @@
 	.trigger-summary-val {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		color: var(--text-secondary, #dcddde);
 	}
 
@@ -1304,7 +1304,7 @@
 	.log-action-item {
 		background: var(--bg-primary, #202225);
 		border-radius: 8px;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border-left: 3px solid var(--text-muted);
 	}
 
@@ -1357,7 +1357,7 @@
 	}
 
 	.action-config {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 0.75rem;
@@ -1382,14 +1382,14 @@
 	}
 
 	.action-error-msg {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 		padding-left: calc(18px + 0.5rem);
 		font-size: 0.75rem;
 		color: var(--color-danger, #f04747);
 	}
 
 	.action-result-data {
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 		padding-left: calc(18px + 0.5rem);
 	}
 
@@ -1400,7 +1400,7 @@
 			var(--color-success, #43b581) 8%
 		);
 		border-radius: 4px;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		font-size: 0.65rem;
 		font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
 		overflow-x: auto;
@@ -1451,7 +1451,7 @@
 
 	/* Log details responsive */
 	.log-details {
-		padding: 0.625rem 0.75rem 0.75rem;
+		padding: 0.75rem 0.75rem 0.75rem;
 	}
 
 	@media (min-width: 640px) {

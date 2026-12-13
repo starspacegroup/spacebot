@@ -1077,7 +1077,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.875rem 1.25rem;
+		padding: 1rem 1.25rem;
 	}
 
 	.setting-item + .setting-item {
@@ -1135,11 +1135,11 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.875rem 1rem;
+		padding: 1rem 1rem;
 		margin-bottom: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.625rem;
+		gap: 0.75rem;
 	}
 
 	.workflow-panel-header {
@@ -1183,7 +1183,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 	}
@@ -1225,7 +1225,7 @@
 	.runner-options-row {
 		display: flex;
 		align-items: center;
-		margin-bottom: 0.875rem;
+		margin-bottom: 1rem;
 	}
 
 	/* Token reveal */
@@ -1241,7 +1241,7 @@
 		font-size: 0.875rem;
 		font-weight: 600;
 		color: var(--color-warning);
-		margin: 0 0 0.625rem;
+		margin: 0 0 0.75rem;
 	}
 
 	.token-reveal-row {
@@ -1259,7 +1259,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
-		padding: 0.375rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		word-break: break-all;
 		color: var(--color-text);
 	}
@@ -1267,7 +1267,7 @@
 	.token-reveal-hint {
 		font-size: 0.8125rem;
 		color: var(--color-text-muted);
-		margin: 0 0 0.625rem;
+		margin: 0 0 0.75rem;
 	}
 
 	/* Empty state */
@@ -1287,7 +1287,7 @@
 	.runners-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.625rem;
+		gap: 0.75rem;
 		margin-bottom: 1.5rem;
 	}
 
@@ -1295,7 +1295,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.875rem 1rem;
+		padding: 1rem 1rem;
 		transition: border-color var(--transition-fast);
 	}
 
@@ -1372,7 +1372,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		flex-wrap: wrap;
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated, hsla(var(--hue), 25%, 96%, 0.2));
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
@@ -1392,8 +1392,8 @@
 
 	/* Dispatch form */
 	.dispatch-form {
-		margin-top: 0.875rem;
-		padding-top: 0.875rem;
+		margin-top: 1rem;
+		padding-top: 1rem;
 		border-top: 1px solid var(--color-border);
 		display: flex;
 		flex-direction: column;
@@ -1442,7 +1442,7 @@
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-sm);
 		font-size: 0.875rem;
@@ -1454,7 +1454,7 @@
 	}
 
 	.btn-sm {
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8125rem;
 	}
 

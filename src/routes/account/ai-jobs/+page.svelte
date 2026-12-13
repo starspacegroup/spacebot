@@ -698,7 +698,7 @@
 		color: var(--color-text, #f5f5f5);
 		border: 1px solid var(--border-color, #333);
 		border-radius: 999px;
-		padding: 0.35rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.8rem;
 		background: color-mix(in oklab, var(--card-bg, #121019) 80%, #2a1f4f 20%);
 	}
@@ -717,7 +717,7 @@
 		margin-top: 1rem;
 		border: 1px solid var(--border-color, #333);
 		border-radius: 0.55rem;
-		padding: 0.85rem;
+		padding: 0.75rem;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
@@ -740,7 +740,7 @@
 		border: 1px solid var(--color-primary, #0d6efd);
 		color: var(--color-primary, #0d6efd);
 		border-radius: 0.4rem;
-		padding: 0.42rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.84rem;
 		white-space: nowrap;
 	}
@@ -751,20 +751,20 @@
 		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 		gap: 0.75rem;
 		align-items: end;
-		padding: 0.9rem;
+		padding: 1rem;
 		border: 1px solid var(--border-color, #333);
 		border-radius: 0.5rem;
 	}
 
 	.filters-scope {
-		margin: 0.4rem 0 0;
+		margin: 0.5rem 0 0;
 		opacity: 0.7;
 		font-size: 0.8rem;
 	}
 
 	.filters label {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 
@@ -784,7 +784,7 @@
 	.summary-card {
 		border: 1px solid var(--border-color, #333);
 		border-radius: 0.55rem;
-		padding: 0.8rem;
+		padding: 0.75rem;
 		background: color-mix(in oklab, var(--card-bg, #121019) 92%, #23203a 8%);
 	}
 
@@ -795,7 +795,7 @@
 	}
 
 	.summary-total {
-		margin: 0.35rem 0 0.2rem;
+		margin: 0.25rem 0 0.25rem;
 		font-size: 1.4rem;
 		font-weight: 700;
 	}
@@ -803,7 +803,7 @@
 	.summary-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		font-size: 0.84rem;
 		opacity: 0.9;
 	}
@@ -817,7 +817,7 @@
 	}
 
 	.meta {
-		margin-top: 0.6rem;
+		margin-top: 0.5rem;
 		opacity: 0.75;
 		font-size: 0.9rem;
 	}
@@ -842,7 +842,7 @@
 	}
 
 	.timeline {
-		margin-top: 1.2rem;
+		margin-top: 1.25rem;
 	}
 
 	.runner-jobs-toolbar {
@@ -862,7 +862,7 @@
 	.runner-type-filter label {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		font-size: 0.85rem;
 	}
 
@@ -896,14 +896,14 @@
 		display: flex;
 		justify-content: flex-end;
 		gap: 0.5rem;
-		margin-top: 0.9rem;
+		margin-top: 1rem;
 	}
 
 	.pager-btn {
 		text-decoration: none;
 		border: 1px solid var(--border-color, #333);
 		border-radius: 0.35rem;
-		padding: 0.35rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.85rem;
 	}
 
@@ -920,7 +920,7 @@
 	th,
 	td {
 		text-align: left;
-		padding: 0.6rem;
+		padding: 0.5rem;
 		border-bottom: 1px solid var(--border-color, #333);
 		vertical-align: top;
 	}
@@ -932,7 +932,7 @@
 
 	.badge {
 		display: inline-block;
-		padding: 0.2rem 0.55rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.78rem;
 		border: 1px solid transparent;
@@ -969,16 +969,16 @@
 	}
 
 	.inspect-grid {
-		margin-top: 0.45rem;
+		margin-top: 0.5rem;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.event-chip {
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
-		margin-top: 0.3rem;
+		gap: 0.5rem;
+		margin-top: 0.25rem;
 	}
 
 	.diag-links {
@@ -991,13 +991,13 @@
 	}
 
 	.error-line {
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 		color: #f5c2c7;
 	}
 
 	pre {
-		margin: 0.3rem 0;
-		padding: 0.45rem;
+		margin: 0.25rem 0;
+		padding: 0.5rem;
 		border: 1px solid var(--border-color, #333);
 		border-radius: 0.35rem;
 		max-height: 180px;

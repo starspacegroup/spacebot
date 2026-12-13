@@ -634,7 +634,7 @@
 	}
 	.seg {
 		min-height: 2.25rem;
-		padding: 0 0.85rem;
+		padding: 0 0.75rem;
 		border: 0;
 		background: var(--color-background);
 		color: var(--color-text-secondary);

@@ -182,7 +182,7 @@
 	.page :global(select),
 	.page :global(textarea) {
 		width: 100%;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -222,7 +222,7 @@
 		font-size: 1.1rem;
 	}
 	h3 {
-		margin: 0.4rem 0 0;
+		margin: 0.5rem 0 0;
 		font-size: 0.95rem;
 	}
 	.sub,
@@ -235,16 +235,16 @@
 	.note {
 		border: 1px solid var(--color-success);
 		border-radius: var(--radius-md);
-		padding: 0.6rem 0.9rem;
+		padding: 0.5rem 1rem;
 	}
 	.card {
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem;
+		padding: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.8rem;
+		gap: 0.75rem;
 	}
 	.card.danger {
 		border-color: var(--color-danger);
@@ -252,13 +252,13 @@
 	.adjust {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		gap: 0.8rem;
+		gap: 0.75rem;
 		align-items: end;
 	}
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 	.field.wide {
 		grid-column: 1 / -1;
@@ -275,7 +275,7 @@
 		background: var(--color-primary);
 		color: white;
 		border: none;
-		padding: 0.6rem 1.1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font-weight: 600;
 		cursor: pointer;
@@ -289,7 +289,7 @@
 		background: transparent;
 		color: var(--color-danger);
 		border: 1px solid var(--color-danger);
-		padding: 0.6rem 1.1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font-weight: 600;
 		cursor: pointer;
@@ -311,15 +311,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 	.board li,
 	.ledger li {
 		display: flex;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		align-items: baseline;
 		flex-wrap: wrap;
-		padding: 0.35rem 0;
+		padding: 0.25rem 0;
 		border-bottom: 1px solid var(--color-border);
 	}
 	.rank {

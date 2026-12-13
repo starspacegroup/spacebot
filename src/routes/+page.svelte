@@ -528,7 +528,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full, 9999px);
-		padding: 0.4rem;
+		padding: 0.5rem;
 		margin-top: 0.5rem;
 		margin-bottom: 9rem;
 		gap: 0.25rem;
@@ -562,7 +562,7 @@
 		font-size: 0.75rem;
 		font-weight: 700;
 		background: rgba(255, 255, 255, 0.15);
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full, 9999px);
 	}
 
@@ -691,7 +691,7 @@
 	}
 
 	.pricing-features li {
-		padding: 0.4rem 0;
+		padding: 0.5rem 0;
 		color: var(--color-text-secondary);
 		font-size: 0.95rem;
 		display: flex;

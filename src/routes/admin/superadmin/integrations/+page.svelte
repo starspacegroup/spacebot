@@ -466,7 +466,7 @@
 	.register-input {
 		flex: 1;
 		min-width: 240px;
-		padding: 0.55rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.5rem;
 		background: var(--color-surface);
@@ -494,12 +494,12 @@
 	.surface-badges {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin-bottom: 0.75rem;
 	}
 	.surface {
 		font-size: 0.72rem;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 9999px;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
@@ -571,7 +571,7 @@
 	.conn-badge {
 		font-size: 0.7rem;
 		font-weight: 500;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 9999px;
 	}
 	.conn-online {
@@ -587,7 +587,7 @@
 	.integration-manage-details {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin-bottom: 1rem;
 		padding: 0.75rem;
 		background: var(--color-surface-elevated);
@@ -598,7 +598,7 @@
 	.detail-row {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 	.detail-row:has(.detail-url) {
 		grid-column: 1 / -1;
@@ -647,7 +647,7 @@
 	.official-guild-input {
 		flex: 1;
 		min-width: 0;
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		font-family: monospace;
 		font-size: 0.85rem;
 		border: 1px solid var(--color-border);
@@ -665,7 +665,7 @@
 	.token-value {
 		flex: 1;
 		background: var(--color-surface-elevated);
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border-radius: 0.375rem;
 		font-size: 0.7rem;
 		word-break: break-all;
@@ -701,7 +701,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.6rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: 0.5rem;
 		margin-bottom: 1rem;
 		font-size: 0.85rem;

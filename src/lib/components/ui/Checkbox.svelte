@@ -32,7 +32,7 @@
 		align-items: flex-start;
 		gap: 0.5rem;
 		min-width: 0;
-		padding: 0.3rem 0.45rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-md);
 		font-size: 0.85rem;
 		line-height: 1.35;
@@ -48,7 +48,7 @@
 	}
 	input {
 		flex: none;
-		margin: 0.15rem 0 0;
+		margin: 0.125rem 0 0;
 		accent-color: var(--color-primary-button);
 	}
 	input:focus-visible {

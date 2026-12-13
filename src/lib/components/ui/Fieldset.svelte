@@ -24,7 +24,7 @@
 		border-radius: var(--radius-md);
 	}
 	legend {
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 		font-size: 0.9rem;
 		font-weight: 600;
 		color: var(--color-text);

@@ -122,14 +122,14 @@
 	.preview {
 		display: grid;
 		gap: 0.5rem;
-		padding: 0.9rem;
+		padding: 1rem;
 		border-radius: var(--radius-lg);
 		background: var(--color-fixed-surface-discord-alt);
 		color: var(--color-fixed-text-secondary);
 		font-size: 0.875rem;
 	}
 	.cap {
-		margin: 0.35rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: 0.68rem;
 		font-weight: 700;
 		letter-spacing: 0.06em;
@@ -143,12 +143,12 @@
 	.menu {
 		background: var(--color-fixed-surface-discord);
 		border-radius: var(--radius-md);
-		padding: 0.5rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 	}
 	.row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem 0.4rem;
+		gap: 0.25rem 0.5rem;
 		align-items: center;
 	}
 	.slash {
@@ -157,7 +157,7 @@
 		overflow-wrap: anywhere;
 	}
 	.opt {
-		padding: 0.05rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-fixed-surface-discord-muted);
 		font-size: 0.8rem;
@@ -167,7 +167,7 @@
 	}
 	.opt b {
 		color: var(--discord-red);
-		margin-left: 0.15rem;
+		margin-left: 0.125rem;
 	}
 	.desc {
 		flex-basis: 100%;
@@ -182,13 +182,13 @@
 		padding-top: 0.25rem;
 	}
 	.menu-item {
-		padding: 0.25rem 0.4rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		color: var(--color-fixed-text-bright);
 	}
 	.msg {
 		display: flex;
-		gap: 0.65rem;
+		gap: 0.75rem;
 	}
 	.avatar {
 		flex: none;
@@ -212,7 +212,7 @@
 	}
 	.app {
 		margin-left: 0.25rem;
-		padding: 0 0.3rem;
+		padding: 0 0.25rem;
 		border-radius: var(--radius-sm);
 		background: var(--discord-blurple);
 		font-size: 0.62rem;
@@ -245,7 +245,7 @@
 		border-left: 4px solid var(--discord-blurple);
 		border-radius: var(--radius-sm);
 		background: var(--color-fixed-surface-discord);
-		padding: 0.5rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		max-width: 28rem;
 	}
 	.e-title {
