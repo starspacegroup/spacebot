@@ -1118,7 +1118,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		margin-right: 0.4rem;
+		margin-right: 0.5rem;
 	}
 
 	.status-dot.status-connected {
@@ -1168,7 +1168,7 @@
 	}
 
 	.range-btn {
-		padding: 0.375rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: none;
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -1183,7 +1183,7 @@
 
 	@media (min-width: 640px) {
 		.range-btn {
-			padding: 0.375rem 0.75rem;
+			padding: 0.5rem 0.75rem;
 			font-size: 0.8rem;
 		}
 	}
@@ -1255,7 +1255,7 @@
 	.interval-hint code {
 		background: rgba(255, 255, 255, 0.06);
 		border-radius: var(--radius-sm);
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 	}
 
 	.interval-options {
@@ -1440,7 +1440,7 @@
 
 	@media (min-width: 768px) {
 		.snapshots-table td {
-			padding: 0.625rem 1rem;
+			padding: 0.75rem 1rem;
 		}
 	}
 
@@ -1469,7 +1469,7 @@
 	/* Latency badge */
 	.latency-badge {
 		display: inline-block;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		font-weight: 600;
 		font-size: 0.8rem;
@@ -1495,8 +1495,8 @@
 	.status-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
-		padding: 0.2rem 0.5rem;
+		gap: 0.25rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		font-size: 0.8rem;
 		font-weight: 500;
@@ -1608,7 +1608,7 @@
 	.gateway-log-status {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.35rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -1642,7 +1642,7 @@
 	.gateway-connection-status {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.25rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -1705,7 +1705,7 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: center;
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 		font-size: 0.75rem;
 	}
 
@@ -1717,7 +1717,7 @@
 	.gateway-log-level {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.15rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-weight: 700;
 		letter-spacing: 0.03em;
@@ -1801,7 +1801,7 @@
 	}
 
 	.host-chart-title {
-		margin: 0 0 0.4rem;
+		margin: 0 0 0.5rem;
 		font-size: 0.9rem;
 		font-weight: 600;
 		color: var(--color-text);

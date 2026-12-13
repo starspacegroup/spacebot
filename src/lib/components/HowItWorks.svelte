@@ -537,7 +537,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.9rem;
+		gap: 1rem;
 		text-align: center;
 		flex: 1;
 		min-width: 0;

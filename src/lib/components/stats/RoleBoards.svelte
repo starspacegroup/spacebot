@@ -84,7 +84,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1rem 1.15rem;
+		padding: 1rem 1.25rem;
 		box-shadow: var(--shadow-sm);
 		min-width: 0;
 	}
@@ -93,7 +93,7 @@
 		font-size: 1rem;
 	}
 	.rb-blurb {
-		margin: 0.2rem 0 0.75rem;
+		margin: 0.25rem 0 0.75rem;
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
 	}
@@ -107,7 +107,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 	}
 	.rb-row {
 		display: grid;
@@ -115,9 +115,9 @@
 		grid-template-areas:
 			'rank av name value'
 			'rank av detail value';
-		column-gap: 0.6rem;
+		column-gap: 0.5rem;
 		align-items: center;
-		padding: 0.3rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 		border-radius: var(--radius-md);
 	}
 	.rb-row:hover {

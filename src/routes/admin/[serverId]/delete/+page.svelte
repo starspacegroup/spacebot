@@ -163,7 +163,7 @@
 		gap: 0.75rem;
 	}
 	input {
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 1rem;
 		border-radius: 8px;
 		border: 1px solid var(--color-border);
@@ -173,7 +173,7 @@
 		box-sizing: border-box;
 	}
 	button {
-		padding: 0.7rem 1rem;
+		padding: 0.75rem 1rem;
 		border-radius: 8px;
 		border: 1px solid var(--color-danger);
 		background: var(--color-danger);
@@ -188,7 +188,7 @@
 	}
 	.tick input {
 		width: auto;
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 	}
 	.cancel {
 		text-align: center;

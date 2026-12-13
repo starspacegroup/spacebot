@@ -464,7 +464,7 @@
 		overflow-wrap: anywhere;
 	}
 	h3 {
-		margin: 0 0 0.4rem;
+		margin: 0 0 0.5rem;
 		font-size: 0.95rem;
 	}
 	.lede,
@@ -476,7 +476,7 @@
 		max-width: 52rem;
 	}
 	kbd {
-		padding: 0 0.3rem;
+		padding: 0 0.25rem;
 		border: 1px solid var(--color-border);
 		border-radius: 4px;
 		font-size: 0.8em;
@@ -489,7 +489,7 @@
 	.counts div {
 		display: flex;
 		flex-direction: column;
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -515,7 +515,7 @@
 	textarea,
 	button {
 		font: inherit;
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
@@ -530,7 +530,7 @@
 		color: white;
 		border: 0;
 		font-weight: 700;
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		align-self: flex-start;
 	}
 	button.ghost {
@@ -538,7 +538,7 @@
 	}
 	.msg {
 		margin: 0;
-		padding: 0.5rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 	}
@@ -563,7 +563,7 @@
 	.list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 	.row {
@@ -573,7 +573,7 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 	}
 	.row.draft {
 		opacity: 0.85;
@@ -588,7 +588,7 @@
 		display: grid;
 		grid-template-columns: 3.2rem minmax(0, 1fr);
 		grid-template-areas: 'score title' 'score meta';
-		gap: 0.1rem 0.6rem;
+		gap: 0.125rem 0.5rem;
 		color: var(--color-text);
 		text-decoration: none;
 	}
@@ -607,23 +607,23 @@
 		grid-area: meta;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.2rem 0.6rem;
+		gap: 0.25rem 0.5rem;
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
 	}
 	.chip,
 	.mark,
 	.flag {
-		padding: 0 0.4rem;
+		padding: 0 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
 		font-size: 0.75rem;
 	}
 	.mark {
-		margin-left: 0.2rem;
+		margin-left: 0.25rem;
 	}
 	.flag {
-		margin-left: 0.3rem;
+		margin-left: 0.25rem;
 		border-color: var(--color-danger, #d64545);
 	}
 	.flag.dup {
@@ -631,12 +631,12 @@
 	}
 	.quick {
 		display: flex;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		flex-shrink: 0;
 	}
 	.quick select,
 	.quick button {
-		padding: 0.2rem 0.4rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.8rem;
 	}
 	.detail {
@@ -688,7 +688,7 @@
 	.review label {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 	.grid {
@@ -699,7 +699,7 @@
 	.danger form {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.danger input {
 		flex: 1 1 10rem;
@@ -709,7 +709,7 @@
 		gap: 0.75rem;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.3rem 0;
+		padding: 0.25rem 0;
 	}
 	@media (max-width: 900px) {
 		.split.has-detail {

@@ -180,7 +180,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem;
+		padding: 1rem 1.25rem;
 		box-shadow: var(--shadow-sm);
 	}
 	.vm-head {
@@ -189,14 +189,14 @@
 		align-items: center;
 		gap: 0.75rem;
 		flex-wrap: wrap;
-		margin-bottom: 0.9rem;
+		margin-bottom: 1rem;
 	}
 	.vm-title {
 		margin: 0;
 		font-size: 1.05rem;
 		display: flex;
 		align-items: baseline;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.vm-count {
 		font-size: 0.8rem;
@@ -211,7 +211,7 @@
 		justify-content: flex-end;
 	}
 	.vm-search {
-		padding: 0.4rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -227,7 +227,7 @@
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-		gap: 0.4rem 1rem;
+		gap: 0.5rem 1rem;
 	}
 	.vm-item {
 		display: grid;
@@ -235,9 +235,9 @@
 		grid-template-areas:
 			'av name time'
 			'av last time';
-		column-gap: 0.65rem;
+		column-gap: 0.75rem;
 		align-items: center;
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-md);
 	}
 	.vm-item:hover {
@@ -273,7 +273,7 @@
 	}
 	.vm-more {
 		margin-top: 0.75rem;
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: transparent;

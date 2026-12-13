@@ -68,7 +68,7 @@
 	.switch {
 		display: inline-flex;
 		align-items: flex-start;
-		gap: 0.65rem;
+		gap: 0.75rem;
 		cursor: pointer;
 		font-size: 0.9rem;
 		color: var(--color-text);
@@ -102,7 +102,7 @@
 		background: var(--color-border-strong);
 		transition: background 0.2s;
 		/* Keeps the thumb centred against the first line of the label. */
-		margin-top: 0.05rem;
+		margin-top: 0.0625rem;
 	}
 
 	.thumb {
@@ -136,7 +136,7 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.label {
@@ -151,7 +151,7 @@
 
 	/* Compact size: card headers and filter bars. */
 	.switch.sm {
-		gap: 0.45rem;
+		gap: 0.5rem;
 		font-size: 0.8rem;
 	}
 

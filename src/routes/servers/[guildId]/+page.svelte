@@ -261,14 +261,14 @@
 	.badge-nsfw {
 		font-size: 0.65rem;
 		font-weight: 600;
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-danger-soft);
 		color: var(--color-danger);
 	}
 
 	.btn-join {
-		padding: 0.55rem 1.25rem;
+		padding: 0.5rem 1.25rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -286,7 +286,7 @@
 	}
 
 	.btn-manage {
-		padding: 0.55rem 1.25rem;
+		padding: 0.5rem 1.25rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -318,7 +318,7 @@
 		flex-wrap: wrap;
 		gap: 1.5rem;
 		margin: 0 0 1.5rem;
-		padding: 0.9rem 1rem;
+		padding: 1rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -329,7 +329,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: var(--color-text-muted);
-		margin-bottom: 0.15rem;
+		margin-bottom: 0.125rem;
 	}
 
 	.detail-stats dd {
@@ -365,14 +365,14 @@
 		list-style: none;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin: 0;
 		padding: 0;
 	}
 
 	.detail-tags a {
 		display: inline-block;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-full);
 		background: var(--color-surface-elevated);
 		color: var(--color-text-secondary);
@@ -387,7 +387,7 @@
 	.detail-footer {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		padding-top: 1rem;
 		border-top: 1px solid var(--color-border);
 		font-size: 0.72rem;

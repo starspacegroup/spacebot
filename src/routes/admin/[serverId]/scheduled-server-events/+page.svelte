@@ -1571,7 +1571,7 @@
 	}
 
 	.event-content {
-		padding: 0.875rem;
+		padding: 1rem;
 	}
 
 	@media (min-width: 640px) {
@@ -1594,7 +1594,7 @@
 	.status-badge {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		text-transform: uppercase;
 	}
@@ -1652,9 +1652,9 @@
 	.event-details {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
-		margin-bottom: 0.875rem;
-		padding: 0.625rem;
+		gap: 0.5rem;
+		margin-bottom: 1rem;
+		padding: 0.75rem;
 		background: var(--color-background);
 		border-radius: var(--radius-md);
 	}
@@ -1712,7 +1712,7 @@
 	.event-actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	@media (min-width: 640px) {
@@ -1899,7 +1899,7 @@
 
 	/* Form Elements - Touch-friendly */
 	.form-group {
-		margin-bottom: 0.875rem;
+		margin-bottom: 1rem;
 	}
 
 	@media (min-width: 640px) {
@@ -1911,7 +1911,7 @@
 	.form-row {
 		display: grid;
 		grid-template-columns: 1fr;
-		gap: 0.875rem;
+		gap: 1rem;
 	}
 
 	@media (min-width: 500px) {
@@ -1926,7 +1926,7 @@
 		font-size: 0.85rem;
 		font-weight: 500;
 		color: var(--color-text);
-		margin-bottom: 0.375rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.form-group input,
@@ -1948,7 +1948,7 @@
 		.form-group input,
 		.form-group textarea,
 		.form-group select {
-			padding: 0.625rem 0.75rem;
+			padding: 0.75rem 0.75rem;
 			font-size: 0.9rem;
 		}
 	}
@@ -2055,8 +2055,8 @@
 	.event-type-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8rem;
 		font-weight: 500;
 		background: rgba(88, 101, 242, 0.15);
@@ -2067,8 +2067,8 @@
 	.current-channel {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8rem;
 		font-weight: 500;
 		background: rgba(87, 242, 135, 0.15);
@@ -2157,12 +2157,12 @@
 	.weekday-picker {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.375rem;
-		margin-top: 0.375rem;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
 	}
 
 	.weekday-btn {
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.75rem;
 		font-weight: 500;
 		border: 1px solid var(--color-border);
@@ -2187,7 +2187,7 @@
 
 	@media (min-width: 640px) {
 		.weekday-btn {
-			padding: 0.375rem 0.5rem;
+			padding: 0.5rem 0.5rem;
 			min-width: auto;
 		}
 	}

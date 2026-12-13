@@ -148,7 +148,7 @@
 
 	.board th,
 	.board td {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 		color: var(--color-text);

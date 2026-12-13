@@ -599,7 +599,7 @@
 	/* Plan Summary Pills */
 	.plan-summary {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		margin-bottom: 1rem;
 		flex-wrap: wrap;
 	}
@@ -611,7 +611,7 @@
 	}
 
 	.plan-pill {
-		padding: 0.35rem 0.75rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		border: 1px solid var(--color-border);
 		background: transparent;
@@ -623,7 +623,7 @@
 
 	@media (min-width: 640px) {
 		.plan-pill {
-			padding: 0.4rem 0.9rem;
+			padding: 0.5rem 1rem;
 			font-size: 0.85rem;
 		}
 	}
@@ -644,7 +644,7 @@
 	}
 	.search-input {
 		width: 100%;
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -811,7 +811,7 @@
 
 	/* Plan Badges */
 	.plan-badge {
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 600;
@@ -821,7 +821,7 @@
 
 	@media (min-width: 768px) {
 		.plan-badge {
-			padding: 0.2rem 0.6rem;
+			padding: 0.25rem 0.5rem;
 			font-size: 0.75rem;
 		}
 	}
@@ -844,7 +844,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 600;
@@ -871,7 +871,7 @@
 	.usage-counts {
 		display: inline-flex;
 		align-items: baseline;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		font-variant-numeric: tabular-nums;
 	}
 	.usage-active {
@@ -902,7 +902,7 @@
 
 	.actions-cell {
 		display: inline-flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		flex-wrap: wrap;
 	}
 
@@ -910,8 +910,8 @@
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.4rem 0.75rem;
+		gap: 0.25rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid transparent;
 		cursor: pointer;
@@ -930,7 +930,7 @@
 	}
 
 	.btn-sm {
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.75rem;
 	}
 
@@ -1066,7 +1066,7 @@
 		font-size: 0.85rem;
 		font-weight: 600;
 		color: var(--color-text-muted);
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.form-group small {

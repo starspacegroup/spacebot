@@ -22,6 +22,10 @@ process — it is several cooperating runtimes that share one D1 database (see A
   existing migration. Add a new sequential file (e.g. `0053_description.sql`) with `ALTER TABLE` /
   `CREATE TABLE IF NOT EXISTS`. Avoid `DROP` without explicit user approval. `scripts/migrate.ts` records
   applied files in a `_migrations` table and skips them forever after.
+- **Spacing sits on one grid.** Every `margin`, `padding` and `gap` is a multiple of 4px (or 1px/2px for hairlines);
+  use the `--space-1`…`--space-12` scale in `global.css`. `src/tests/spacing-guard.test.ts` fails on anything between
+  steps. A page's blocks are spaced by one parent `gap`, not by each child's own outer margin, so nothing sits flush
+  against its neighbour and margins never add up into a double gap.
 - Use **Bun** (`bun install`, `bun run <script>`), not npm/node, per project convention.
 
 ## Commands

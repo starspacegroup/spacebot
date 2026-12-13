@@ -114,7 +114,7 @@
 	.time-windows {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.row,
@@ -128,7 +128,7 @@
 	.row label {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.small,
@@ -170,6 +170,6 @@
 		border-radius: 6px;
 		color: var(--color-text);
 		cursor: pointer;
-		padding: 0.25rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 	}
 </style>

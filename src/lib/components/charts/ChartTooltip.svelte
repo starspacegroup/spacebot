@@ -102,13 +102,13 @@
 	.tooltip-label {
 		font-weight: 600;
 		font-size: 0.8rem;
-		margin-bottom: 0.15rem;
+		margin-bottom: 0.125rem;
 	}
 
 	.tooltip-date {
 		color: var(--color-fixed-text-subtle);
 		font-size: 0.75rem;
-		margin-bottom: 0.2rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.tooltip-value {
@@ -121,15 +121,15 @@
 	.tooltip-note {
 		color: var(--color-fixed-text-faint);
 		font-size: 0.7rem;
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 		font-style: italic;
 	}
 
 	.tooltip-item {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.1rem 0;
+		gap: 0.5rem;
+		padding: 0.125rem 0;
 	}
 
 	.tooltip-color {

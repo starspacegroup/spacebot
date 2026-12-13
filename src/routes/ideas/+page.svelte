@@ -146,7 +146,7 @@
 		padding: 1.25rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	label {
 		font-weight: 600;
@@ -157,7 +157,7 @@
 	select {
 		width: 100%;
 		box-sizing: border-box;
-		padding: 0.6rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-bg);
@@ -180,7 +180,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 	.small {
 		font-size: 0.85rem;
@@ -190,7 +190,7 @@
 	.primary {
 		align-self: flex-start;
 		display: inline-block;
-		padding: 0.7rem 1.1rem;
+		padding: 0.75rem 1rem;
 		border: 0;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
@@ -228,7 +228,7 @@
 		justify-content: space-between;
 		align-items: baseline;
 		gap: 1rem;
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -239,13 +239,13 @@
 	.mine-meta {
 		display: flex;
 		align-items: baseline;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		white-space: nowrap;
 		font-size: 0.85rem;
 		color: var(--color-text-secondary);
 	}
 	.chip {
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 	}

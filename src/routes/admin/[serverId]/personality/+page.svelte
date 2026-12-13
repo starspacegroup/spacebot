@@ -333,7 +333,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.9rem;
 		color: var(--color-text);
 	}
@@ -361,7 +361,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.6rem 0;
+		padding: 0.5rem 0;
 		border-bottom: 1px solid var(--color-border);
 	}
 	.text {
@@ -383,13 +383,13 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.pick {
 		display: flex;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: flex-start;
-		padding: 0.5rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		cursor: pointer;
@@ -398,7 +398,7 @@
 		border-color: var(--color-primary);
 	}
 	.pick input {
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 	}
 	.pick-name {
 		font-weight: 600;
@@ -411,8 +411,8 @@
 	}
 	.tag {
 		font-size: 0.75rem;
-		margin-left: 0.4rem;
-		padding: 0.05rem 0.4rem;
+		margin-left: 0.5rem;
+		padding: 0.0625rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		color: var(--color-text-muted);

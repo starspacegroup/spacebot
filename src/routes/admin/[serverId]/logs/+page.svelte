@@ -996,7 +996,7 @@
 		background: var(--color-primary);
 		color: var(--color-text-inverse);
 		font-size: 0.65rem;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-weight: 600;
 		text-transform: uppercase;
@@ -1049,7 +1049,7 @@
 	.filter-group {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.filter-group-search {
@@ -1071,7 +1071,7 @@
 
 	.filter-group select,
 	.filter-group input {
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		background: var(--color-background);
 		color: var(--color-text);
@@ -1097,7 +1097,7 @@
 	}
 
 	.search-btn {
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		background: var(--color-primary);
 		color: var(--color-text-inverse);
 		border: none;
@@ -1112,7 +1112,7 @@
 	}
 
 	.clear-btn {
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		background: transparent;
 		border: 1px solid var(--color-border);
 		color: var(--color-text-muted);
@@ -1174,7 +1174,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		margin-bottom: 1rem;
 		padding: 0.75rem;
 		background: var(--color-surface);
@@ -1304,7 +1304,7 @@
 	.user-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 
 	.channel-name {
@@ -1406,7 +1406,7 @@
 	}
 
 	.page-size-selector select {
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		color: var(--color-text);
@@ -1418,8 +1418,8 @@
 	.pagination-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.5rem 0.65rem;
+		gap: 0.25rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		color: var(--color-text);
@@ -1450,7 +1450,7 @@
 		}
 
 		.pagination-btn {
-			padding: 0.5rem 0.85rem;
+			padding: 0.5rem 0.75rem;
 		}
 	}
 
@@ -1478,7 +1478,7 @@
 	}
 
 	.sort-indicator {
-		margin-left: 0.35rem;
+		margin-left: 0.25rem;
 		font-weight: bold;
 	}
 

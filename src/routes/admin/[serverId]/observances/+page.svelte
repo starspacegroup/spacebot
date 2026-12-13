@@ -355,7 +355,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.9rem;
 		color: var(--color-text);
 	}
@@ -414,14 +414,14 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 
 	.timeline li {
 		display: grid;
 		grid-template-columns: 5.5rem 1fr;
 		gap: 0.75rem;
-		padding-bottom: 0.9rem;
+		padding-bottom: 1rem;
 		border-bottom: 1px solid var(--color-border);
 	}
 
@@ -434,7 +434,7 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--color-text-muted);
 		font-size: 0.85rem;
-		padding-top: 0.1rem;
+		padding-top: 0.125rem;
 	}
 
 	.entry strong {
@@ -451,7 +451,7 @@
 
 	.place {
 		display: inline-block;
-		margin: 0.35rem 0 0.4rem;
+		margin: 0.25rem 0 0.5rem;
 		font-size: 0.85rem;
 		color: var(--color-primary);
 		text-decoration: none;
@@ -474,7 +474,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 0.75rem;
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.links a {
@@ -492,14 +492,14 @@
 		display: block;
 		font-size: 0.72rem;
 		color: var(--color-text-light);
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.status {
 		display: inline-block;
-		margin-top: 0.4rem;
+		margin-top: 0.5rem;
 		font-size: 0.75rem;
-		padding: 0.1rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-surface-elevated);
 		color: var(--color-text-muted);
@@ -517,7 +517,7 @@
 	@media (max-width: 560px) {
 		.timeline li {
 			grid-template-columns: 1fr;
-			gap: 0.2rem;
+			gap: 0.25rem;
 		}
 	}
 </style>

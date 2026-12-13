@@ -139,14 +139,14 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.badge {
 		font-size: 0.72rem;
-		padding: 0.05rem 0.45rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
-		margin: 0 0.4rem;
+		margin: 0 0.5rem;
 	}
 	.badge.owner {
 		border-color: gold;
@@ -156,7 +156,7 @@
 		gap: 0.5rem;
 	}
 	.range a {
-		padding: 0.25rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		text-decoration: none;

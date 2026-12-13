@@ -132,10 +132,10 @@
 	.version-row {
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 	.version-row.live {
 		border-color: var(--color-primary);
@@ -156,7 +156,7 @@
 		color: var(--color-primary);
 		border: 1px solid var(--color-primary);
 		border-radius: 999px;
-		padding: 0.05rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 	}
 	.version-note {
 		font-size: 0.85rem;
@@ -164,7 +164,7 @@
 	.version-meta {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 	}

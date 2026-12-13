@@ -189,7 +189,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem;
+		padding: 1rem 1.25rem;
 	}
 	header {
 		display: flex;
@@ -207,10 +207,10 @@
 		font-size: 0.8rem;
 		font-weight: 500;
 		color: var(--color-text-muted);
-		margin-left: 0.4rem;
+		margin-left: 0.5rem;
 	}
 	input[type='search'] {
-		padding: 0.4rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -223,12 +223,12 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.rows li {
 		display: flex;
 		align-items: center;
-		gap: 0.7rem;
+		gap: 0.75rem;
 	}
 	.rows img {
 		border-radius: 50%;
@@ -251,11 +251,11 @@
 		color: #ef4444;
 	}
 	.note {
-		margin: 0 0 0.6rem;
+		margin: 0 0 0.5rem;
 		font-size: 0.9rem;
 	}
 	button {
-		padding: 0.35rem 0.9rem;
+		padding: 0.25rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: transparent;

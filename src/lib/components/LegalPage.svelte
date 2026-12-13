@@ -105,7 +105,7 @@
 		color: var(--color-primary);
 		font-size: 0.8rem;
 		font-weight: 600;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-full);
 	}
 
@@ -141,7 +141,7 @@
 	}
 
 	.toc-list li {
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 		font-size: 0.9rem;
 		break-inside: avoid;
 	}
@@ -174,7 +174,7 @@
 		font-weight: 600;
 		color: var(--color-text);
 		margin-top: 0.75rem;
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.legal-content :global(p),
@@ -190,7 +190,7 @@
 	}
 
 	.legal-content :global(li) {
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.legal-content :global(a) {

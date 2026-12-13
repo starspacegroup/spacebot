@@ -191,9 +191,9 @@
 		background: var(--color-primary);
 		color: var(--color-fixed-text-bright);
 		font-size: 0.65em;
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 		border-radius: 4px;
-		margin-left: 0.4rem;
+		margin-left: 0.5rem;
 		vertical-align: middle;
 	}
 	fieldset {
@@ -211,19 +211,19 @@
 	}
 	input[name='name'] {
 		width: 100%;
-		padding: 0.4rem;
+		padding: 0.5rem;
 		margin-top: 0.25rem;
 	}
 	.radios {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		color: var(--color-text);
 	}
 	.radios label {
 		margin: 0;
 	}
 	.btn {
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);

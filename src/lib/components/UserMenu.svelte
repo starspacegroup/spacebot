@@ -150,7 +150,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+		padding: 0.5rem 0.75rem 0.5rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
@@ -184,7 +184,7 @@
 	@media (max-width: 1280px) {
 		.user-button {
 			padding-right: 0.5rem;
-			gap: 0.375rem;
+			gap: 0.5rem;
 		}
 
 		.user-name {
@@ -279,7 +279,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		color: var(--color-text);
 		text-decoration: none;
 		font-size: 0.875rem;

@@ -490,14 +490,14 @@
 	}
 	.windows {
 		display: inline-flex;
-		padding: 3px;
+		padding: 4px;
 		gap: 2px;
 		background: var(--color-background-alt);
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
 	}
 	.page .windows a {
-		padding: 0.35rem 0.85rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: 999px;
 		text-decoration: none;
 		color: var(--color-text-secondary);
@@ -516,7 +516,7 @@
 		overflow-y: hidden;
 	}
 	.page .tabs a {
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		text-decoration: none;
 		color: var(--color-text-secondary);
 		font-weight: 500;
@@ -537,12 +537,12 @@
 		background: var(--color-background-alt);
 		border: 1px solid var(--color-border);
 		border-radius: 12px;
-		padding: 1rem 1.1rem;
+		padding: 1rem 1rem;
 		min-width: 0;
 	}
 	.tile {
 		display: grid;
-		gap: 0.1rem;
+		gap: 0.125rem;
 		align-content: start;
 	}
 	.tile .l {
@@ -602,9 +602,9 @@
 		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto 3rem;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: center;
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border-radius: 6px;
 		overflow: hidden;
 		font-size: 0.9rem;
@@ -639,7 +639,7 @@
 	}
 	th,
 	td {
-		padding: 0.55rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 		white-space: nowrap;
@@ -672,7 +672,7 @@
 	.ident {
 		display: flex;
 		align-items: center;
-		gap: 0.65rem;
+		gap: 0.75rem;
 		white-space: normal;
 	}
 	.cat-col {
@@ -711,7 +711,7 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 	.page .who a {
@@ -725,7 +725,7 @@
 	}
 	.badge {
 		font-size: 0.68rem;
-		padding: 0.05rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: 999px;
 		background: var(--color-warning-soft);
 		color: var(--color-warning);
@@ -736,7 +736,7 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.tile {
-			padding: 0.8rem 0.85rem;
+			padding: 0.75rem 0.75rem;
 		}
 		.tile .n {
 			font-size: 1.5rem;
@@ -748,7 +748,7 @@
 			display: none;
 		}
 		.page .tabs a {
-			padding: 0.6rem 0.7rem;
+			padding: 0.5rem 0.75rem;
 		}
 		.windows {
 			width: 100%;
@@ -756,7 +756,7 @@
 		.page .windows a {
 			flex: 1;
 			text-align: center;
-			padding: 0.35rem 0.4rem;
+			padding: 0.25rem 0.5rem;
 		}
 	}
 </style>

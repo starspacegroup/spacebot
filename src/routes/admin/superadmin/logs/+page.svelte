@@ -100,11 +100,11 @@
 	}
 	.tabs {
 		display: flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 	.tab {
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		text-decoration: none;
@@ -129,7 +129,7 @@
 	input,
 	select {
 		font: inherit;
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);

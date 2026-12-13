@@ -222,7 +222,7 @@
 		padding: 0.75rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		background: var(--color-surface);
 	}
 	.step-card-header {
@@ -242,7 +242,7 @@
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		padding: 0.15rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
@@ -258,7 +258,7 @@
 	}
 	.step-title {
 		flex: 1;
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
@@ -288,7 +288,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 	.field span {
@@ -297,7 +297,7 @@
 	}
 	.field input,
 	.field select {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
@@ -315,8 +315,8 @@
 	.runner-task-fields {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
-		padding: 0.6rem;
+		gap: 0.5rem;
+		padding: 0.5rem;
 		border: 1px dashed var(--color-border);
 		border-radius: var(--radius-sm);
 	}

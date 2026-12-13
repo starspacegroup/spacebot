@@ -278,7 +278,7 @@
 
 	.form-group select {
 		width: 100%;
-		padding: 0.75rem 0.875rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated, var(--color-surface));
@@ -366,7 +366,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.9rem 1rem;
+		padding: 1rem 1rem;
 		border-radius: var(--radius-md);
 		background: color-mix(in srgb, var(--color-success, #2e8b57) 16%, transparent);
 	}
@@ -384,13 +384,13 @@
 	}
 
 	.result-card h4 {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.25rem;
 	}
 
 	.stats-import-results {
 		display: flex;
 		flex-direction: column;
-		gap: 0.65rem;
+		gap: 0.75rem;
 	}
 
 	.stats-import-row {

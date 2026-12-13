@@ -406,7 +406,7 @@
 
 	.search-input {
 		width: 100%;
-		padding: 0.625rem 0.875rem;
+		padding: 0.75rem 1rem;
 		background: var(--bg-tertiary, #36393f);
 		border: 1px solid var(--border-color, #40444b);
 		border-radius: 8px;
@@ -440,9 +440,9 @@
 	.selected-tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		width: 100%;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		background: var(--bg-tertiary, #36393f);
 		border: 1px solid var(--border-color, #40444b);
 		border-radius: 8px;
@@ -486,7 +486,7 @@
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
-		padding: 0.625rem 0.875rem;
+		padding: 0.75rem 1rem;
 		background: var(--bg-tertiary, #36393f);
 		border: 1px solid var(--border-color, #40444b);
 		border-radius: 8px;

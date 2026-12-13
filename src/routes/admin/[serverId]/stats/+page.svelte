@@ -2265,7 +2265,7 @@
 		color: var(--color-text);
 	}
 	.sp-failed button {
-		padding: 0.35rem 0.85rem;
+		padding: 0.25rem 0.75rem;
 		border: 1px solid currentColor;
 		border-radius: 999px;
 		background: transparent;
@@ -2292,7 +2292,7 @@
 	}
 
 	.sp-head h1 {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: clamp(1.6rem, 2.6vw, 2.15rem);
 		font-weight: 750;
 		letter-spacing: -0.02em;
@@ -2301,7 +2301,7 @@
 	}
 
 	.sp-sub {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 		font-size: 0.95rem;
 	}
@@ -2309,11 +2309,11 @@
 	.sp-head-tools {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.sp-link {
-		padding: 0.4rem 0.85rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
@@ -2332,7 +2332,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.8rem 0.35rem 0.5rem;
+		padding: 0.25rem 0.75rem 0.25rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
@@ -2356,13 +2356,13 @@
 
 	.sp-tabs {
 		display: flex;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
 
 	.sp-tab {
-		padding: 0.7rem 0.95rem;
+		padding: 0.75rem 1rem;
 		margin-bottom: -1px;
 		border: 0;
 		border-bottom: 2px solid transparent;
@@ -2395,14 +2395,14 @@
 	.sp-range {
 		display: inline-flex;
 		padding: 2px;
-		margin: 0.35rem 0;
+		margin: 0.25rem 0;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface-elevated);
 	}
 
 	.sp-range-opt {
-		padding: 0.25rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		color: var(--color-text-muted);
 		font-size: 0.8rem;
@@ -2423,7 +2423,7 @@
 
 	/* Section Titles */
 	.section-title {
-		margin: 0 0 0.85rem;
+		margin: 0 0 0.75rem;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -2440,7 +2440,7 @@
 		letter-spacing: 0.02em;
 		text-transform: none;
 		color: var(--color-text-light);
-		margin-left: 0.15rem;
+		margin-left: 0.125rem;
 	}
 
 	/* Empty State */
@@ -2474,7 +2474,7 @@
 
 	.overview-grid {
 		display: grid;
-		gap: 0.9rem;
+		gap: 1rem;
 		grid-template-columns: 1fr;
 	}
 
@@ -2494,7 +2494,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem 1rem;
+		padding: 1rem 1.25rem 1rem;
 		position: relative;
 		overflow: hidden;
 		box-shadow: var(--shadow-sm);
@@ -2550,7 +2550,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-start;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.stat-icon {
@@ -2558,7 +2558,7 @@
 		place-items: center;
 		width: 2.2rem;
 		height: 2.2rem;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 		border-radius: 0.65rem;
 		background: var(--color-primary-soft);
 		color: var(--color-primary);
@@ -2575,7 +2575,7 @@
 	.stat-content {
 		display: flex;
 		flex-direction: column-reverse;
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.stat-value {
@@ -2606,7 +2606,7 @@
 		display: block;
 		width: 100%;
 		height: 2rem;
-		margin: 0.15rem 0 0.7rem;
+		margin: 0.125rem 0 0.75rem;
 		color: var(--color-primary);
 	}
 
@@ -2657,7 +2657,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.875rem;
+		padding: 1rem;
 	}
 
 	@media (min-width: 480px) {
@@ -2752,14 +2752,14 @@
 		margin: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.boost-feature {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm, 6px);
 		font-size: 0.85rem;
 		color: var(--color-text-muted, rgba(255, 255, 255, 0.5));
@@ -2794,7 +2794,7 @@
 
 	.feature-badge {
 		font-size: 0.65rem;
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 3px;
 		font-weight: 600;
 		text-transform: uppercase;
@@ -2834,7 +2834,7 @@
 	.role-meta-item {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 		color: var(--color-text-muted, rgba(255, 255, 255, 0.6));
 	}
@@ -2855,7 +2855,7 @@
 	.role-list-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.role-list-label {
@@ -2869,14 +2869,14 @@
 	.role-pills {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.role-pill {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 9999px;
 		font-size: 0.75rem;
 		font-weight: 500;
@@ -2973,7 +2973,7 @@
 
 	.heatmap-hours {
 		display: flex;
-		margin-left: 50px;
+		margin-left: 52px;
 		margin-bottom: 0.5rem;
 	}
 
@@ -2986,13 +2986,13 @@
 	.heatmap-grid {
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
+		gap: 4px;
 	}
 
 	.heatmap-row {
 		display: flex;
 		align-items: center;
-		gap: 3px;
+		gap: 4px;
 	}
 
 	.day-label {
@@ -3064,7 +3064,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.875rem;
+		padding: 1rem;
 	}
 
 	@media (min-width: 480px) {
@@ -3080,7 +3080,7 @@
 	.list-container {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	@media (min-width: 480px) {
@@ -3129,7 +3129,7 @@
 	.list-name {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-weight: 500;
 		color: var(--color-text);
 		font-size: 0.8rem;
@@ -3491,7 +3491,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
 	}
@@ -3512,7 +3512,7 @@
 	.user-name {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.8rem;
 		font-weight: 500;
 		color: var(--color-text);
@@ -3577,7 +3577,7 @@
 
 	/* Command Status Badge */
 	.command-status {
-		padding: 0.1rem 0.55rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -3623,7 +3623,7 @@
 	/* Time unit toggle button */
 	.time-unit-toggle {
 		margin-left: auto;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.7rem;
 		font-weight: 500;
 		background: var(--color-surface-elevated);

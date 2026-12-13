@@ -47,11 +47,11 @@
 		background: var(--color-background-alt);
 		border: 1px solid var(--color-border);
 		border-radius: 12px;
-		padding: 1rem 1.1rem;
+		padding: 1rem 1rem;
 		min-width: 0;
 	}
 	h2 {
-		margin: 0 0 0.7rem;
+		margin: 0 0 0.75rem;
 		font-size: 0.95rem;
 		font-weight: 600;
 	}
@@ -60,15 +60,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 3px;
+		gap: 4px;
 	}
 	li {
 		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto 2.6rem;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: center;
-		padding: 0.32rem 0.55rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 6px;
 		overflow: hidden;
 		font-size: 0.88rem;

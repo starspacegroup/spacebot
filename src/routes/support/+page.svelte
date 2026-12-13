@@ -31,7 +31,7 @@
 	.primary-action {
 		display: inline-block;
 		margin-top: 1rem;
-		padding: 0.8rem 1rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: white;

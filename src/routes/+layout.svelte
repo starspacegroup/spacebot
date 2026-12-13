@@ -367,7 +367,7 @@
 	.nav-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-primary-button);
@@ -405,8 +405,8 @@
 		transform: translateX(-50%);
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.3rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
@@ -437,8 +437,8 @@
 		   command-palette trigger (keyboard-only) and the logo wordmark, and
 		   tighten spacing. */
 		.app-header {
-			padding: 0.6rem 0.75rem;
-			gap: 0.4rem;
+			padding: 0.5rem 0.75rem;
+			gap: 0.5rem;
 		}
 		.palette-trigger {
 			display: none;
@@ -447,7 +447,7 @@
 			display: none;
 		}
 		.nav {
-			gap: 0.4rem;
+			gap: 0.5rem;
 		}
 	}
 </style>

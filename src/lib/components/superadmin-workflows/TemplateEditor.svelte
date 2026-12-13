@@ -225,18 +225,18 @@
 	.editor {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.info-banner {
 		border: 1px solid var(--color-primary);
 		border-radius: var(--radius-md);
-		padding: 0.6rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.82rem;
 	}
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 	.field span {
@@ -246,7 +246,7 @@
 	.field input,
 	.field select,
 	.field textarea {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
@@ -273,7 +273,7 @@
 	.steps-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.steps-section h3 {
 		margin: 0;
@@ -292,7 +292,7 @@
 		font-size: 0.72rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
-		padding: 0.6rem;
+		padding: 0.5rem;
 		overflow-x: auto;
 		max-height: 320px;
 	}
@@ -306,7 +306,7 @@
 	.editor-actions {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.change-note input {
 		width: 100%;

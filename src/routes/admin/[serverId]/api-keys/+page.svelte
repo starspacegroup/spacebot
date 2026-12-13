@@ -625,7 +625,7 @@
 	.usage-example code {
 		font-size: 0.8rem;
 		background: var(--color-surface);
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		word-break: break-all;
 		color: var(--color-text);
@@ -724,14 +724,14 @@
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
 		background: var(--color-surface-elevated);
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 	}
 
 	.status-badge {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 9999px;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -761,7 +761,7 @@
 	.key-scopes {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		margin-bottom: 0.75rem;
 	}
 
@@ -770,7 +770,7 @@
 		font-family: 'JetBrains Mono', 'Fira Code', monospace;
 		background: var(--color-surface-elevated);
 		color: var(--color-text-muted);
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--color-border);
 	}
@@ -867,21 +867,21 @@
 	.endpoint-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.endpoint {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.4rem 0;
+		padding: 0.5rem 0;
 		font-size: 0.875rem;
 	}
 
 	.endpoint-method {
 		font-size: 0.7rem;
 		font-weight: 700;
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -980,7 +980,7 @@
 		font-size: 0.875rem;
 		font-weight: 500;
 		color: var(--color-text);
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.form-input,
@@ -1023,7 +1023,7 @@
 	.scopes-grid {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		margin-top: 0.5rem;
 	}
 
@@ -1044,13 +1044,13 @@
 	}
 
 	.scope-option input[type='checkbox'] {
-		margin-top: 0.15rem;
+		margin-top: 0.125rem;
 	}
 
 	.scope-detail {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 
 	.scope-name {

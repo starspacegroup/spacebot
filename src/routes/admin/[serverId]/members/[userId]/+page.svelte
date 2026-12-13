@@ -379,13 +379,13 @@
 	}
 	.mp-head {
 		display: flex;
-		gap: 1.1rem;
+		gap: 1rem;
 		align-items: flex-start;
 		flex-wrap: wrap;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem;
+		padding: 1rem 1.25rem;
 		box-shadow: var(--shadow-sm);
 	}
 	.mp-av {
@@ -408,7 +408,7 @@
 	.mp-tag {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
@@ -426,25 +426,25 @@
 	.mp-facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem 1.1rem;
+		gap: 0.25rem 1rem;
 	}
 	.mp-muted {
 		color: var(--color-text-muted);
 	}
 	.mp-roles {
 		list-style: none;
-		margin: 0.7rem 0 0;
+		margin: 0.75rem 0 0;
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 	.mp-roles li {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.78rem;
-		padding: 0.15rem 0.55rem;
+		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
 	}
@@ -459,7 +459,7 @@
 		gap: 0.25rem;
 	}
 	.mp-days a {
-		padding: 0.3rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		color: inherit;
@@ -474,7 +474,7 @@
 	.mp-banner,
 	.mp-note {
 		margin: 0;
-		padding: 0.6rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font-size: 0.88rem;
 		background: var(--color-surface-elevated);
@@ -492,9 +492,9 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.8rem 1rem;
+		padding: 0.75rem 1rem;
 		display: grid;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 	.mp-tile b {
 		font-size: 1.5rem;
@@ -513,7 +513,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1rem 1.15rem;
+		padding: 1rem 1.25rem;
 		box-shadow: var(--shadow-sm);
 		min-width: 0;
 	}
@@ -521,7 +521,7 @@
 		grid-column: 1 / -1;
 	}
 	.mp-card h2 {
-		margin: 0 0 0.7rem;
+		margin: 0 0 0.75rem;
 		font-size: 1rem;
 	}
 	.mp-card h2 small {
@@ -540,12 +540,12 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.45rem;
+		gap: 0.5rem;
 	}
 	.mp-bars li {
 		display: grid;
 		grid-template-columns: minmax(5rem, 9rem) 1fr auto;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: center;
 		font-size: 0.88rem;
 	}
@@ -576,8 +576,8 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 0.6rem;
-		gap: 0.6rem;
+		gap: 0.5rem;
+		gap: 0.5rem;
 	}
 	.mp-people img {
 		border-radius: 50%;
@@ -585,7 +585,7 @@
 	.mp-rows li {
 		display: grid;
 		grid-template-columns: minmax(6rem, 1.2fr) 1.4fr auto;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		font-size: 0.88rem;
 		align-items: baseline;
 	}
@@ -629,7 +629,7 @@
 		background: #4fb3a3;
 	}
 	.mp-legend {
-		margin: 0.4rem 0 0;
+		margin: 0.5rem 0 0;
 		font-size: 0.78rem;
 		color: var(--color-text-muted);
 		display: flex;

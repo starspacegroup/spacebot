@@ -122,7 +122,7 @@
 		padding: 1.5rem 1rem 4rem;
 		display: flex;
 		flex-direction: column;
-		gap: 1.2rem;
+		gap: 1.25rem;
 	}
 	.head {
 		display: flex;
@@ -141,7 +141,7 @@
 	.sub,
 	.hint,
 	.muted {
-		margin: 0.3rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 		font-size: 0.9rem;
 	}
@@ -152,7 +152,7 @@
 	.primary {
 		background: var(--color-primary);
 		color: white;
-		padding: 0.6rem 1.1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font-weight: 600;
 		text-decoration: none;
@@ -163,12 +163,12 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem;
+		padding: 1rem;
 	}
 	.empty {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		align-items: flex-start;
 	}
 	.empty p {
@@ -180,12 +180,12 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.token {
 		display: flex;
 		flex-direction: column;
-		gap: 0.7rem;
+		gap: 0.75rem;
 	}
 	.token.off {
 		opacity: 0.7;
@@ -198,7 +198,7 @@
 	}
 	.name {
 		display: flex;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		align-items: center;
 		text-decoration: none;
 		color: inherit;
@@ -216,7 +216,7 @@
 		background: transparent;
 		color: var(--color-text-muted);
 		border-radius: 999px;
-		padding: 0.3rem 0.9rem;
+		padding: 0.25rem 1rem;
 		cursor: pointer;
 		font-weight: 600;
 	}
@@ -226,14 +226,14 @@
 	}
 	.rules {
 		margin: 0;
-		padding-left: 1.1rem;
+		padding-left: 1rem;
 		display: grid;
 		gap: 0.25rem;
 		font-size: 0.9rem;
 	}
 	.foot {
 		display: flex;
-		gap: 1.1rem;
+		gap: 1rem;
 		flex-wrap: wrap;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
@@ -243,14 +243,14 @@
 	}
 	.commands ul {
 		list-style: none;
-		margin: 0.6rem 0;
+		margin: 0.5rem 0;
 		padding: 0;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.commands li {
 		display: flex;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		align-items: center;
 		flex-wrap: wrap;
 	}

@@ -1316,7 +1316,7 @@
 		display: block;
 		font-size: 0.75rem;
 		color: var(--color-text-secondary);
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 	}
 
 	.setting-control {
@@ -1397,7 +1397,7 @@
 	.webhook-method {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		text-transform: uppercase;
 	}
@@ -1425,7 +1425,7 @@
 
 	.webhook-badge {
 		font-size: 0.7rem;
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
 		color: var(--color-text-muted);
@@ -1574,14 +1574,14 @@
 		font-weight: 500;
 		font-size: 0.875rem;
 		color: var(--color-text);
-		margin-bottom: 0.375rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.form-input,
 	.form-select,
 	.form-textarea {
 		width: 100%;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -1689,8 +1689,8 @@
 	.category-toggle {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.5rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1728,7 +1728,7 @@
 		font-size: 0.65rem;
 		font-weight: 600;
 		text-transform: uppercase;
-		padding: 0.125rem 0.375rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		flex-shrink: 0;
 	}
@@ -1760,7 +1760,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1781,7 +1781,7 @@
 	.embed-color-info {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		flex: 1;
 		min-width: 0;
 	}
@@ -1832,7 +1832,7 @@
 		border-radius: var(--radius-sm);
 		color: var(--color-text-muted);
 		cursor: pointer;
-		padding: 0.2rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 		font-size: 0.75rem;
 		line-height: 1;
 		transition:
@@ -1847,7 +1847,7 @@
 
 	.btn-sm {
 		font-size: 0.75rem;
-		padding: 0.35rem 0.625rem;
+		padding: 0.25rem 0.75rem;
 	}
 
 	/* Public listing link card */
@@ -1871,7 +1871,7 @@
 	.listing-link-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
@@ -1879,7 +1879,7 @@
 	.listing-link-text strong {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		font-size: 0.95rem;
 		color: var(--color-text);
 	}

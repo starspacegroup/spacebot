@@ -332,7 +332,7 @@
 	}
 
 	.howto h2 {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.25rem;
 		font-size: 1.05rem;
 		color: var(--color-text);
 	}
@@ -350,7 +350,7 @@
 
 	.section-head {
 		margin-bottom: 1rem;
-		padding-bottom: 0.6rem;
+		padding-bottom: 0.5rem;
 		border-bottom: 2px solid var(--color-border);
 	}
 
@@ -387,7 +387,7 @@
 	.tool-head {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -403,7 +403,7 @@
 
 	.pill {
 		display: inline-block;
-		padding: 0.15rem 0.6rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.85rem;
 		font-weight: 700;
@@ -432,7 +432,7 @@
 
 	.tool-meta code {
 		background: var(--color-code-bg);
-		padding: 0.05rem 0.35rem;
+		padding: 0.0625rem 0.25rem;
 		border-radius: 4px;
 		color: var(--color-text);
 	}
@@ -446,9 +446,9 @@
 	.settings summary {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-height: 2.75rem;
-		padding: 0 0.9rem;
+		padding: 0 1rem;
 		border: 1px solid var(--color-border-strong);
 		border-radius: var(--radius-md, 6px);
 		font-weight: 600;

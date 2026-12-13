@@ -230,7 +230,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1rem 1.15rem;
+		padding: 1rem 1.25rem;
 	}
 	.stack {
 		display: grid;
@@ -250,7 +250,7 @@
 		display: inline-flex;
 		grid-auto-flow: column;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin-right: 1rem;
 	}
 	fieldset {
@@ -262,7 +262,7 @@
 	select,
 	textarea {
 		font: inherit;
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);
@@ -284,14 +284,14 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.dot {
 		display: inline-block;
 		width: 0.7rem;
 		height: 0.7rem;
 		border-radius: 50%;
-		margin-right: 0.4rem;
+		margin-right: 0.5rem;
 		background: var(--color-border);
 	}
 	.s-operational {
@@ -305,8 +305,8 @@
 	}
 	.inc {
 		border-top: 1px solid var(--color-border);
-		padding-top: 0.9rem;
-		margin-top: 0.9rem;
+		padding-top: 1rem;
+		margin-top: 1rem;
 	}
 	.inc:first-of-type {
 		border-top: none;
@@ -317,13 +317,13 @@
 		font-size: 1rem;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		align-items: center;
 	}
 	.pill {
 		font-size: 0.72rem;
 		font-weight: 400;
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
 		color: var(--color-text-muted);
@@ -336,7 +336,7 @@
 		gap: 0.5rem;
 	}
 	.updates p {
-		margin: 0.1rem 0 0;
+		margin: 0.125rem 0 0;
 		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}

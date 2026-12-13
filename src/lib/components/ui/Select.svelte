@@ -31,7 +31,7 @@
 	.ui-select {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		min-width: 0;
 		color: var(--color-text);
 	}
@@ -47,7 +47,7 @@
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
 		color: var(--color-text);
-		padding: 0.55rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		font: inherit;
 		font-size: 0.9rem;
 		text-overflow: ellipsis;

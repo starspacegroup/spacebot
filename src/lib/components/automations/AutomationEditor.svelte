@@ -1039,7 +1039,7 @@
 	}
 
 	.sub {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 		overflow-wrap: anywhere;
 	}
@@ -1056,14 +1056,14 @@
 	}
 
 	.hint {
-		margin: 0.15rem 0 0;
+		margin: 0.125rem 0 0;
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
 	}
 
 	.note,
 	.banner {
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		font-size: 0.9rem;
 		margin: 0 0 1rem;
@@ -1082,8 +1082,8 @@
 	.switch {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.65rem;
-		padding: 0.5rem 0.8rem;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
@@ -1142,7 +1142,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 	}
 
 	.templates summary {
@@ -1153,12 +1153,12 @@
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.7rem;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
 	}
 
 	.chip {
-		padding: 0.35rem 0.75rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);
@@ -1204,7 +1204,7 @@
 	}
 
 	.summary p {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: 1rem;
 		line-height: 1.45;
 		overflow-wrap: anywhere;
@@ -1219,7 +1219,7 @@
 		margin-bottom: 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		min-width: 0;
 	}
 
@@ -1296,7 +1296,7 @@
 
 	.empty {
 		margin: 0;
-		padding: 0.8rem;
+		padding: 0.75rem;
 		text-align: center;
 		color: var(--color-text-muted);
 		font-size: 0.9rem;
@@ -1308,7 +1308,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	label {
@@ -1346,14 +1346,14 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.pill {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
-		padding: 0.5rem 0.7rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		border-left: 4px solid var(--cat);
@@ -1384,7 +1384,7 @@
 		color: var(--color-text-muted);
 		cursor: pointer;
 		font-size: 0.95rem;
-		padding: 0.3rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm);
 	}
 
@@ -1397,8 +1397,8 @@
 	.picker {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
-		padding: 0.7rem;
+		gap: 0.5rem;
+		padding: 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background-alt);
@@ -1409,11 +1409,11 @@
 		overflow: auto;
 		display: flex;
 		flex-direction: column;
-		gap: 0.8rem;
+		gap: 0.75rem;
 	}
 
 	.cat h4 {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.25rem;
 		font-size: 0.8rem;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
@@ -1422,7 +1422,7 @@
 
 	.options {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		grid-template-columns: 1fr;
 	}
 
@@ -1435,8 +1435,8 @@
 	.option {
 		display: flex;
 		align-items: center;
-		gap: 0.55rem;
-		padding: 0.45rem 0.6rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -1467,7 +1467,7 @@
 	/* Conditions */
 	.menu {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		max-height: 18rem;
 		overflow: auto;
 		padding: 0.5rem;
@@ -1487,9 +1487,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		text-align: left;
-		padding: 0.55rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -1506,7 +1506,7 @@
 	.cond-row {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding: 0.75rem;
 		border: 1px solid var(--color-border);
 		border-left: 4px solid var(--color-warning);
@@ -1543,16 +1543,16 @@
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding-right: 0.4rem;
+		padding-right: 0.5rem;
 	}
 
 	.action-title {
 		flex: 1;
 		display: flex;
 		align-items: center;
-		gap: 0.55rem;
+		gap: 0.5rem;
 		min-width: 0;
-		padding: 0.7rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		background: none;
 		border: none;
 		color: var(--color-text);
@@ -1591,7 +1591,7 @@
 
 	.action-tools {
 		display: flex;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.tool {
@@ -1617,8 +1617,8 @@
 	.action-body {
 		display: flex;
 		flex-direction: column;
-		gap: 0.7rem;
-		padding: 0.2rem 0.75rem 0.85rem;
+		gap: 0.75rem;
+		padding: 0.25rem 0.75rem 0.75rem;
 	}
 
 	.action-body[hidden] {
@@ -1627,7 +1627,7 @@
 
 	.tiles {
 		display: grid;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		grid-template-columns: 1fr;
 		max-height: 24rem;
 		overflow: auto;
@@ -1652,7 +1652,7 @@
 	.fields {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 
 	.link {
@@ -1673,14 +1673,14 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 
 	.runs li {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.2rem 0.6rem;
+		gap: 0.25rem 0.5rem;
 		align-items: baseline;
 	}
 
@@ -1709,7 +1709,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-		padding: 0.7rem 1rem;
+		padding: 0.75rem 1rem;
 		background: var(--color-surface);
 		border-top: 1px solid var(--color-border);
 		box-shadow: var(--shadow-lg);
@@ -1794,7 +1794,7 @@
 	select,
 	textarea {
 		width: 100%;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
