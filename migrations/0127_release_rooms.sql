@@ -249,7 +249,9 @@ CREATE TABLE IF NOT EXISTS usage_accounts (
     updated_at INTEGER NOT NULL
 );
 
--- What a server used that costs SpaceBot money, one row per use. cost_micros is what it cost us
+-- What a server used that costs SpaceBot money, one row per use. guild_id is a server id, or
+-- 'dm' (AI use in a DM, no server) or 'platform' (SpaceBot's own tools, e.g. idea drafts).
+-- cost_micros is what it cost us
 -- and price_micros is what the server owes: our cost plus 20%, rounded up. Both are in millionths
 -- of a US dollar so a fraction of a cent is exact. Nothing is charged from this table yet.
 CREATE TABLE IF NOT EXISTS usage_events (
@@ -261,7 +263,10 @@ CREATE TABLE IF NOT EXISTS usage_events (
     cost_micros INTEGER NOT NULL,
     price_micros INTEGER NOT NULL,
     ref TEXT,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    -- 1 when the quantity was estimated (e.g. tokens guessed from text length because the AI
+    -- reply carried no usage); NULL or 0 when measured.
+    estimated INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_usage_events_guild ON usage_events(guild_id, created_at);
 

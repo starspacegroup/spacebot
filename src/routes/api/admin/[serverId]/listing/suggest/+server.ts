@@ -86,7 +86,8 @@ export async function POST({ params, cookies, platform }) {
 			existingHeadline: listing.headline,
 			existingDescription: listing.description,
 		},
-		env
+		env,
+		{ guildId: serverId }
 	);
 
 	if (!result.ok) {

@@ -11,6 +11,7 @@
  * and it is only ever shown to the superadmin, as plain text.
  */
 
+import { PLATFORM_BUCKET } from '../db/usage.js';
 import { callAI, isAIEnabled } from '../ai/chat.js';
 import { extractJsonObject } from '../ai/listing-draft.js';
 import { getIdea, openIdeaTitles, saveDraft, type Draft } from '../db/ideas.js';
@@ -18,7 +19,11 @@ import { CONFIDENCES, isEffort } from './idea-scoring.js';
 import { log } from '../log.js';
 
 type Db = any;
-type Caller = (messages: Array<{ role: string; content: string }>, env: any) => Promise<string>;
+type Caller = (
+	messages: Array<{ role: string; content: string }>,
+	env: any,
+	opts?: { meter?: any }
+) => Promise<string>;
 
 /** What the model needs to know to guess effort and reach. Keep it short and true. */
 export const PRODUCT_BRIEF = `SpaceBot is a Discord bot with a web dashboard, built on SvelteKit and Cloudflare Pages with a D1 database. A separate always-on gateway process connects to Discord.
@@ -128,7 +133,9 @@ export async function scoreIdea(
 									'That was not valid JSON. Reply with the JSON object only, starting with { and ending with }.',
 							},
 						],
-				env
+				env,
+				// Shadow metering: the idea's server, else SpaceBot's own bucket.
+				{ meter: { kind: 'idea_draft', guildId: idea.guild_id || PLATFORM_BUCKET } }
 			);
 			const draft = parseDraft(
 				text,

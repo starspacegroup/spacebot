@@ -17,6 +17,7 @@ import {
 	normalizeNativeToolCalls,
 } from './tool-calling.js';
 import { buildTimeContext, formatTimeContextForPrompt } from './time-context.js';
+import { meterAI, textNeurons, messageChars, type Meter } from './meter.js';
 
 // Default model - Llama 3.3 70B is smarter and better at reasoning
 // Other options:
@@ -988,8 +989,8 @@ function extractUsageMetrics(payload) {
  * Thin wrapper over `callAIRaw` so callers that only want prose (the listing
  * drafter) are unaffected by native tool calling.
  */
-export async function callAI(messages, env) {
-	return (await callAIRaw(messages, env)).text;
+export async function callAI(messages, env, { meter = null }: { meter?: Meter | null } = {}) {
+	return (await callAIRaw(messages, env, { meter })).text;
 }
 
 /**
@@ -999,7 +1000,11 @@ export async function callAI(messages, env) {
  * makes the model actually invoke functions instead of describing them — see
  * tool-calling.ts for why that matters.
  */
-export async function callAIRaw(messages, env, { tools = null }: { tools?: any } = {}) {
+export async function callAIRaw(
+	messages,
+	env,
+	{ tools = null, meter = null }: { tools?: any; meter?: Meter | null } = {}
+) {
 	const accountId = env.CLOUDFLARE_ACCOUNT_ID;
 	const apiToken = env.CLOUDFLARE_AI_TOKEN;
 	const gatewayId = env.CLOUDFLARE_AI_GATEWAY_ID;
@@ -1074,6 +1079,22 @@ export async function callAIRaw(messages, env, { tools = null }: { tools?: any }
 				`[AI] Completion provider=${provider} model=${model} ${usageSummary}` +
 					(nativeToolCalls.length ? ` native_tool_calls=${nativeToolCalls.length}` : '')
 			);
+
+			// Shadow metering: records what this call cost us; never gates, never throws.
+			if (meter) {
+				const use = textNeurons(
+					model,
+					usageMetrics,
+					messageChars(messages),
+					String(responseText || '').length
+				);
+				await meterAI(
+					env?.DB,
+					{ ...meter, ref: meter.ref ?? model },
+					use.neurons,
+					use.estimated
+				);
+			}
 
 			return { text: responseText, toolCalls: nativeToolCalls };
 		} catch (err) {
@@ -1277,6 +1298,9 @@ export async function generateChatResponse(options, env) {
 		{ role: 'user', content: `[${userName}]: ${message}` },
 	];
 
+	// Shadow metering bucket: the selected server, or 'dm' when there is none.
+	const chatMeter: Meter = { kind: 'ai_chat', guildId: selectedGuildId || null };
+
 	try {
 		// First AI call
 		// Advertise the tools natively. The prompt still describes them (for the
@@ -1284,7 +1308,7 @@ export async function generateChatResponse(options, env) {
 		// model emit a call rather than a paragraph about calling one.
 		const nativeTools = mcpEnabled ? buildFunctionTools(MCP_TOOLS) : null;
 
-		let completion = await callAIRaw(messages, env, { tools: nativeTools });
+		let completion = await callAIRaw(messages, env, { tools: nativeTools, meter: chatMeter });
 		let aiResponse = completion.text;
 		console.log('[AI] Full initial response:', aiResponse);
 
@@ -1335,7 +1359,7 @@ export async function generateChatResponse(options, env) {
 			});
 
 			// Get next response (may contain more tool calls or final answer)
-			completion = await callAIRaw(messages, env, { tools: nativeTools });
+			completion = await callAIRaw(messages, env, { tools: nativeTools, meter: chatMeter });
 			aiResponse = completion.text;
 			log.debug(
 				`[AI] Response after iteration ${iteration + 1}:`,
@@ -1402,7 +1426,7 @@ export async function generateChatResponse(options, env) {
 					'result.',
 			});
 
-			const retry = await callAIRaw(messages, env, { tools: nativeTools });
+			const retry = await callAIRaw(messages, env, { tools: nativeTools, meter: chatMeter });
 			const retryCalls =
 				retry.toolCalls?.length > 0 ? retry.toolCalls : parseToolCalls(retry.text || '');
 
@@ -1424,7 +1448,10 @@ export async function generateChatResponse(options, env) {
 						retryResults
 					)}\n\nSummarize what you did for the user.`,
 				});
-				const summary = await callAIRaw(messages, env, { tools: nativeTools });
+				const summary = await callAIRaw(messages, env, {
+					tools: nativeTools,
+					meter: chatMeter,
+				});
 				return {
 					success: true,
 					response:

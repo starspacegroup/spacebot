@@ -20,6 +20,10 @@
 			<span class="nav-icon">📜</span>
 			Logs
 		</a>
+		<a href="/admin/superadmin/usage" class="nav-link">
+			<span class="nav-icon">🧾</span>
+			Usage and spend
+		</a>
 		<a href="/admin/superadmin/traffic" class="nav-link">
 			<span class="nav-icon">📈</span>
 			Site traffic
