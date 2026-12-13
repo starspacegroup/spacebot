@@ -103,7 +103,7 @@ export function listFilters() {
 	const r = spawnSync(FFMPEG, ['-hide_banner', '-filters'], { encoding: 'utf8' });
 	const names = new Set();
 	for (const line of r.stdout?.split('\n') ?? []) {
-		const m = /^\s*[T.][S.][C.]\s+(\S+)/.exec(line);
+		const m = /^\s*[TSC.]{2,3}\s+(\S+)\s+\S+->\S+/.exec(line);
 		if (m) names.add(m[1]);
 	}
 	return names;
