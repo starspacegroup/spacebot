@@ -557,3 +557,30 @@ describe.skipIf(!canRender)('render (real ffmpeg)', () => {
 		await expect(renderSession(empty, {})).rejects.toThrow(/no recorded speakers/);
 	});
 });
+
+describe('templates', () => {
+	it('merges a user template over the default and keeps what it does not set', () => {
+		const userDir = path.join(tmp, 'tpl-user');
+		fs.mkdirSync(userDir, { recursive: true });
+		fs.writeFileSync(
+			path.join(userDir, 'sunset.yaml'),
+			"background: '#201010'\npalette: ['#FFAA00', '#00AAFF']\ntitle:\n  seconds: 5\n"
+		);
+		const t = loadTemplate('sunset', { userDir });
+		expect(t.background).toBe('#201010');
+		expect(t.palette).toEqual(['#FFAA00', '#00AAFF']);
+		expect(t.title.seconds).toBe(5);
+		expect(t.title.text).toBe('{title}'); // from default
+		expect(t.fps).toBe(25);
+	});
+
+	it('rejects bad colours, an unknown name and a path-like name', () => {
+		const userDir = path.join(tmp, 'tpl-bad');
+		fs.mkdirSync(userDir, { recursive: true });
+		fs.writeFileSync(path.join(userDir, 'bad.yaml'), 'background: red\n');
+		expect(() => loadTemplate('bad', { userDir })).toThrow(/#RRGGBB/);
+		expect(() => loadTemplate('nope', { userDir })).toThrow(/not found/);
+		expect(() => loadTemplate('../default', { userDir })).toThrow(/not a valid template name/);
+		expect(loadTemplate('default', { userDir }).name).toBe('default');
+	});
+});
