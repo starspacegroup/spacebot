@@ -22,6 +22,8 @@ import { renderSession } from './lib/render.mjs';
 import { enhanceSession, resolveEnhanceOptions } from './lib/enhance.mjs';
 import { runDoctor } from './lib/doctor.mjs';
 import { DiscordVoiceSource } from './lib/discord-voice.mjs';
+import { lookupProfile } from './lib/profile.mjs';
+import { YoutubeUploader, VIDEO_FILES } from './lib/youtube-runner.mjs';
 
 const VERSION = '0.1.0';
 
@@ -33,9 +35,10 @@ Commands:
   init                       Write the config file (flags or environment; never a token)
   run                        Run the agent: poll SpaceBot, record, process
   record <guild> <channel>   Record by hand without a server (--roster is required)
-  enhance <session-dir>      Clean up each speaker's track (high-pass, noise, loudness)
+  enhance <session-dir>      Clean up each speaker's track (high-pass, noise, loudness; --polish adds EQ and compression)
   transcribe <session-dir>   Transcribe tracks and write transcript and captions
   render <session-dir>       Render the videos and the audio mix
+  upload <session-dir>       Upload the videos a host approved to YouTube
   status                     List recorded sessions and queued reports
   doctor                     Check ffmpeg, Python, packages, tokens and the server
 
@@ -51,15 +54,19 @@ const COMMAND_HELP = {
 	init: `spacebot-recorder init [--server-url URL] [--agent-token-env NAME] [--bot-token-env NAME]
   [--output-dir DIR] [--transcribe-provider auto|none|local|spacebot] [--language en]
   [--transcribe-model small] [--transcribe-command "..."] [--encoder auto|libx264|h264_nvenc]
-  [--template default] [--no-enhance] [--target-lufs -16] [--force] [--config FILE]
+  [--template default] [--no-enhance] [--target-lufs -14] [--force] [--config FILE]
 Environment fallbacks: SPACEBOT_SERVER_URL, SPACEBOT_RECORDER_OUTPUT_DIR.`,
 	run: 'spacebot-recorder run [--config FILE]\nPolls every 5 s while recording and every 15 s when idle. Ctrl+C stops recordings cleanly.',
 	record: `spacebot-recorder record <guild-id> <channel-id> --roster <id[:name],...> [--seconds N] [--title T] [--pipeline] [--no-enhance]
 Records only the people in --roster. Without --seconds it records until Ctrl+C.`,
-	enhance: 'spacebot-recorder enhance <session-dir> [--no-enhance] [--target-lufs -16] [--force]',
+	enhance:
+		'spacebot-recorder enhance <session-dir> [--no-enhance] [--polish] [--target-lufs -14] [--force]',
 	transcribe:
-		'spacebot-recorder transcribe <session-dir> [--provider none|local|spacebot] [--language en] [--model small] [--command "..."] [--force]',
-	render: 'spacebot-recorder render <session-dir> [--template NAME] [--encoder auto|libx264|h264_nvenc] [--outputs video16x9,video9x16,audio] [--segment-seconds 300] [--concurrency 1] [--force] [--keep-work]',
+		'spacebot-recorder transcribe <session-dir> [--provider none|local|spacebot] [--language en] [--model auto] [--cpu-model small] [--vocabulary "Name, Term"] [--source auto|enhanced|raw] [--command "..."] [--force]',
+	render: 'spacebot-recorder render <session-dir> [--template NAME] [--brand FILE-OR-DIR | --no-brand] [--encoder auto|libx264|h264_nvenc] [--outputs video16x9,video9x16,audio] [--segment-seconds 300] [--concurrency 1] [--force] [--keep-work]',
+	upload: `spacebot-recorder upload <session-dir> [--output video16x9|video9x16] [--dry-run]
+Uploads only what a host approved on the SpaceBot dashboard (Release Rooms, YouTube). --dry-run lists what
+would go and sends nothing. The agent does this by itself while it runs; this is for a manual run.`,
 	status: 'spacebot-recorder status [--json]',
 	doctor: 'spacebot-recorder doctor',
 };
@@ -339,6 +346,17 @@ const COMMANDS = {
 		const cfg = loadCfg(values, ctx.env);
 		const log = makeLogger(cfg, ctx.env, ctx.redact);
 		const botToken = readToken(cfg.bot_token_env, 'Discord bot token', ctx.env);
+		// Show each person's own picture (and their name, if --roster gave only an id).
+		for (const u of users) {
+			const p = await lookupProfile({
+				botToken,
+				guildId,
+				userId: u.user_id,
+				fetch: ctx.fetch,
+			});
+			u.avatar_url = p.avatar_url;
+			if (u.name === u.user_id && p.name) u.name = p.name;
+		}
 		const voice = (
 			ctx.voiceFactory ??
 			((/** @type {any} */ o) =>
@@ -392,6 +410,8 @@ const COMMANDS = {
 			args,
 			{
 				'no-enhance': { type: 'boolean' },
+				polish: { type: 'boolean' },
+				'no-polish': { type: 'boolean' },
 				'target-lufs': { type: 'string' },
 				force: { type: 'boolean' },
 			},
@@ -403,11 +423,13 @@ const COMMANDS = {
 			config: cfg,
 			flags: {
 				enhance: values['no-enhance'] ? false : undefined,
+				polish: values.polish ? true : values['no-polish'] ? false : undefined,
 				targetLufs: numberFlag(values, 'target-lufs'),
 			},
 		});
 		await enhanceSession(sessionDir(pos[0]), {
 			enabled: o.enabled,
+			polish: o.polish,
 			targetLufs: o.targetLufs,
 			force: values.force,
 			log,
@@ -426,6 +448,9 @@ const COMMANDS = {
 				provider: { type: 'string' },
 				language: { type: 'string' },
 				model: { type: 'string' },
+				'cpu-model': { type: 'string' },
+				vocabulary: { type: 'string' },
+				source: { type: 'string' },
 				command: { type: 'string' },
 				force: { type: 'boolean' },
 			},
@@ -447,6 +472,9 @@ const COMMANDS = {
 			provider,
 			language: values.language ?? cfg.transcribe.language,
 			model: values.model ?? cfg.transcribe.model,
+			cpuModel: values['cpu-model'] ?? cfg.transcribe.cpu_model,
+			vocabulary: values.vocabulary ?? cfg.transcribe.vocabulary,
+			source: /** @type {any} */ (values.source ?? cfg.transcribe.source),
 			command: values.command ?? cfg.transcribe.command,
 			template: cfg.render.template,
 			client,
@@ -461,6 +489,8 @@ const COMMANDS = {
 			args,
 			{
 				template: { type: 'string' },
+				brand: { type: 'string' },
+				'no-brand': { type: 'boolean' },
 				encoder: { type: 'string' },
 				outputs: { type: 'string' },
 				'segment-seconds': { type: 'string' },
@@ -470,9 +500,21 @@ const COMMANDS = {
 			},
 			{ positionals: 1 }
 		);
+		if (values.brand && values['no-brand']) {
+			throw new AgentError('--brand and --no-brand cannot be used together.', {
+				code: EXIT.USAGE,
+			});
+		}
 		const cfg = loadCfg(values, ctx.env);
 		const log = makeLogger(cfg, ctx.env, ctx.redact);
+		// The server's brand is fetched when there is a connection (an agent token in the
+		// environment); with none, the render uses the brand saved in the session folder.
+		const wantsServerBrand =
+			!values.brand && !values['no-brand'] && ctx.env[cfg.agent_token_env];
 		const files = await renderSession(sessionDir(pos[0]), {
+			client: wantsServerBrand ? makeClient(cfg, ctx.env, log) : undefined,
+			brand: values.brand ? path.resolve(expandHome(values.brand)) : undefined,
+			useBrand: !values['no-brand'],
 			outputs: values.outputs
 				? String(values.outputs)
 						.split(',')
@@ -487,6 +529,55 @@ const COMMANDS = {
 			log,
 		});
 		for (const f of files) ctx.out(`${f.name}  ${(f.bytes / 1e6).toFixed(1)} MB\n`);
+	},
+
+	async upload(args, ctx) {
+		const { values, pos } = parse(
+			args,
+			{ output: { type: 'string' }, 'dry-run': { type: 'boolean' } },
+			{ positionals: 1 }
+		);
+		if (values.output && !(values.output in VIDEO_FILES)) {
+			throw new AgentError(
+				`--output must be one of ${Object.keys(VIDEO_FILES).join(', ')} (the audio mix cannot go to YouTube).`,
+				{ code: EXIT.USAGE }
+			);
+		}
+		const cfg = loadCfg(values, ctx.env);
+		const log = makeLogger(cfg, ctx.env, ctx.redact);
+		const dir = sessionDir(pos[0]);
+		const manifest = readManifest(dir);
+		const client = makeClient(cfg, ctx.env, log);
+		if (ctx.fetch) client.fetch = ctx.fetch;
+		const uploader = new YoutubeUploader({
+			client,
+			config: cfg,
+			log,
+			fetch: ctx.fetch,
+			dryRun: !!values['dry-run'],
+			dir,
+		});
+		const list = await uploader.pending({
+			sessionId: String(manifest.session_id),
+			output: values.output,
+		});
+		if (list.length === 0) {
+			ctx.out(
+				'Nothing is approved for upload for this session.\nA server administrator approves each video on the SpaceBot dashboard: Release Rooms, YouTube.\n'
+			);
+			return;
+		}
+		let failed = 0;
+		for (const u of list) {
+			const result = await uploader.processOne(u);
+			if (result === 'failed') failed++;
+		}
+		ctx.out(
+			values['dry-run']
+				? `${list.length} upload${list.length === 1 ? '' : 's'} would run. Nothing was sent.\n`
+				: `${list.length - failed} of ${list.length} uploaded.\n`
+		);
+		return failed ? EXIT.FAILURE : EXIT.OK;
 	},
 
 	async status(args, ctx) {

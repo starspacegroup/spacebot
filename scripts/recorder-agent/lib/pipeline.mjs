@@ -73,7 +73,7 @@ export function listArtifacts(dir, rendered = []) {
  *   settings?: Record<string, any>,
  *   client?: any,
  *   log?: import('./log.mjs').Logger,
- *   flags?: { enhance?: boolean, targetLufs?: number },
+ *   flags?: { enhance?: boolean, polish?: boolean, targetLufs?: number },
  *   steps?: Array<'enhance' | 'transcribe' | 'render'>,
  * }} opts
  */
@@ -88,7 +88,12 @@ export async function runPipeline(
 	}
 	if (steps.includes('enhance')) {
 		const opts = resolveEnhanceOptions({ job: settings, config, flags });
-		await enhanceSession(dir, { enabled: opts.enabled, targetLufs: opts.targetLufs, log });
+		await enhanceSession(dir, {
+			enabled: opts.enabled,
+			polish: opts.polish,
+			targetLufs: opts.targetLufs,
+			log,
+		});
 	}
 	if (steps.includes('transcribe')) {
 		const provider = resolveProvider(config.transcribe.provider, settings.transcribe, log);
@@ -106,6 +111,9 @@ export async function runPipeline(
 			language: settings.language ?? config.transcribe.language,
 			command: config.transcribe.command,
 			model: config.transcribe.model,
+			cpuModel: config.transcribe.cpu_model,
+			vocabulary: config.transcribe.vocabulary,
+			source: /** @type {any} */ (config.transcribe.source),
 			template: settings.template ?? config.render.template,
 			client,
 			log,
@@ -120,6 +128,7 @@ export async function runPipeline(
 			encoder: /** @type {any} */ (config.render.encoder),
 			segmentSeconds: config.render.segment_seconds,
 			concurrency: config.render.concurrency,
+			client,
 			log,
 		});
 	}

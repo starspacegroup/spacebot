@@ -18,6 +18,7 @@ const FORBIDDEN_KEYS = ['agent_token', 'bot_token', 'token', 'discord_token'];
 
 export const ENCODERS = ['auto', 'libx264', 'h264_nvenc'];
 export const PROVIDERS = ['auto', 'none', 'local', 'spacebot'];
+export const SOURCES = ['auto', 'enhanced', 'raw'];
 export const OUTPUTS = ['video16x9', 'video9x16', 'audio'];
 
 /** @returns {ReturnType<typeof defaults>} */
@@ -34,8 +35,17 @@ export function defaults() {
 			language: 'en',
 			/** @type {string | undefined} */
 			command: undefined,
+			// auto: large-v3 on a working NVIDIA GPU, else cpu_model on the CPU.
 			/** @type {string | undefined} */
-			model: undefined,
+			model: 'auto',
+			/** Model for `model: auto` without a GPU (small, medium ...). */
+			/** @type {string | undefined} */
+			cpu_model: undefined,
+			/** Names and terms to spell right, on top of the speakers' names and the session title. */
+			/** @type {string[] | string | false} */
+			vocabulary: [],
+			// Which audio is transcribed: auto, enhanced (the cleaned track) or raw.
+			source: 'auto',
 		},
 		render: {
 			encoder: 'auto',
@@ -48,7 +58,15 @@ export function defaults() {
 		},
 		// Voice clean-up of each speaker's track (high-pass, noise reduction, loudness). The raw track is always kept.
 		enhance: true,
-		target_lufs: -16,
+		// Extra polish on top of the clean-up: vocal EQ, de-esser, gentle compression, limiter. Off by default (the plain clean-up sounded better to David); true turns it on.
+		polish: false,
+		target_lufs: -14,
+		// Uploading the videos a host approved on the dashboard (see docs/recorder-agent.md, "YouTube").
+		youtube: {
+			enabled: true,
+			/** Size of each piece sent to YouTube, in MiB (rounded to a multiple of 256 KiB). */
+			chunk_mb: 8,
+		},
 		// keep: never delete recordings. server: delete sessions older than the job's retention_days.
 		retention: 'keep',
 		empty_stop_minutes: 10,
@@ -83,10 +101,12 @@ export function normalizeConfig(raw) {
 			'output_dir',
 			'retention',
 			'enhance',
+			'polish',
 			'target_lufs',
 		]),
 		transcribe: { ...base.transcribe, ...(isObj(r.transcribe) ? r.transcribe : {}) },
 		render: { ...base.render, ...(isObj(r.render) ? r.render : {}) },
+		youtube: { ...base.youtube, ...(isObj(r.youtube) ? r.youtube : {}) },
 	};
 	if (r.empty_stop_minutes != null) cfg.empty_stop_minutes = Number(r.empty_stop_minutes);
 	cfg.server_url = String(cfg.server_url).replace(/\/+$/, '');
@@ -110,6 +130,27 @@ export function normalizeConfig(raw) {
 			{ code: EXIT.USAGE }
 		);
 	}
+	if (!SOURCES.includes(cfg.transcribe.source)) {
+		throw new AgentError(
+			`transcribe.source must be one of ${SOURCES.join(', ')} (got "${cfg.transcribe.source}").`,
+			{ code: EXIT.USAGE }
+		);
+	}
+	if (
+		cfg.transcribe.vocabulary !== false &&
+		typeof cfg.transcribe.vocabulary !== 'string' &&
+		!(
+			Array.isArray(cfg.transcribe.vocabulary) &&
+			cfg.transcribe.vocabulary.every((/** @type {unknown} */ t) => typeof t === 'string')
+		)
+	) {
+		throw new AgentError(
+			'transcribe.vocabulary must be a list of words, a comma-separated string, or false.',
+			{
+				code: EXIT.USAGE,
+			}
+		);
+	}
 	if (!ENCODERS.includes(cfg.render.encoder)) {
 		throw new AgentError(
 			`render.encoder must be one of ${ENCODERS.join(', ')} (got "${cfg.render.encoder}").`,
@@ -117,6 +158,12 @@ export function normalizeConfig(raw) {
 		);
 	}
 	resolveEnhanceOptions({ config: cfg });
+	cfg.youtube.enabled = cfg.youtube.enabled !== false;
+	if (!(Number(cfg.youtube.chunk_mb) >= 0.25 && Number(cfg.youtube.chunk_mb) <= 256)) {
+		throw new AgentError('youtube.chunk_mb must be a number from 0.25 to 256.', {
+			code: EXIT.USAGE,
+		});
+	}
 	if (!['keep', 'server'].includes(cfg.retention)) {
 		throw new AgentError('retention must be "keep" or "server".', { code: EXIT.USAGE });
 	}
@@ -190,6 +237,7 @@ export function writeConfig(file, overrides, { force = false } = {}) {
 		transcribe: stripUndefined(cfg.transcribe),
 		render: stripUndefined(cfg.render),
 		enhance: cfg.enhance,
+		polish: cfg.polish,
 		target_lufs: cfg.target_lufs,
 		retention: cfg.retention,
 		empty_stop_minutes: cfg.empty_stop_minutes,

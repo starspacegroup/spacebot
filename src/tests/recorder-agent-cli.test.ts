@@ -34,6 +34,8 @@ function run(argv: string[], extra: Record<string, any> = {}) {
 		...(extra.env ?? {}),
 	};
 	return main(argv, {
+		// No test talks to the real Discord: a profile lookup just gets a 404.
+		...(argv[0] === 'record' ? { fetch: async () => new Response('{}', { status: 404 }) } : {}),
 		...extra,
 		env,
 		stdout: (t: string) => out.push(t),
