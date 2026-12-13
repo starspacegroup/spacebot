@@ -424,6 +424,17 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
 - [x] Public bot invite page
 - [x] Server leaderboards
 - [x] User profiles and badges
+- [x] **Release Rooms** (2026-12-12) — voice rooms that need a signed release, off by default
+      (the switch on Admin → Release Rooms, and the `/release` command). Several releases per
+      server with versioned text, sign in Discord or on the web, optional questions and minimum
+      age, who must and may sign by role or invite, expiry and re-signing, a screening room and
+      a green room with host approval, sessions, a join check on the gateway plus a minute sweep,
+      CSV export and an audit log. The entry rule is a Dafny core (`dafny/ReleaseGate.dfy`, 13
+      proofs). Recording runs from a **recording agent on the owner's own computer**
+      (`scripts/recorder-agent/`): per-speaker tracks, voice cleanup, captions and video, only for
+      people whose signature covers recording. Not built: scheduled admission, screening before
+      signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
+      untested against the live model. See `docs/release-rooms.md`.
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running
       SpaceBot at `/servers`. Admins publish from **Server settings → Public server
       browser**; the switch is **off by default** and nothing is listed until they turn it

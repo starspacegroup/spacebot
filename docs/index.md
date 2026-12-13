@@ -48,6 +48,7 @@ database — see the architecture overview below.
 - [Shiritori](shiritori.md) — the word chain: an always-on channel, and `/play shiritori` rounds
 - [Timebox](timebox.md) — focus and break timers, alone or for a voice channel, with an optional self-deafen
 - [Activity](activity.md) — SpaceBot as a Discord Activity: sign-in, where it runs, and the module switch
+- [Release Rooms](release-rooms.md) — voice rooms that need a signed release, with a green room, a screening room and an optional recording agent
 - [Quorum](quorum.md) — one-command yes/no decisions that close themselves and post an owned result
 - [Automation time windows](automation-time-windows.md) — fire an automation only inside (or outside) hours and weekdays
 - [Voice channel threshold trigger](automation-voice-threshold.md) — fire an automation once when a voice channel reaches N people

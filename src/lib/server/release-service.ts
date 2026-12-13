@@ -31,6 +31,7 @@ import {
 	markInviteUsed,
 	markWaiting,
 	nowSeconds,
+	pruneSignatures,
 	revokeSignature,
 	setPanel,
 	setReleaseRoles,
@@ -1062,6 +1063,9 @@ export async function sweepGuild(
 ): Promise<{ checked: number; removed: number }> {
 	const settings = await getSettings(ctx.db, guildId);
 	if (!settings.enabled) return { checked: 0, removed: 0 };
+	// Old revoked signatures go when the owner set a retention period.
+	if (settings.retentionDays)
+		await pruneSignatures(ctx.db, guildId, settings.retentionDays, sec(ctx));
 	const gated = await listGated(ctx, guildId);
 	if (!gated.length) return { checked: 0, removed: 0 };
 	const { results } = await ctx.db

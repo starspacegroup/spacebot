@@ -292,6 +292,24 @@ describe('green room and screening', () => {
 	});
 });
 
+describe('retention', () => {
+	it('the sweep deletes old revoked signatures once a retention period is set', async () => {
+		const { ctx, release, db } = await setup();
+		await signRelease(ctx, release, GUEST, [], {}, 'discord');
+		await revokeFor(ctx, (await getRelease(db, G, release.id))!, GUEST, HOST, null);
+		await db.prepare('UPDATE release_signatures SET revoked_at = 1, signed_at = 1').run();
+		await sweepGuild(ctx, G);
+		expect((await db.prepare('SELECT COUNT(*) AS n FROM release_signatures').first()).n).toBe(
+			1
+		);
+		await saveSettings(db, { ...(await getSettings(db, G)), retentionDays: 30 });
+		await sweepGuild(ctx, G);
+		expect((await db.prepare('SELECT COUNT(*) AS n FROM release_signatures').first()).n).toBe(
+			0
+		);
+	});
+});
+
 describe('sessions and recording', () => {
 	it('keeps the main room shut until a session is live, and ends it cleanly', async () => {
 		const { ctx, release, db } = await setup({ sessionRequired: true });

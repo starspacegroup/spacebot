@@ -2404,6 +2404,7 @@ export const es: Record<string, string> = {
 	'releases.notify.waiting': 'alguien espera',
 	'releases.retention': 'Guardar firmas revocadas y antiguas durante (días)',
 	'releases.retentionHelp': 'Las firmas activas se guardan mientras valgan.',
+	'releases.keepForever': 'Guardar siempre',
 	'releases.save': 'Guardar',
 	'releases.saveFailed': 'No se pudo guardar.',
 	'releases.list': 'Autorizaciones',

@@ -2365,6 +2365,7 @@ export const en: Record<string, string> = {
 	'releases.notify.waiting': 'someone is waiting',
 	'releases.retention': 'Keep revoked and old signatures for (days)',
 	'releases.retentionHelp': 'Active signatures are kept as long as they count.',
+	'releases.keepForever': 'Keep forever',
 	'releases.save': 'Save',
 	'releases.saveFailed': 'Could not save.',
 	'releases.list': 'Releases',

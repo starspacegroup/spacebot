@@ -51,7 +51,8 @@ export const actions = {
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
 		const current = await getSettings(db, event.params.serverId);
-		const days = Number(fd.get('retentionDays'));
+		const rawDays = String(fd.get('retentionDays') ?? '').trim();
+		const days = rawDays === '' ? null : Number(rawDays);
 		await saveSettings(db, {
 			...current,
 			enabled: fd.get('enabled') === 'on',
@@ -71,9 +72,9 @@ export const actions = {
 				.map(String)
 				.filter((x) => (NOTIFY_EVENTS as readonly string[]).includes(x)),
 			retentionDays:
-				Number.isFinite(days) && days >= 1
+				days !== null && Number.isFinite(days) && days >= 1
 					? Math.min(Math.trunc(days), LIMITS.retentionDays)
-					: current.retentionDays,
+					: null,
 		});
 		return { success: true, message: 'Saved.' };
 	},

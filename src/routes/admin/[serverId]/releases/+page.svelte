@@ -111,7 +111,8 @@
 				name="retentionDays"
 				min="1"
 				max="3650"
-				value={data.settings.retentionDays}
+				value={data.settings.retentionDays ?? ''}
+				placeholder={tr('releases.keepForever')}
 			/>
 			<small>{tr('releases.retentionHelp')}</small>
 		</label>
