@@ -6,6 +6,7 @@
 	import Switch from '$lib/components/Switch.svelte';
 	import {
 		SUBCOMMAND_KEY,
+		groupNestedOptions,
 		isChoiceUiType,
 		nestedOptions,
 		newActionDraft,
@@ -79,7 +80,8 @@
 	}
 
 	const subcommands = $derived(subcommandNames(options));
-	const nested = $derived(nestedOptions(options));
+	const nested = $derived(groupNestedOptions(nestedOptions(options)));
+	const topLevelNames = $derived(new Set(options.map((o) => normalizeOptionName(o.name))));
 
 	function conditionChoices(optionName: string) {
 		if (optionName === SUBCOMMAND_KEY) {
@@ -120,10 +122,13 @@
 			}
 		}
 		for (const opt of nested) {
-			if (opt.type === 6) {
+			// A top-level option of the same name is already listed above.
+			if (opt.type === 6 && !topLevelNames.has(normalizeOptionName(opt.name))) {
 				sources.push({
 					value: `option:${normalizeOptionName(opt.name)}`,
-					label: tr('cmded.actions.fromOption', { name: `${opt.parent} ${opt.name}` }),
+					label: tr('cmded.actions.fromOption', {
+						name: `${opt.name} (${opt.parents.join(', ')})`,
+					}),
 					description: opt.description,
 				});
 			}
@@ -141,10 +146,14 @@
 			})),
 		// Options inside a subcommand (e.g. /room create limit) are read the same way.
 		...nested
-			.filter((o) => o.type === 4 || o.type === 10)
+			.filter(
+				(o) =>
+					(o.type === 4 || o.type === 10) &&
+					!topLevelNames.has(normalizeOptionName(o.name))
+			)
 			.map((o) => ({
 				value: `option:${normalizeOptionName(o.name)}`,
-				label: `${o.parent} ${o.name}`,
+				label: `${o.name} (${o.parents.join(', ')})`,
 				description: o.description,
 			})),
 	]);
