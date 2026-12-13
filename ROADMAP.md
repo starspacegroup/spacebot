@@ -434,7 +434,11 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       (`scripts/recorder-agent/`): per-speaker tracks, voice cleanup, captions and video, only for
       people whose signature covers recording. **Branding and scenes**: one brand per server
       (colours, font, logo, images) and an editor for the intro, main and outro scenes, served to
-      the agent's renderer. Not built: scheduled admission, screening before
+      the agent's renderer. Captions are speech bubbles in each speaker's own tile. **YouTube**:
+      connect a channel, review and approve each video, upload straight from the agent (full
+      metadata, scheduling, playlist, thumbnail, captions; needs the owner's Google Cloud
+      OAuth client, untested against real Google). Hosted transcription needs a paid plan and is
+      metered at cost plus 20% (nothing charges yet). Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running
