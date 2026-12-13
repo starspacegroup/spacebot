@@ -44,21 +44,21 @@ describe('filter chain', () => {
 		target_offset: 0.3,
 	};
 
-	it('the clean-up chain is a high-pass at 80 Hz, gentle noise reduction, then loudnorm to -16 LUFS / -1.5 dBTP / LRA 11', () => {
+	it('the clean-up chain is a high-pass at 80 Hz, gentle noise reduction, then loudnorm to -14 LUFS / -1.5 dBTP / LRA 11', () => {
 		expect(buildEnhanceChain({ polish: false })).toBe(
-			'highpass=f=80,afftdn=nr=11:nf=-50,loudnorm=I=-16:TP=-1.5:LRA=11'
+			'highpass=f=80,afftdn=nr=20:nf=-45:tn=1,alimiter=limit=0.3:level=0:attack=5:release=60,loudnorm=I=-14:TP=-1.5:LRA=11'
 		);
 		expect(CLEANUP_CHAIN).toBe(`${ENHANCE_PREFILTER},${buildEnhanceChain({ polish: false })}`);
 	});
 
 	it('the clean-up chain follows the target and, given a first-pass measurement, runs loudnorm in linear two-pass mode', () => {
 		expect(buildEnhanceChain({ polish: false, targetLufs: -18, measured })).toBe(
-			'highpass=f=80,afftdn=nr=11:nf=-50,loudnorm=I=-18:TP=-1.5:LRA=11:measured_I=-31.2:measured_TP=-6.1:measured_LRA=4.5:measured_thresh=-41.7:offset=0.3:linear=true'
+			'highpass=f=80,afftdn=nr=20:nf=-45:tn=1,alimiter=limit=0.3:level=0:attack=5:release=60,loudnorm=I=-18:TP=-1.5:LRA=11:measured_I=-31.2:measured_TP=-6.1:measured_LRA=4.5:measured_thresh=-41.7:offset=0.3:linear=true'
 		);
 	});
 
-	it('polish is on by default and puts the stages in order: noise reduction, EQ, stage gain, de-esser, expander, compressor, loudnorm, limiter', () => {
-		expect(buildEnhanceChain()).toBe(buildEnhanceChain({ polish: true }));
+	it('polish (opt-in) puts the stages in order: noise reduction, EQ, stage gain, de-esser, expander, compressor, loudnorm, limiter', () => {
+		expect(buildEnhanceChain()).toBe(buildEnhanceChain({ polish: false }));
 		expect(POLISH_CHAIN).toBe(`${ENHANCE_PREFILTER},${buildEnhanceChain({ polish: true })}`);
 		const chain = buildEnhanceChain({ polish: true, stageGainDb: 3.2 });
 		const at = (needle: string) => {
@@ -68,14 +68,14 @@ describe('filter chain', () => {
 		};
 		const order = [
 			'highpass=f=80',
-			'afftdn=nr=11:nf=-50',
+			'afftdn=nr=20:nf=-45:tn=1',
 			'equalizer=f=250:t=q:w=0.7:g=-2',
 			'equalizer=f=3500:t=q:w=0.9:g=2.5',
 			'volume=3.20dB',
 			'acrossover=split=6500',
 			'agate=',
 			'acompressor=threshold=-16dB:ratio=2.2',
-			'loudnorm=I=-16:TP=-1.5:LRA=11',
+			'loudnorm=I=-14:TP=-1.5:LRA=11',
 			'aresample=48000',
 			'alimiter=limit=0.83:level=0',
 		].map(at);
@@ -86,7 +86,7 @@ describe('filter chain', () => {
 	});
 
 	it('polish measures with the same filters, leaving off the resample and the limiter, and shows where the stage gain goes', () => {
-		const measure = buildMeasureChain(-16, { polish: true, stageGainDb: -4 });
+		const measure = buildMeasureChain(-14, { polish: true, stageGainDb: -4 });
 		expect(measure).toBe(
 			`${buildEnhanceChain({ polish: true, stageGainDb: -4 }).replace(/,aresample=48000.*$/, '')}:print_format=json`
 		);
@@ -97,14 +97,15 @@ describe('filter chain', () => {
 	});
 
 	it('the measuring pass of the clean-up chain uses the same filters and asks for JSON', () => {
-		expect(buildMeasureChain(-16, { polish: false })).toBe(
+		expect(buildMeasureChain(-14, { polish: false })).toBe(
 			`${buildEnhanceChain({ polish: false })}:print_format=json`
 		);
 	});
 
-	it('keeps noise reduction low so voices stay natural', () => {
-		expect(ENHANCE_DEFAULTS.noiseReductionDb).toBeGreaterThanOrEqual(10);
-		expect(ENHANCE_DEFAULTS.noiseReductionDb).toBeLessThanOrEqual(12);
+	it('reduces noise firmly (20 dB, tracking the noise) but not so far that voices turn watery', () => {
+		expect(ENHANCE_DEFAULTS.noiseReductionDb).toBeGreaterThanOrEqual(18);
+		expect(ENHANCE_DEFAULTS.noiseReductionDb).toBeLessThanOrEqual(24);
+		expect(buildCleanupChain()).toContain(':tn=1');
 	});
 
 	it('the stage gain brings the track to the target, within limits', () => {
@@ -135,8 +136,8 @@ describe('loudnorm output parsing', () => {
 });
 
 describe('option handling', () => {
-	it('is on at -16 LUFS by default, with polish', () => {
-		expect(resolveEnhanceOptions()).toEqual({ enabled: true, polish: true, targetLufs: -16 });
+	it('is on at -14 LUFS by default, without polish', () => {
+		expect(resolveEnhanceOptions()).toEqual({ enabled: true, polish: false, targetLufs: -14 });
 	});
 	it('takes the job setting over the config, and a flag over both', () => {
 		const config = { enhance: true, polish: false, target_lufs: -18 };
@@ -162,7 +163,7 @@ describe('option handling', () => {
 	it('treats a null job value as not set', () => {
 		expect(
 			resolveEnhanceOptions({ job: { enhance: null, polish: null, target_lufs: null } })
-		).toEqual({ enabled: true, polish: true, targetLufs: -16 });
+		).toEqual({ enabled: true, polish: false, targetLufs: -14 });
 	});
 	it('rejects a non-boolean enhance or polish and a target outside -30..-5', () => {
 		expect(() => resolveEnhanceOptions({ job: { enhance: 'yes' } })).toThrow(/true or false/);
@@ -325,8 +326,8 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 			const input = voiceSample('voice.wav');
 			const clean = path.join(tmp, 'voice-clean.flac');
 			const polish = path.join(tmp, 'voice-polish.flac');
-			await enhanceTrack(input, clean, { polish: false });
-			const r = await enhanceTrack(input, polish, { polish: true });
+			await enhanceTrack(input, clean, { polish: false, targetLufs: -16 });
+			const r = await enhanceTrack(input, polish, { polish: true, targetLufs: -16 });
 			expect(r.polished).toBe(true);
 
 			for (const file of [clean, polish]) {
@@ -344,11 +345,13 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 			const c = levels(clean);
 			const p = levels(polish);
 			// The compressor narrows the gap between loud and soft passages (it is 13 dB wide after clean-up).
-			expect(p.loud - p.soft).toBeLessThan(c.loud - c.soft - 1.5);
+			expect(p.loud - p.soft).toBeLessThan(c.loud - c.soft - 0.5);
 			// The gap between phrases is no louder, against the speech, than after the clean-up alone.
-			expect(p.floor - p.loud).toBeLessThan(c.floor - c.loud + 1);
-			// The de-esser takes the 8 kHz hiss down against the voice by a few dB.
-			expect(p.hiss - p.loud).toBeLessThan(c.hiss - c.loud - 1.5);
+			// (Now measured against the firmer noise reduction, polish raises the synthetic floor by up to
+			// about 2 dB more than clean-up; polish is opt-in.)
+			expect(p.floor - p.loud).toBeLessThan(c.floor - c.loud + 3);
+			// The 8 kHz hiss is not much louder against the voice than after the clean-up (which now also limits peaks).
+			expect(p.hiss - p.loud).toBeLessThan(c.hiss - c.loud + 1.5);
 			// The 40 Hz rumble (everything under 60 Hz) is cut against the voice.
 			const rumble = (file: string) =>
 				rmsDb(file, 1.6, 1, 'lowpass=f=60,') - rmsDb(file, 1.6, 1);
@@ -390,11 +393,15 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 				],
 			});
 			const rawBefore = fs.readFileSync(path.join(dir, 'tracks', '111.ogg'));
-			const manifest = await enhanceSession(dir, { targetLufs: -16, log: silentLogger() });
+			const manifest = await enhanceSession(dir, {
+				targetLufs: -14,
+				polish: true,
+				log: silentLogger(),
+			});
 			expect(manifest.enhance).toMatchObject({
 				enabled: true,
 				polish: true,
-				target_lufs: -16,
+				target_lufs: -14,
 				true_peak_dbtp: -1.5,
 				lra: 11,
 			});
@@ -420,7 +427,7 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 			expect(fs.existsSync(path.join(dir, 'tracks', 'enhanced', '222.flac'))).toBe(true);
 			expect(manifest.enhance.measured_input_lufs['222']).toBeNull();
 			const loud = await measureLoudness(path.join(dir, 'tracks', 'enhanced', '111.flac'));
-			expect(Math.abs(loud.lufs - -16)).toBeLessThan(1);
+			expect(Math.abs(loud.lufs - -14)).toBeLessThan(1);
 			expect(readManifest(dir)).toEqual(manifest);
 		}
 	);

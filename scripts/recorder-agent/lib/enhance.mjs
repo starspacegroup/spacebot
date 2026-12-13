@@ -9,18 +9,21 @@ import { readManifest, writeManifest, trackPath } from './session.mjs';
 // the mixdown. The raw Ogg Opus track is never touched or deleted.
 //
 // Two chains. The clean-up chain is high-pass, noise reduction, loudness. The polish chain
-// (`polish`, on by default) adds a vocal EQ, a de-esser, a gentle expander and compressor and
+// (`polish`, off by default: David preferred the clean-up by ear) adds a vocal EQ, a de-esser, a gentle expander and compressor and
 // a final peak limiter between the noise reduction and the loudness step. Both end in a
 // two-pass loudnorm to the target.
 
 export const ENHANCE_DEFAULTS = Object.freeze({
 	enabled: true,
-	polish: true,
-	targetLufs: -16,
+	polish: false,
+	targetLufs: -14,
 	truePeak: -1.5,
 	lra: 11,
 	highpassHz: 80,
-	noiseReductionDb: 11,
+	noiseReductionDb: 20,
+	noiseFloorDb: -45,
+	/** Sample-peak ceiling (linear, 0.3 is about -10.5 dBFS) the plain clean-up shaves speech peaks to before loudnorm. */
+	peakLimit: 0.3,
 });
 
 /**
@@ -131,8 +134,10 @@ export function resolveEnhanceOptions({ job = {}, config = {}, flags = {} } = {}
 
 /** The clean-up filters that run on every track: high-pass at 80 Hz, then gentle spectral noise reduction. */
 export function buildCleanupChain() {
-	const { highpassHz, noiseReductionDb } = ENHANCE_DEFAULTS;
-	return `highpass=f=${highpassHz},afftdn=nr=${noiseReductionDb}:nf=-50`;
+	const { highpassHz, noiseReductionDb, noiseFloorDb } = ENHANCE_DEFAULTS;
+	// tn=1 makes afftdn keep tracking the noise while the speaker talks, which is what lowers the
+	// hiss between words (measured on a real clip: 2 to 3 dB lower than a fixed estimate).
+	return `highpass=f=${highpassHz},afftdn=nr=${noiseReductionDb}:nf=${noiseFloorDb}:tn=1`;
 }
 
 /** The vocal EQ: less mud around 250 Hz, a little presence around 3.5 kHz. */
@@ -170,7 +175,7 @@ export const STAGE_GAIN_TEMPLATE = 'volume=<stage_gain_db>dB';
  *
  * Clean-up (`polish: false`):
  * 1. highpass at 80 Hz: removes rumble and handling noise.
- * 2. afftdn, nr=11 dB: gentle spectral noise reduction, low enough that voices stay natural.
+ * 2. afftdn, nr=20 dB with noise tracking: spectral noise reduction that keeps following the noise.
  * 3. loudnorm to the target: integrated loudness, true peak -1.5 dBTP, LRA 11.
  *
  * Polish (the default) puts these between 2 and 3: the vocal EQ, a stage gain that brings the
@@ -209,6 +214,12 @@ export function buildEnhanceChain({
 		stageGainDb === null ? STAGE_GAIN_TEMPLATE : `volume=${Number(stageGainDb).toFixed(2)}dB`;
 	return [
 		buildCleanupChain(),
+		// Speech peaks sit 15 to 20 dB above its loudness, and loudnorm may not exceed the true-peak
+		// ceiling, so without this a -14 LUFS target is not reachable. Shaving only the peaks makes
+		// it louder without squashing the rest.
+		...(polish
+			? []
+			: [`alimiter=limit=${ENHANCE_DEFAULTS.peakLimit}:level=0:attack=5:release=60`]),
 		...(polish ? [buildVocalEq(), stage, buildDynamicsChain()] : []),
 		`loudnorm=${loudnorm.join(':')}`,
 		...(polish && !measure ? ['aresample=48000', buildLimiter()] : []),
