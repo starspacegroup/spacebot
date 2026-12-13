@@ -144,7 +144,7 @@ export class ServerClient {
 		return this.request(
 			'GET',
 			`/api/recorder/agent/sessions/${encodeURIComponent(sessionId)}/roster`,
-			{ retries: 1 }
+			{ retries: 2 }
 		);
 	}
 
