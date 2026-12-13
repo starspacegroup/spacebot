@@ -169,6 +169,34 @@
 		{:else}
 			<p class="muted">{tr('releases.noUsage')}</p>
 		{/each}
+		<p class="hint">
+			{data.account.enabled ? tr('releases.hostedOn') : tr('releases.hostedOff')}
+			· {tr('releases.spentThisMonth')}: {data.account.spent}
+		</p>
+		<form class="inline" method="POST" action="?/usageCap" use:enhance={done()}>
+			<label class="field narrow">
+				<span>{tr('releases.cap')}</span>
+				<input
+					type="number"
+					name="capDollars"
+					min="0"
+					max="1000"
+					step="0.01"
+					value={data.account.capDollars}
+				/>
+			</label>
+			<button class="primary" type="submit">{tr('releases.save')}</button>
+		</form>
+		{#if data.isSuperAdmin}
+			<form method="POST" action="?/usageAccess" use:enhance={done()}>
+				<Switch
+					name="enabled"
+					checked={data.account.enabled}
+					label={tr('releases.hostedSwitch')}
+					onchange={(_checked, e) => e.currentTarget.form?.requestSubmit()}
+				/>
+			</form>
+		{/if}
 	</section>
 
 	<section class="card">

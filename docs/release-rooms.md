@@ -220,3 +220,21 @@ Old signatures are kept until the owner sets a retention period on the Release R
 | `src/routes/admin/[serverId]/releases/**`           | Admin pages and CSV export.                                                    |
 | `src/routes/sign/[guildId]/[releaseId]`             | The web signing page.                                                          |
 | `scripts/recorder-agent/`                           | The recording agent.                                                           |
+
+## What costs money, and who pays (decided 2026-12-13)
+
+There is no base fee and no plan for Release Rooms. A server pays only for hosted services it
+actually uses, at SpaceBot's cost plus 20%. Using your own recording agent (recording, local
+transcription, cleanup, video, YouTube upload) costs SpaceBot nothing and is free.
+
+- **Metered today:** hosted transcription (Workers AI Whisper, $0.0005 per audio minute at cost;
+  checked 2026-12-12). Each use is one row in `usage_events` with our cost and the price in
+  millionths of a dollar (`src/lib/db/usage.ts`).
+- **Switch and cap:** `usage_accounts` holds `enabled` (default off) and a monthly cap (default
+  $5). Hosted transcription answers HTTP 402 when the server is not switched on or has reached
+  the cap this month (UTC). The owner sets the cap on the Releases page; only a SpaceBot
+  superadmin can switch a server on, until servers have a way to pay.
+- **Not built:** collecting payment. Nothing charges anyone yet. The expected shape is prepaid
+  credit or one invoice of the month's metered total, because charging fractions of a cent one by
+  one is not workable with a card processor. The payment processor is still an open decision in
+  the workspace `planning/DECISIONS.md`.

@@ -74,3 +74,77 @@ export async function usageSummary(db: any, guildId: string, from: number, to: n
 		priceMicros: Number(r.price),
 	}));
 }
+
+export const DEFAULT_CAP_MICROS = 5_000_000; // $5.00 a month, until the owner changes it
+export const MAX_CAP_MICROS = 1_000_000_000; // $1,000
+
+export type UsageAccount = { enabled: boolean; capMicros: number };
+
+export async function getUsageAccount(db: any, guildId: string): Promise<UsageAccount> {
+	const row = await db
+		.prepare('SELECT enabled, monthly_cap_micros FROM usage_accounts WHERE guild_id = ?')
+		.bind(guildId)
+		.first();
+	return row
+		? { enabled: !!row.enabled, capMicros: Number(row.monthly_cap_micros) }
+		: { enabled: false, capMicros: DEFAULT_CAP_MICROS };
+}
+
+/** Change one or both fields; the other keeps its value. Caps are clamped to 0..MAX. */
+export async function setUsageAccount(
+	db: any,
+	guildId: string,
+	change: { enabled?: boolean; capMicros?: number },
+	now = nowSeconds()
+) {
+	const cur = await getUsageAccount(db, guildId);
+	const enabled = change.enabled ?? cur.enabled;
+	const raw = change.capMicros ?? cur.capMicros;
+	const cap = Number.isFinite(raw)
+		? Math.min(MAX_CAP_MICROS, Math.max(0, Math.floor(raw)))
+		: cur.capMicros;
+	await db
+		.prepare(
+			`INSERT INTO usage_accounts (guild_id, enabled, monthly_cap_micros, updated_at) VALUES (?, ?, ?, ?)
+			 ON CONFLICT(guild_id) DO UPDATE SET enabled = excluded.enabled,
+			   monthly_cap_micros = excluded.monthly_cap_micros, updated_at = excluded.updated_at`
+		)
+		.bind(guildId, enabled ? 1 : 0, cap, now)
+		.run();
+	return { enabled, capMicros: cap };
+}
+
+export const monthStartSeconds = (now = nowSeconds()) => {
+	const d = new Date(now * 1000);
+	return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
+};
+
+/** What a server has been charged for this calendar month (UTC), in micros. */
+export async function monthSpend(db: any, guildId: string, now = nowSeconds()): Promise<number> {
+	const start = monthStartSeconds(now);
+	const row = await db
+		.prepare(
+			'SELECT COALESCE(SUM(price_micros), 0) AS total FROM usage_events WHERE guild_id = ? AND created_at >= ?'
+		)
+		.bind(guildId, start)
+		.first();
+	return Number(row?.total ?? 0);
+}
+
+export type HostedVerdict = { ok: true } | { ok: false; reason: 'not_enabled' | 'cap_reached' };
+
+/**
+ * May this server use a hosted service now? Only if it can pay (enabled) and has not reached
+ * its monthly cap. No plan or subscription is involved.
+ */
+export async function canUseHosted(
+	db: any,
+	guildId: string,
+	now = nowSeconds()
+): Promise<HostedVerdict> {
+	const acct = await getUsageAccount(db, guildId);
+	if (!acct.enabled) return { ok: false, reason: 'not_enabled' };
+	if ((await monthSpend(db, guildId, now)) >= acct.capMicros)
+		return { ok: false, reason: 'cap_reached' };
+	return { ok: true };
+}

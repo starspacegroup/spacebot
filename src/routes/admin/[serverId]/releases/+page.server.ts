@@ -10,7 +10,14 @@ import {
 	saveSettings,
 } from '$lib/db/releases.js';
 import { DEFAULT_RELEASE, LIMITS, NOTIFY_EVENTS } from '$lib/releases/engine.js';
-import { micros, usageSummary } from '$lib/db/usage.js';
+import {
+	getUsageAccount,
+	micros,
+	monthSpend,
+	setUsageAccount,
+	usageSummary,
+} from '$lib/db/usage.js';
+import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { pickerData, releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
 
 export async function load(event: any) {
@@ -32,6 +39,8 @@ export async function load(event: any) {
 			owed: micros(u.priceMicros),
 		})
 	);
+	const account = await getUsageAccount(db, serverId);
+	const spent = await monthSpend(db, serverId);
 	const rows = [];
 	for (const r of releases)
 		rows.push({
@@ -47,6 +56,12 @@ export async function load(event: any) {
 		settings,
 		releases: rows,
 		usage,
+		account: {
+			enabled: account.enabled,
+			capDollars: account.capMicros / 1_000_000,
+			spent: micros(spent),
+		},
+		isSuperAdmin: checkIsSuperAdmin(event.cookies.get('discord_user_id'), event.platform),
 		agents,
 		pickers,
 		limits: { releases: LIMITS.releasesPerServer, agents: LIMITS.agentsPerServer },
@@ -131,6 +146,33 @@ export const actions = {
 		};
 	},
 
+	usageCap: async (event: any) => {
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
+		const db = event.platform?.env?.DB;
+		const fd = await event.request.formData();
+		const dollars = Number(String(fd.get('capDollars') ?? '').trim());
+		if (!Number.isFinite(dollars) || dollars < 0)
+			return fail(400, { success: false, message: 'Enter an amount in dollars, 0 or more.' });
+		await setUsageAccount(db, event.params.serverId, {
+			capMicros: Math.round(dollars * 1_000_000),
+		});
+		return { success: true, message: 'Monthly cap saved.' };
+	},
+	// Until servers can pay, only a superadmin can switch hosted services on for a server.
+	usageAccess: async (event: any) => {
+		const denied = await requireFullAdmin(event);
+		if (denied) return fail(denied.status, { success: false, message: denied.message });
+		if (!checkIsSuperAdmin(event.cookies.get('discord_user_id'), event.platform))
+			return fail(403, {
+				success: false,
+				message: 'Only a SpaceBot superadmin can do this.',
+			});
+		const db = event.platform?.env?.DB;
+		const fd = await event.request.formData();
+		await setUsageAccount(db, event.params.serverId, { enabled: fd.get('enabled') === 'on' });
+		return { success: true, message: 'Saved.' };
+	},
 	agentRevoke: async (event: any) => {
 		const denied = await requireFullAdmin(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });

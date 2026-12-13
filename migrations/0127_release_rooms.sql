@@ -238,6 +238,17 @@ CREATE TABLE IF NOT EXISTS recorder_artifacts (
 );
 CREATE INDEX IF NOT EXISTS idx_recorder_artifacts_session ON recorder_artifacts(session_id);
 
+-- Whether a server may use hosted services that cost SpaceBot money, and its monthly spending
+-- cap in millionths of a US dollar. There is no plan or base fee: a server pays only for what it
+-- uses. `enabled` stays 0 until the server has a way to pay (not built yet); a superadmin can
+-- switch it on for a server meanwhile. Using your own recorder agent needs none of this.
+CREATE TABLE IF NOT EXISTS usage_accounts (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    monthly_cap_micros INTEGER NOT NULL DEFAULT 5000000,
+    updated_at INTEGER NOT NULL
+);
+
 -- What a server used that costs SpaceBot money, one row per use. cost_micros is what it cost us
 -- and price_micros is what the server owes: our cost plus 20%, rounded up. Both are in millionths
 -- of a US dollar so a fraction of a cent is exact. Nothing is charged from this table yet.

@@ -58,3 +58,48 @@ describe('the price is our cost plus 20%', () => {
 		);
 	});
 });
+
+describe('usage accounts: no plan, a switch and a monthly cap', () => {
+	const mk = async () => {
+		const { d1 } = await import('./helpers/d1-sqlite.js');
+		return d1(['migrations/0127_release_rooms.sql'], {
+			'migrations/0127_release_rooms.sql': '-- /release, OFF until',
+		});
+	};
+
+	it('is off by default, with a $5 cap, and clamps what an owner sets', async () => {
+		const u = await import('../lib/db/usage.js');
+		const db = await mk();
+		expect(await u.getUsageAccount(db, 'g1')).toEqual({ enabled: false, capMicros: 5_000_000 });
+		expect(await u.canUseHosted(db, 'g1')).toEqual({ ok: false, reason: 'not_enabled' });
+		expect((await u.setUsageAccount(db, 'g1', { capMicros: -5 })).capMicros).toBe(0);
+		expect((await u.setUsageAccount(db, 'g1', { capMicros: 9e15 })).capMicros).toBe(
+			1_000_000_000
+		);
+		expect((await u.setUsageAccount(db, 'g1', { capMicros: NaN })).capMicros).toBe(
+			1_000_000_000
+		);
+	});
+
+	it('allows use under the cap, stops at it, and a new month starts again', async () => {
+		const u = await import('../lib/db/usage.js');
+		const db = await mk();
+		const t = Date.UTC(2026, 11, 15) / 1000;
+		await u.setUsageAccount(db, 'g1', { enabled: true, capMicros: 1200 });
+		expect(await u.canUseHosted(db, 'g1', t)).toEqual({ ok: true });
+		await u.recordUsage(db, { guildId: 'g1', kind: 'transcription', quantity: 2, now: t });
+		expect(await u.monthSpend(db, 'g1', t)).toBe(1200);
+		expect(await u.canUseHosted(db, 'g1', t + 60)).toEqual({
+			ok: false,
+			reason: 'cap_reached',
+		});
+		expect((await u.canUseHosted(db, 'g1', Date.UTC(2027, 0, 2) / 1000)).ok).toBe(true);
+	});
+
+	it('keeps servers apart', async () => {
+		const u = await import('../lib/db/usage.js');
+		const db = await mk();
+		await u.setUsageAccount(db, 'g1', { enabled: true });
+		expect((await u.canUseHosted(db, 'g2')).ok).toBe(false);
+	});
+});

@@ -10,8 +10,7 @@ import { log } from '$lib/log.js';
 import { authAgent, sessionFor } from '$lib/server/recorder-api.js';
 import { getEnv } from '$lib/env.js';
 import { LANGUAGES } from '$lib/releases/engine.js';
-import { getServerPlan } from '$lib/db/server-plans.js';
-import { recordUsage } from '$lib/db/usage.js';
+import { canUseHosted, recordUsage } from '$lib/db/usage.js';
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const MODEL = '@cf/openai/whisper-large-v3-turbo';
@@ -35,15 +34,16 @@ export async function POST({ request, params, platform, url }) {
 			{ error: 'Hosted transcription is not turned on for this release' },
 			{ status: 403 }
 		);
-	// Hosted transcription costs SpaceBot money, so it needs a paid plan. It is metered below.
-	const plan: any = await getServerPlan(db, found.release.guildId);
-	const lapsed =
-		plan?.expires_at &&
-		Date.parse(String(plan.expires_at).replace(' ', 'T') + 'Z') < Date.now();
-	if (!plan || plan.plan === 'free' || lapsed)
+	// Hosted transcription costs SpaceBot money, so a server must be able to pay for it and stay
+	// under its monthly cap. There is no plan or base fee; usage is metered below.
+	const verdict = await canUseHosted(db, found.release.guildId);
+	if (!verdict.ok)
 		return json(
 			{
-				error: 'Hosted transcription needs a paid plan. Use local transcription, or upgrade.',
+				error:
+					(verdict as { reason: string }).reason === 'cap_reached'
+						? 'This server has reached its monthly cap for hosted services. Raise the cap on the Releases page, or use local transcription.'
+						: 'Hosted transcription is not switched on for this server yet. Use local transcription.',
 			},
 			{ status: 402 }
 		);

@@ -2409,6 +2409,13 @@ export const es: Record<string, string> = {
 	'releases.usageHelp':
 		'Los servicios alojados que le cuestan dinero a SpaceBot se miden aquí a precio de coste más un 20 %. Ejecutar tu propio agente de grabación no cuesta nada. Todavía no se cobra nada.',
 	'releases.noUsage': 'No se ha usado nada este mes.',
+	'releases.hostedOn':
+		'Los servicios alojados están activados en este servidor. Solo pagas lo que usas, a precio de coste más un 20 %. No hay cuota base.',
+	'releases.hostedOff':
+		'Los servicios alojados todavía no están activados en este servidor. Solo pagarás lo que uses, sin cuota base. Usar tu propio agente de grabación es gratis.',
+	'releases.spentThisMonth': 'Gastado este mes',
+	'releases.cap': 'Límite mensual (dólares)',
+	'releases.hostedSwitch': 'Servicios alojados (superadmin)',
 	'releases.usage.transcription': 'Transcripción alojada',
 	'releases.save': 'Guardar',
 	'releases.saveFailed': 'No se pudo guardar.',

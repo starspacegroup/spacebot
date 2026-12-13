@@ -17,6 +17,7 @@ import * as status from '../routes/api/recorder/agent/jobs/[id]/status/+server.j
 import * as roster from '../routes/api/recorder/agent/sessions/[sid]/roster/+server.js';
 import * as events from '../routes/api/recorder/agent/sessions/[sid]/events/+server.js';
 import * as artifacts from '../routes/api/recorder/agent/sessions/[sid]/artifacts/+server.js';
+import { setUsageAccount } from '../lib/db/usage.js';
 import * as transcribe from '../routes/api/recorder/agent/sessions/[sid]/transcribe/+server.js';
 
 // The recording agent's real client talks to the real route handlers over a stubbed fetch.
@@ -187,17 +188,13 @@ describe('the recording agent client against the real routes', () => {
 	});
 });
 
-describe('hosted transcription is a paid, metered service', () => {
+describe('hosted transcription is metered, needs no plan, and stops at the cap', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	const hosted = async (plan?: { plan: string; expires?: string }) => {
+	const hosted = async (account?: { enabled?: boolean; capMicros?: number }) => {
 		const w = await world();
 		await w.db.prepare(`UPDATE releases SET transcribe_provider = 'spacebot'`).run();
-		if (plan)
-			await w.db
-				.prepare('INSERT INTO server_plans (guild_id, plan, expires_at) VALUES (?, ?, ?)')
-				.bind(G, plan.plan, plan.expires ?? null)
-				.run();
+		if (account) await setUsageAccount(w.db, G, account);
 		const began: any = await beginSession(
 			w.ctx,
 			(await getRelease(w.db, G, w.release.id))!,
@@ -219,7 +216,7 @@ describe('hosted transcription is a paid, metered service', () => {
 	const send = (c: ServerClient, sid: string) =>
 		c.transcribeChunk(sid, Buffer.from('audio'), { language: 'en', contentType: 'audio/ogg' });
 
-	it('is refused on the free plan, and never calls the model', async () => {
+	it('is refused until the server can pay, and never calls the model', async () => {
 		const { client, sid } = await hosted();
 		const spy = vi.fn();
 		vi.stubGlobal('fetch', spy);
@@ -227,13 +224,31 @@ describe('hosted transcription is a paid, metered service', () => {
 		expect(spy).not.toHaveBeenCalled();
 	});
 
-	it('is refused when a paid plan has lapsed', async () => {
-		const { client, sid } = await hosted({ plan: 'pro', expires: '2020-01-01 00:00:00' });
+	it('a server on the free plan can use it once switched on: there is no plan check', async () => {
+		const { client, sid } = await hosted({ enabled: true });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				Response.json({ result: { text: 'x', words: [{ word: 'x', start: 0, end: 1 }] } })
+			)
+		);
+		await expect(send(client, sid)).resolves.toBeTruthy();
+	});
+
+	it('is refused once the month cap is spent', async () => {
+		const { client, sid, db } = await hosted({ enabled: true, capMicros: 1000 });
+		await db
+			.prepare(
+				`INSERT INTO usage_events (guild_id, kind, quantity, unit, cost_micros, price_micros, created_at)
+				 VALUES (?, 'transcription', 2, 'audio minute', 1000, 1200, ?)`
+			)
+			.bind(G, Math.floor(Date.now() / 1000))
+			.run();
 		await expect(send(client, sid)).rejects.toMatchObject({ status: 402 });
 	});
 
-	it('runs on a paid plan and records our cost and the price with 20% on top', async () => {
-		const { client, sid, db } = await hosted({ plan: 'pro' });
+	it('runs when switched on and records our cost and the price with 20% on top', async () => {
+		const { client, sid, db } = await hosted({ enabled: true });
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () =>

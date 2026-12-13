@@ -2370,6 +2370,13 @@ export const en: Record<string, string> = {
 	'releases.usageHelp':
 		'Hosted services that cost SpaceBot money are metered here at cost plus 20%. Running your own recording agent costs nothing. Nothing is charged yet.',
 	'releases.noUsage': 'Nothing used this month.',
+	'releases.hostedOn':
+		'Hosted services are on for this server. You pay only for what you use, at cost plus 20%. There is no base fee.',
+	'releases.hostedOff':
+		'Hosted services are not switched on for this server yet. You pay only for what you use, with no base fee. Using your own recording agent is free.',
+	'releases.spentThisMonth': 'Spent this month',
+	'releases.cap': 'Monthly cap (US dollars)',
+	'releases.hostedSwitch': 'Hosted services (superadmin)',
 	'releases.usage.transcription': 'Hosted transcription',
 	'releases.save': 'Save',
 	'releases.saveFailed': 'Could not save.',
