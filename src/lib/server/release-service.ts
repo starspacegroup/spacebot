@@ -47,10 +47,13 @@ import {
 	excerpt,
 	expiryFor,
 	fillVariables,
+	hashText,
 	maySign,
 	mustSign,
+	signedContent,
 	type Release,
 } from '../releases/engine.js';
+import { cleanEvidence, cleanIp } from '../releases/record.js';
 import {
 	decideAccess,
 	signatureCounts,
@@ -75,6 +78,9 @@ const CONNECT = 1n << 20n;
 const ADMINISTRATOR = 1n << 3n;
 const MANAGE_GUILD = 1n << 5n;
 const NO_MENTIONS = { parse: [] as string[] };
+
+export const recordLink = (ctx: Pick<Ctx, 'origin'>, r: Pick<Release, 'id' | 'guildId'>) =>
+	`${ctx.origin}/sign/${r.guildId}/${r.id}/record`;
 
 export const signLink = (ctx: Pick<Ctx, 'origin'>, r: Pick<Release, 'id' | 'guildId'>) =>
 	`${ctx.origin}/sign/${r.guildId}/${r.id}`;
@@ -551,6 +557,19 @@ export async function mayMemberSign(
 	};
 }
 
+/**
+ * What the signer was shown and how they agreed, from the page or the command that took the
+ * signature. The service checks that consent was given and decides what to keep.
+ */
+export type ShownEvidence = {
+	renderedText: string;
+	username: string | null;
+	displayName: string | null;
+	econsent: 'checkbox' | 'notice';
+	ip: string | null;
+	userAgent: string | null;
+};
+
 /** Sign a release for a member. The answers are checked here, never trusted from the form. */
 export async function signRelease(
 	ctx: Ctx,
@@ -559,7 +578,8 @@ export async function signRelease(
 	roleIds: string[],
 	answers: { name?: unknown; fields?: Record<string, unknown>; ticks?: unknown },
 	source: 'discord' | 'web',
-	versionId?: number
+	versionId?: number,
+	shown?: ShownEvidence
 ): Promise<SignResult> {
 	const settings = await getSettings(ctx.db, release.guildId);
 	if (!settings.enabled || !release.enabled)
@@ -577,7 +597,26 @@ export async function signRelease(
 	const checked = checkAnswers(release, latest.clauses.length, answers);
 	if (!checked.ok)
 		return { ok: false, error: (checked as { errors: string[] }).errors.join(' ') };
+	// A web signature needs the box ticked; the Discord button carries the notice instead.
+	if (source === 'web' && shown?.econsent !== 'checkbox')
+		return {
+			ok: false,
+			error: 'Tick the box that agrees to sign electronically, then sign.',
+		};
 	const now = sec(ctx);
+	const evidence = shown
+		? {
+				username: cleanEvidence(shown.username, 80),
+				displayName: cleanEvidence(shown.displayName, 80),
+				renderedText: shown.renderedText,
+				renderedHash: await hashText(signedContent(shown.renderedText, latest.clauses)),
+				econsent: shown.econsent,
+				ip: release.captureNetwork ? cleanIp(shown.ip) : null,
+				userAgent: release.captureNetwork ? cleanEvidence(shown.userAgent, 300) : null,
+				counterparty: release.counterparty,
+				governingLaw: release.governingLaw,
+			}
+		: undefined;
 	const id = await addSignature(ctx.db, {
 		release,
 		userId,
@@ -588,6 +627,7 @@ export async function signRelease(
 		source,
 		signedName: checked.value.signedName,
 		fieldValues: checked.value.fieldValues,
+		evidence,
 	});
 	await markInviteUsed(ctx.db, release.id, userId, now);
 	await audit(ctx.db, {
@@ -621,6 +661,15 @@ export async function signRelease(
 				allowed_mentions: NO_MENTIONS,
 			})
 			.catch(() => {});
+	// The signer's own copy: a link to their record, sent by DM. A closed DM does not undo the signing.
+	try {
+		await ctx.rest.users.dm(userId, {
+			content: `You signed **${release.name}** (v${latest.version}). Your copy: ${recordLink(ctx, release)}\nYou can read it, download it or withdraw consent to electronic records there.`,
+			allowed_mentions: NO_MENTIONS,
+		});
+	} catch {
+		// A closed DM does not undo the signing.
+	}
 	const signature = (await activeSignature(ctx.db, release.id, userId))!;
 	return { ok: true, signature: { ...signature, id }, warning };
 }

@@ -46,6 +46,9 @@ export function readReleaseForm(fd: FormData) {
 		transcribeProvider: fd.get('transcribeProvider'),
 		language: fd.get('language'),
 		template: fd.get('template'),
+		counterparty: fd.get('counterparty'),
+		governingLaw: fd.get('governingLaw'),
+		captureNetwork: fd.get('captureNetwork') === 'on',
 		recordRetentionDays: num(fd.get('recordRetentionDays')),
 	});
 }

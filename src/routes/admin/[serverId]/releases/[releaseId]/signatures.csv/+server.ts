@@ -31,6 +31,15 @@ export async function GET(event) {
 		'source',
 		'revoked_at',
 		'revoke_reason',
+		'discord_username',
+		'display_name',
+		'econsent',
+		'ip',
+		'user_agent',
+		'counterparty',
+		'governing_law',
+		'rendered_hash',
+		'consent_withdrawn_at',
 		...fieldKeys,
 	];
 	const iso = (n: number | null) => (n ? new Date(n * 1000).toISOString() : '');
@@ -48,6 +57,15 @@ export async function GET(event) {
 			r.source,
 			iso(r.revokedAt),
 			r.revokeReason ?? '',
+			r.username ?? '',
+			r.displayName ?? '',
+			r.econsent,
+			r.ip ?? '',
+			r.userAgent ?? '',
+			r.counterparty,
+			r.governingLaw,
+			r.renderedHash ?? '',
+			iso(r.consentWithdrawnAt),
 			...fieldKeys.map((k) => r.fieldValues[k] ?? ''),
 		]
 			.map(csvCell)

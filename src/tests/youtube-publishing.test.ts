@@ -149,7 +149,11 @@ function fakeGoogle() {
 
 async function world(opts: { connect?: boolean } = {}) {
 	const db = d1(
-		['migrations/0025_server_plans_and_users.sql', 'migrations/0127_release_rooms.sql'],
+		[
+			'migrations/0025_server_plans_and_users.sql',
+			'migrations/0127_release_rooms.sql',
+			'migrations/0128_release_signature_evidence.sql',
+		],
 		CUT
 	);
 	const parsed: any = checkRelease({

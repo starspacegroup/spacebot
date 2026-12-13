@@ -27,6 +27,7 @@ import {
 	pickRelease,
 } from '../db/releases.js';
 import { FIELD_DEFS, excerpt, fillVariables, type Release } from '../releases/engine.js';
+import { ECONSENT_NOTICE } from '../releases/record.js';
 import {
 	admitAll,
 	admitGuest,
@@ -170,9 +171,12 @@ async function openSigning(ctx: Ctx, body: any, release: Release) {
 	);
 	if (!view) return say('This release has no text yet. Ask a host.');
 	const buttons = signButtons(ctx, release, view.latest.id, view.cut);
-	return say(`**${release.name}** (version ${view.latest.version})\n\n${view.text}`, {
-		components: buttons.length ? [{ type: 1, components: buttons }] : [],
-	});
+	return say(
+		`**${release.name}** (version ${view.latest.version})\n\n${view.text}\n\n*${ECONSENT_NOTICE}*`,
+		{
+			components: buttons.length ? [{ type: 1, components: buttons }] : [],
+		}
+	);
 }
 
 function modalFor(release: Release, versionId: number) {
@@ -229,6 +233,23 @@ function modalAnswers(body: any) {
 
 async function doSign(ctx: Ctx, body: any, release: Release, answers: any, versionId?: number) {
 	const user = who(body);
+	const displayName = body.member?.nick ?? user.global_name ?? user.username ?? 'you';
+	const latest = await latestVersion(ctx.db, release.id);
+	const shown = latest
+		? {
+				renderedText: fillVariables(latest.text, {
+					'server.name': String(body.guild?.name ?? 'this server'),
+					'user.name': displayName,
+					date: new Date().toISOString().slice(0, 10),
+					'release.name': release.name,
+				}),
+				username: user.username ?? null,
+				displayName,
+				econsent: 'notice' as const,
+				ip: null,
+				userAgent: null,
+			}
+		: undefined;
 	const result = await signRelease(
 		ctx,
 		release,
@@ -236,7 +257,8 @@ async function doSign(ctx: Ctx, body: any, release: Release, answers: any, versi
 		rolesOf(body),
 		answers,
 		'discord',
-		versionId
+		versionId,
+		shown
 	);
 	if (!result.ok) return say((result as { error: string }).error);
 	const warn = (result as any).warning ? `\n${(result as any).warning}` : '';

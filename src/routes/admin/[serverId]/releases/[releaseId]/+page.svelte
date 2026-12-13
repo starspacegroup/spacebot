@@ -4,6 +4,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { getTranslator } from '$lib/i18n.js';
 	import { toast } from '$lib/toast.svelte.js';
+	import { diffLines } from '$lib/releases/record.js';
 
 	const { data } = $props();
 	const tr = getTranslator();
@@ -11,6 +12,18 @@
 	const latest = $derived(data.versions[0]);
 	const roomsOf = (kind: string) =>
 		data.rooms.filter((x) => x.kind === kind).map((x) => x.channelId);
+	// The version shown against the one before it (newest first in data.versions).
+	let diffIndex = $state(0);
+	const diff = $derived.by(() => {
+		const now = data.versions[diffIndex];
+		const before = data.versions[diffIndex + 1];
+		if (!now || !before) return null;
+		const asText = (v: { text: string; clauses: string[] }) =>
+			v.clauses.length
+				? `${v.text}\n\n---\n${v.clauses.map((c, i) => `${i + 1}. ${c}`).join('\n')}`
+				: v.text;
+		return { now, before, lines: diffLines(asText(before), asText(now)) };
+	});
 	const field = (key: string) => r.fields.find((f) => f.key === key);
 
 	const done =
@@ -187,6 +200,30 @@
 		</div>
 		<Switch name="allowRevoke" checked={r.allowRevoke} label={tr('releases.allowRevoke')} />
 
+		<h3>{tr('releases.contract')}</h3>
+		<p class="sub">{tr('releases.contractHelp')}</p>
+		<div class="row">
+			<label class="field"
+				><span>{tr('releases.counterparty')}</span><input
+					name="counterparty"
+					maxlength="200"
+					value={r.counterparty}
+				/></label
+			>
+			<label class="field"
+				><span>{tr('releases.governingLaw')}</span><input
+					name="governingLaw"
+					maxlength="200"
+					value={r.governingLaw}
+				/></label
+			>
+		</div>
+		<Switch
+			name="captureNetwork"
+			checked={r.captureNetwork}
+			label={tr('releases.captureNetwork')}
+		/>
+
 		<h3>{tr('releases.entry')}</h3>
 		<div class="row">
 			<label class="field">
@@ -333,6 +370,26 @@
 		{/if}
 	</form>
 
+	{#if data.versions.length > 1}
+		<section class="card">
+			<h2>{tr('releases.changes')}</h2>
+			<label class="field narrow"
+				><span>{tr('releases.compareVersion')}</span>
+				<select bind:value={diffIndex}>
+					{#each data.versions.slice(0, -1) as v, i}
+						<option value={i}>v{v.version} ← v{data.versions[i + 1].version}</option>
+					{/each}
+				</select></label
+			>
+			{#if diff}
+				<pre class="diff" aria-label={tr('releases.changes')}>{#each diff.lines as l}<span
+							class={l.kind}
+							>{l.kind === 'add' ? '+ ' : l.kind === 'del' ? '- ' : '  '}{l.text}
+</span>{/each}</pre>
+			{/if}
+		</section>
+	{/if}
+
 	<form class="card" method="POST" action="?/rooms" use:enhance={done()}>
 		<h2>{tr('releases.rooms')}</h2>
 		<p class="sub">{tr('releases.roomsHelp')}</p>
@@ -386,6 +443,9 @@
 						>v{s.version} · {s.status} · {s.source} · {when(s.signedAt)}</span
 					>
 				</span>
+				<a href="/admin/{data.serverId}/releases/{r.id}/signatures/{s.id}/record"
+					>{tr('releases.record')}</a
+				>
 				{#if s.status === 'active'}
 					<form method="POST" action="?/revoke" use:enhance={done()}>
 						<input type="hidden" name="userId" value={s.userId} />
@@ -474,6 +534,20 @@
 </div>
 
 <style>
+	.diff {
+		white-space: pre-wrap;
+		word-break: break-word;
+		font-size: 0.85rem;
+		max-height: 24rem;
+		overflow: auto;
+		margin: 0;
+	}
+	.diff .add {
+		background: color-mix(in srgb, #2e9e5b 22%, transparent);
+	}
+	.diff .del {
+		background: color-mix(in srgb, #d14343 22%, transparent);
+	}
 	.page {
 		max-width: 56rem;
 		margin: 0 auto;

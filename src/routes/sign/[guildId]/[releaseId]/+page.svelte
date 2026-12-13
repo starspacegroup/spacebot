@@ -23,13 +23,27 @@
 		<p class="sub">{tr('sign.for', { server: data.guildName, name: data.displayName })}</p>
 
 		{#if justSigned}
-			<p class="ok" role="status">{form?.message}</p>
+			<p class="ok" role="status">
+				{form?.message}
+				<a href={data.recordUrl}>{tr('sign.yourCopy')}</a>
+			</p>
 		{:else if data.signed}
-			<p class="ok" role="status">{tr('sign.already')}</p>
+			<p class="ok" role="status">
+				{tr('sign.already')}
+				<a href={data.recordUrl}>{tr('sign.yourCopy')}</a>
+			</p>
 		{:else if data.blocked}
 			<p class="warn" role="alert">{data.blocked}</p>
 		{/if}
 
+		{#if data.counterparty || data.governingLaw}
+			<dl class="terms">
+				{#if data.counterparty}<dt>{tr('sign.between')}</dt>
+					<dd>{data.counterparty}</dd>{/if}
+				{#if data.governingLaw}<dt>{tr('sign.law')}</dt>
+					<dd>{data.governingLaw}</dd>{/if}
+			</dl>
+		{/if}
 		<article class="text">{data.text}</article>
 		{#if data.recordingNotice}<p class="notice">🔴 {data.recordingNotice}</p>{/if}
 
@@ -79,6 +93,12 @@
 						/>
 					</label>
 				{/if}
+				<label class="check econsent"
+					><input type="checkbox" name="econsent" required /><span
+						>{data.econsentText}</span
+					></label
+				>
+				{#if data.captureNetwork}<p class="sub">{tr('sign.networkNotice')}</p>{/if}
 				{#if form && !form.success}<p class="warn" role="alert">{form.message}</p>{/if}
 				<button class="primary" type="submit" disabled={busy}>{tr('sign.button')}</button>
 			</form>
@@ -87,6 +107,21 @@
 </main>
 
 <style>
+	.terms {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.25rem 1rem;
+		margin: 0;
+	}
+	.terms dt {
+		opacity: 0.7;
+	}
+	.terms dd {
+		margin: 0;
+	}
+	.econsent {
+		align-items: flex-start;
+	}
 	.page {
 		max-width: 44rem;
 		margin: 0 auto;

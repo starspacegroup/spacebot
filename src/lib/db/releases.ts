@@ -144,6 +144,9 @@ export const rowToRelease = (r: any): Release => ({
 	recordRetentionDays: nullableNumber(r.record_retention_days),
 	panelChannelId: nullable(r.panel_channel_id),
 	panelMessageId: nullable(r.panel_message_id),
+	counterparty: r.counterparty ?? '',
+	governingLaw: r.governing_law ?? '',
+	captureNetwork: r.capture_network === undefined ? true : !!r.capture_network,
 });
 
 export async function listReleases(db: any, guildId: string): Promise<Release[]> {
@@ -211,6 +214,9 @@ const COLUMNS = (i: ReleaseInput) => ({
 	language: i.language,
 	template: i.template,
 	record_retention_days: i.recordRetentionDays,
+	counterparty: i.counterparty,
+	governing_law: i.governingLaw,
+	capture_network: i.captureNetwork ? 1 : 0,
 });
 
 export async function createRelease(
@@ -492,6 +498,16 @@ export type Signature = {
 	revokedAt: number | null;
 	revokedBy: string | null;
 	revokeReason: string | null;
+	username: string | null;
+	displayName: string | null;
+	renderedText: string | null;
+	renderedHash: string | null;
+	econsent: string;
+	ip: string | null;
+	userAgent: string | null;
+	counterparty: string;
+	governingLaw: string;
+	consentWithdrawnAt: number | null;
 };
 
 const rowToSignature = (r: any): Signature => {
@@ -519,6 +535,16 @@ const rowToSignature = (r: any): Signature => {
 		revokedAt: nullableNumber(r.revoked_at),
 		revokedBy: nullable(r.revoked_by),
 		revokeReason: nullable(r.revoke_reason),
+		username: nullable(r.username),
+		displayName: nullable(r.display_name),
+		renderedText: nullable(r.rendered_text),
+		renderedHash: nullable(r.rendered_hash),
+		econsent: r.econsent ?? '',
+		ip: nullable(r.ip),
+		userAgent: nullable(r.user_agent),
+		counterparty: r.counterparty ?? '',
+		governingLaw: r.governing_law ?? '',
+		consentWithdrawnAt: nullableNumber(r.consent_withdrawn_at),
 	};
 };
 
@@ -537,6 +563,19 @@ export async function activeSignature(
 	return r ? rowToSignature(r) : null;
 }
 
+/** What is kept beside a signature as evidence of who signed and what they saw. */
+export type SignatureEvidence = {
+	username: string | null;
+	displayName: string | null;
+	renderedText: string;
+	renderedHash: string;
+	econsent: 'checkbox' | 'notice' | '';
+	ip: string | null;
+	userAgent: string | null;
+	counterparty: string;
+	governingLaw: string;
+};
+
 /** Record a signature; an earlier active one from the same person is marked superseded. */
 export async function addSignature(
 	db: any,
@@ -550,8 +589,10 @@ export async function addSignature(
 		source: 'discord' | 'web';
 		signedName: string | null;
 		fieldValues: Record<string, string>;
+		evidence?: SignatureEvidence;
 	}
 ): Promise<number> {
+	const ev = s.evidence;
 	await db
 		.prepare(
 			`UPDATE release_signatures SET status = 'superseded'
@@ -563,8 +604,10 @@ export async function addSignature(
 		.prepare(
 			`INSERT INTO release_signatures
 			 (release_id, guild_id, user_id, version_id, version, text_hash, signed_at, expires_at,
-			  status, method, source, signed_name, field_values)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`
+			  status, method, source, signed_name, field_values,
+			  username, display_name, rendered_text, rendered_hash, econsent, ip, user_agent,
+			  counterparty, governing_law)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			s.release.id,
@@ -578,7 +621,16 @@ export async function addSignature(
 			s.method,
 			s.source,
 			s.signedName,
-			JSON.stringify(s.fieldValues)
+			JSON.stringify(s.fieldValues),
+			ev?.username ?? null,
+			ev?.displayName ?? null,
+			ev?.renderedText ?? null,
+			ev?.renderedHash ?? null,
+			ev?.econsent ?? '',
+			ev?.ip ?? null,
+			ev?.userAgent ?? null,
+			ev?.counterparty ?? '',
+			ev?.governingLaw ?? ''
 		)
 		.run();
 	return Number(res.meta?.last_row_id);
@@ -960,4 +1012,48 @@ export async function pruneSignatures(
 		)
 		.bind(guildId, cutoff, cutoff)
 		.run();
+}
+
+export async function getSignature(
+	db: any,
+	guildId: string,
+	id: number
+): Promise<Signature | null> {
+	const r = await db
+		.prepare('SELECT * FROM release_signatures WHERE guild_id = ? AND id = ?')
+		.bind(guildId, id)
+		.first();
+	return r ? rowToSignature(r) : null;
+}
+
+/** The newest signature a person has made on a release, whatever its status. */
+export async function latestSignatureOf(
+	db: any,
+	releaseId: number,
+	userId: string
+): Promise<Signature | null> {
+	const r = await db
+		.prepare(
+			'SELECT * FROM release_signatures WHERE release_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1'
+		)
+		.bind(releaseId, userId)
+		.first();
+	return r ? rowToSignature(r) : null;
+}
+
+/** Note that a signer withdrew consent to electronic records. The signature stays as it was. */
+export async function withdrawConsent(
+	db: any,
+	releaseId: number,
+	userId: string,
+	now: number
+): Promise<boolean> {
+	const res = await db
+		.prepare(
+			`UPDATE release_signatures SET consent_withdrawn_at = ?
+			 WHERE release_id = ? AND user_id = ? AND consent_withdrawn_at IS NULL`
+		)
+		.bind(now, releaseId, userId)
+		.run();
+	return Number(res.meta?.changes ?? 0) > 0;
 }

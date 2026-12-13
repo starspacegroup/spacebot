@@ -34,7 +34,14 @@ const ADMIN = '333333333333333333';
 
 const CUT = { 'migrations/0127_release_rooms.sql': '-- /release, OFF until' };
 const fresh = () =>
-	d1(['migrations/0025_server_plans_and_users.sql', 'migrations/0127_release_rooms.sql'], CUT);
+	d1(
+		[
+			'migrations/0025_server_plans_and_users.sql',
+			'migrations/0127_release_rooms.sql',
+			'migrations/0128_release_signature_evidence.sql',
+		],
+		CUT
+	);
 
 const asset = (bytes: Uint8Array, name = 'pic.png'): ValidAsset => {
 	const v = validateAssetUpload({ name, data: b64(bytes) });

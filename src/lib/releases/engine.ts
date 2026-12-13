@@ -101,6 +101,11 @@ export type Release = {
 	recordRetentionDays: number | null;
 	panelChannelId: string | null;
 	panelMessageId: string | null;
+	/** The other party to the release (the owner's legal name), printed on every signed record. */
+	counterparty: string;
+	governingLaw: string;
+	/** Keep the signer's IP address and browser with the signature. */
+	captureNetwork: boolean;
 };
 
 /** What the editor saves. Anything the owner can change lives here; ids and role ids the bot makes do not. */
@@ -136,6 +141,9 @@ export type ReleaseInput = Pick<
 	| 'language'
 	| 'template'
 	| 'recordRetentionDays'
+	| 'counterparty'
+	| 'governingLaw'
+	| 'captureNetwork'
 >;
 
 export const DEFAULT_RELEASE: ReleaseInput = {
@@ -169,6 +177,9 @@ export const DEFAULT_RELEASE: ReleaseInput = {
 	language: 'en',
 	template: 'default',
 	recordRetentionDays: null,
+	counterparty: '',
+	governingLaw: '',
+	captureNetwork: true,
 };
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; errors: string[] };
@@ -280,6 +291,13 @@ export function checkRelease(raw: Record<string, any>): Checked<ReleaseInput> {
 					.replace(/[^a-z0-9_-]/gi, '')
 					.slice(0, 40) || 'default',
 			recordRetentionDays: inRange(raw.recordRetentionDays, 1, LIMITS.retentionDays),
+			counterparty: String(raw.counterparty ?? '')
+				.trim()
+				.slice(0, 200),
+			governingLaw: String(raw.governingLaw ?? '')
+				.trim()
+				.slice(0, 200),
+			captureNetwork: raw.captureNetwork !== false,
 		},
 	};
 }

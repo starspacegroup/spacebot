@@ -65,8 +65,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
 		why: 'pick the questions, whether each is required, and the outputs',
 	},
 	'src/routes/sign/[guildId]/[releaseId]/+page.svelte': {
-		count: 1,
-		why: 'tick each clause to confirm it',
+		count: 2,
+		why: 'tick each clause to confirm it, and tick to agree to sign electronically',
 	},
 };
 
