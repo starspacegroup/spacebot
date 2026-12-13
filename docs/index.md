@@ -46,6 +46,7 @@ database — see the architecture overview below.
 - [Set channel topic](set-channel-topic.md) — the automation action that lets a command change a channel's topic
 - [Site traffic](site-traffic.md) — the superadmin page that counts views of the public pages, with nothing stored per visitor
 - [Shiritori](shiritori.md) — the word chain: an always-on channel, and `/play shiritori` rounds
+- [Recorder agent](recorder-agent.md) — the downloadable agent that records a voice channel on the owner's machine: per-speaker tracks, clean-up, captions, video, and the server protocol
 - [Timebox](timebox.md) — focus and break timers, alone or for a voice channel, with an optional self-deafen
 - [Activity](activity.md) — SpaceBot as a Discord Activity: sign-in, where it runs, and the module switch
 - [Quorum](quorum.md) — one-command yes/no decisions that close themselves and post an owned result
