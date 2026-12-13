@@ -1279,7 +1279,8 @@
 		object-fit: cover;
 	}
 	.dim {
-		background: #000;
+		/* The video's own darkening layer, not a theme surface: always black. */
+		background: black;
 	}
 	.tile {
 		position: absolute;
@@ -1362,7 +1363,7 @@
 		content: '';
 		width: 0.75rem;
 		height: 0.75rem;
-		background: #fff;
+		background: var(--color-fixed-text-light, white);
 		border: 2px solid var(--color-primary);
 		border-radius: 2px;
 	}
