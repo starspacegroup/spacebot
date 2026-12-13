@@ -52,6 +52,21 @@ target_lufs?: number (default -16) }`.
 The tests run the agent against `scripts/recorder-agent/testing/fake-server.mjs`, a small
 node server that implements exactly this table.
 
+## Verified on real audio (2026-12-12)
+
+One real run, one speaker, 61 seconds: the agent joined a private voice channel from the gateway VM, recorded the roster speaker through Discord's end-to-end encryption (17 speech intervals, 0 other speakers), and the files were processed on a desktop.
+
+- Cleanup took the track from -17.7 LUFS to -16.7 LUFS (target -16), with a -1.5 dB peak.
+- Captions came from faster-whisper `base.en` on the CPU: 31 words, with timings that match the speech intervals.
+- The 16:9 and 9:16 videos render in about 7 seconds each for a minute of audio (plus a 3 second title card and a 3 second outro).
+
+Two things this run found:
+
+- The transcribe script used to give faster-whisper a file path, which needs PyAV, and the newest PyAV does not match faster-whisper 1.2.1. The script now decodes with ffmpeg, which the agent needs anyway.
+- With a GPU driver but no CUDA libraries, `--device auto` fails with `libcublas.so.12`. Pass `--device cpu --compute-type int8` through `transcribe.command`, or install the CUDA libraries.
+
+Not yet verified: more than one speaker at once, hosted transcription, and a recording longer than a few minutes.
+
 ## Local files
 
 `~/.config/spacebot-recorder/config.yaml` holds the server URL and the _names_ of the
