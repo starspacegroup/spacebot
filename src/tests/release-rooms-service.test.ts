@@ -33,7 +33,6 @@ const GUEST = '222222222222222222';
 const MAIN = '555555555555555555';
 const GREEN = '666666666666666666';
 const SCREEN = '777777777777777777';
-const SIGNED_ROLE = '800000000000000001';
 
 const CUT = { 'migrations/0127_release_rooms.sql': '-- /release, OFF until' };
 const MIGS = ['migrations/0041_live_voice_states.sql', 'migrations/0127_release_rooms.sql'];

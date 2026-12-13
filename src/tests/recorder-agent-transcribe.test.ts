@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck -- these tests drive plain ESM scripts under scripts/recorder-agent, typed by JSDoc only
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { spawnSync } from 'node:child_process';
@@ -9,15 +11,10 @@ import {
 	splitCommand,
 	fillCommand,
 	transcribeSession,
-	// @ts-expect-error plain ESM modules without type declarations
 } from '../../scripts/recorder-agent/lib/transcribe.mjs';
-// @ts-expect-error plain ESM
 import { ServerClient } from '../../scripts/recorder-agent/lib/client.mjs';
-// @ts-expect-error plain ESM
 import { FakeRecorderServer } from '../../scripts/recorder-agent/testing/fake-server.mjs';
-// @ts-expect-error plain ESM
 import { buildSyntheticSession } from '../../scripts/recorder-agent/testing/synth.mjs';
-// @ts-expect-error plain ESM
 import { silentLogger } from '../../scripts/recorder-agent/lib/log.mjs';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;

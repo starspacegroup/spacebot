@@ -1,16 +1,13 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck -- these tests drive plain ESM scripts under scripts/recorder-agent, typed by JSDoc only
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-// @ts-expect-error plain ESM modules without type declarations
 import { ServerClient, ApiError } from '../../scripts/recorder-agent/lib/client.mjs';
-// @ts-expect-error plain ESM
 import { SessionRecorder } from '../../scripts/recorder-agent/lib/session.mjs';
-// @ts-expect-error plain ESM
 import { FakeRecorderServer } from '../../scripts/recorder-agent/testing/fake-server.mjs';
-// @ts-expect-error plain ESM
 import { FakeVoiceSource } from '../../scripts/recorder-agent/testing/fake-voice.mjs';
-// @ts-expect-error plain ESM
 import { silentLogger } from '../../scripts/recorder-agent/lib/log.mjs';
 
 let tmp: string;

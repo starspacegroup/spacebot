@@ -1,33 +1,25 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck -- these tests drive plain ESM scripts under scripts/recorder-agent, typed by JSDoc only
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-// @ts-expect-error plain ESM modules without type declarations
 import { AgentRunner } from '../../scripts/recorder-agent/lib/runner.mjs';
-// @ts-expect-error plain ESM
 import { ServerClient } from '../../scripts/recorder-agent/lib/client.mjs';
-// @ts-expect-error plain ESM
 import { FakeRecorderServer } from '../../scripts/recorder-agent/testing/fake-server.mjs';
-// @ts-expect-error plain ESM
 import { FakeVoiceSource } from '../../scripts/recorder-agent/testing/fake-voice.mjs';
-// @ts-expect-error plain ESM
 import { buildSyntheticSession } from '../../scripts/recorder-agent/testing/synth.mjs';
-// @ts-expect-error plain ESM
 import { createLogger, silentLogger } from '../../scripts/recorder-agent/lib/log.mjs';
-// @ts-expect-error plain ESM
 import { createRedactor } from '../../scripts/recorder-agent/lib/redact.mjs';
-// @ts-expect-error plain ESM
 import { normalizeConfig } from '../../scripts/recorder-agent/lib/config.mjs';
 import {
 	resolveProvider,
 	resolveOutputs,
 	listArtifacts,
 	cleanupOldSessions,
-	// @ts-expect-error plain ESM
 } from '../../scripts/recorder-agent/lib/pipeline.mjs';
-// @ts-expect-error plain ESM
 import { DiscordVoiceSource } from '../../scripts/recorder-agent/lib/discord-voice.mjs';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;

@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck -- these tests drive plain ESM scripts under scripts/recorder-agent, typed by JSDoc only
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
@@ -7,7 +9,6 @@ import {
 	buildAss,
 	assColor,
 	CAPTION_LIMITS,
-	// @ts-expect-error plain ESM modules without type declarations
 } from '../../scripts/recorder-agent/lib/captions.mjs';
 
 type W = { speaker: string; word: string; start: number; end: number };
