@@ -16,6 +16,9 @@ vi.mock('../lib/db/commands.js', () => ({
 	PERMISSION_PRESETS: {},
 	RESPONSE_TYPES: {},
 	deleteCommand: vi.fn(),
+	forkBuiltInCommand: vi.fn(async () => ({ success: true, id: 99 })),
+	getForkOfBuiltIn: vi.fn(async () => null),
+	isAlwaysEnabledBuiltIn: () => false,
 	getBuiltInCommandForGuild: vi.fn(),
 	getCommand: vi.fn(),
 	updateCommand: (...a: any[]) => (updateCommand as any)(...a),
@@ -47,7 +50,12 @@ beforeEach(() => {
 });
 
 describe('role rules on a built-in command', () => {
-	const base = { is_built_in: 'true', description: 'd', default_member_permissions: '32' };
+	const base = {
+		is_built_in: 'true',
+		scope: 'global',
+		description: 'd',
+		default_member_permissions: '32',
+	};
 
 	it('a superadmin keeps the global edit and saves the roles for this server only', async () => {
 		const r = await run({

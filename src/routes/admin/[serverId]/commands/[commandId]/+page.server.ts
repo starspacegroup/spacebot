@@ -7,7 +7,10 @@ import {
 	COMMAND_USER_SOURCES,
 	COMMON_OPTION_TYPES,
 	deleteCommand,
+	forkBuiltInCommand,
 	getBuiltInCommandForGuild,
+	getForkOfBuiltIn,
+	isAlwaysEnabledBuiltIn,
 	getCommand,
 	OPTION_TYPES,
 	PERMISSION_FLAGS,
@@ -58,6 +61,9 @@ export async function load({ cookies, platform, parent, params, url }) {
 		let command;
 
 		if (isBuiltIn) {
+			// A server that has its own copy edits that, not the original.
+			const fork = await getForkOfBuiltIn(db, guildId, commandId);
+			if (fork) throw redirect(302, `/admin/${guildId}/commands/${fork.id}`);
 			command = await getBuiltInCommandForGuild(db, guildId, commandId);
 		} else {
 			command = await getCommand(db, commandId, guildId);
@@ -90,6 +96,10 @@ export async function load({ cookies, platform, parent, params, url }) {
 		return {
 			command,
 			isSuperAdmin: parentData.isSuperAdmin || false,
+			// Whether a superadmin may change this built-in for this server alone.
+			canForkBuiltIn: !!command.is_built_in && !isAlwaysEnabledBuiltIn(command),
+			// This command is the server's own copy of a built-in.
+			isBuiltInCopy: !!command.forked_from,
 			// Meta info for the UI
 			actionTypes: { ...ACTION_TYPES, ...contributedActions },
 			optionTypes: OPTION_TYPES,
@@ -117,9 +127,9 @@ export const actions = {
 		}
 
 		const formData = await request.formData();
-		const id = params.commandId;
+		let id = params.commandId;
 		const guildId = params.serverId;
-		const isBuiltIn = formData.get('is_built_in') === 'true';
+		let isBuiltIn = formData.get('is_built_in') === 'true';
 
 		if (!id || !guildId) {
 			return fail(400, { error: 'Command ID and Guild ID are required' });
@@ -150,8 +160,22 @@ export const actions = {
 				throw redirect(302, `/admin/${params.serverId}/commands?updated=true`);
 			}
 
-			// Superadmins editing built-ins from this route should update the global command row.
-			formData.set('guild_id', BUILT_IN_GUILD_ID);
+			if (formData.get('scope') === 'global') {
+				// Chosen explicitly: this changes the built-in for every server.
+				formData.set('guild_id', BUILT_IN_GUILD_ID);
+			} else {
+				// The default: change it for this server only, by editing this server's copy
+				// (made now if it has none) and leaving the built-in alone.
+				const forked = await forkBuiltInCommand(db, guildId, parseInt(id), userId);
+				if (!forked.success) {
+					return fail(400, {
+						error: forked.error || 'Could not make a copy for this server',
+					});
+				}
+				id = String(forked.id);
+				isBuiltIn = false;
+				formData.set('guild_id', guildId);
+			}
 		}
 
 		const parsed = parseCommandForm(formData);

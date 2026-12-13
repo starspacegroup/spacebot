@@ -2101,7 +2101,19 @@ export const en: Record<string, string> = {
 	'cmded.builtin.serverAdmin':
 		'This command comes with SpaceBot. You can change who can use it in this server; the rest is managed by SpaceBot.',
 	'cmded.builtin.superAdmin':
-		'This command comes with SpaceBot. As a superadmin, your changes apply to every server.',
+		'This command comes with SpaceBot. As a superadmin, your changes apply to this server only, unless you choose “Every server” below.',
+	'cmded.builtin.superAdminGlobalOnly':
+		'This command comes with SpaceBot and is always available, so a change to it applies to every server.',
+	'cmded.copy.title': 'This server’s copy',
+	'cmded.copy.body':
+		'This is this server’s own copy of a SpaceBot command. Changes here affect only this server. Delete it to go back to SpaceBot’s version.',
+	'cmded.scope.legend': 'Who this change is for',
+	'cmded.scope.server': 'This server only',
+	'cmded.scope.serverHelp':
+		'Saves a copy of the command for this server and leaves SpaceBot’s version alone. Other servers are not affected.',
+	'cmded.scope.global': 'Every server',
+	'cmded.scope.globalHelp':
+		'Changes SpaceBot’s own version of the command, for every server that uses it.',
 	'cmded.sec.basics': 'Basics',
 	'cmded.sec.where': 'Where it appears',
 	'cmded.sec.who': 'Who can use it',

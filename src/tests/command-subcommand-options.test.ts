@@ -8,7 +8,7 @@ import { hasSubcommands, parseStoredOptions } from '../lib/db/command-options';
 const SCHEMA = `CREATE TABLE commands (
   id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, name TEXT, description TEXT,
   options TEXT, context_menu_user INTEGER DEFAULT 0, registered INTEGER DEFAULT 1,
-  enabled INTEGER DEFAULT 1, updated_at TEXT);`;
+  enabled INTEGER DEFAULT 1, forked_from INTEGER, updated_at TEXT);`;
 
 const withSub = JSON.stringify([
 	{ name: 'find', type: 1, options: [{ name: 'search', type: 3, required: true }] },

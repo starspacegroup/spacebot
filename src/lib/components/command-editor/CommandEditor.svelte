@@ -50,6 +50,11 @@
 	const guildId: string = initial.selectedGuildId;
 	const isBuiltIn = !!command?.is_built_in;
 	const isSuperAdmin = !!initial.isSuperAdmin;
+	/** Superadmins editing a built-in choose whether it changes here or everywhere. */
+	const canChooseScope = isBuiltIn && isSuperAdmin && initial.canForkBuiltIn !== false;
+	/** This command is a server's own copy of a built-in. */
+	const isBuiltInCopy = !!initial.isBuiltInCopy;
+	let scope = $state('server');
 	/** A server admin editing a built-in command may only change who can use it. */
 	const permissionsOnly = isBuiltIn && !isSuperAdmin;
 
@@ -378,7 +383,19 @@
 		<div class="notice">
 			<strong>{tr('cmded.builtin.title')}</strong>
 			<br />
-			{permissionsOnly ? tr('cmded.builtin.serverAdmin') : tr('cmded.builtin.superAdmin')}
+			{permissionsOnly
+				? tr('cmded.builtin.serverAdmin')
+				: canChooseScope
+					? tr('cmded.builtin.superAdmin')
+					: tr('cmded.builtin.superAdminGlobalOnly')}
+		</div>
+	{/if}
+
+	{#if isBuiltInCopy}
+		<div class="notice">
+			<strong>{tr('cmded.copy.title')}</strong>
+			<br />
+			{tr('cmded.copy.body')}
 		</div>
 	{/if}
 
@@ -413,6 +430,25 @@
 		>
 			<input type="hidden" name="guild_id" value={guildId} />
 			<input type="hidden" name="is_built_in" value={isBuiltIn ? 'true' : 'false'} />
+			{#if canChooseScope}
+				<fieldset class="scope">
+					<legend>{tr('cmded.scope.legend')}</legend>
+					<label class="scope-option">
+						<input type="radio" name="scope" value="server" bind:group={scope} />
+						<span>
+							<strong>{tr('cmded.scope.server')}</strong>
+							<small>{tr('cmded.scope.serverHelp')}</small>
+						</span>
+					</label>
+					<label class="scope-option">
+						<input type="radio" name="scope" value="global" bind:group={scope} />
+						<span>
+							<strong>{tr('cmded.scope.global')}</strong>
+							<small>{tr('cmded.scope.globalHelp')}</small>
+						</span>
+					</label>
+				</fieldset>
+			{/if}
 			<input type="hidden" name="default_member_permissions" value={computedPermissions} />
 
 			<!-- Booleans submit as "true" only when on, which is what the server reads. -->

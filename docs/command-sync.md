@@ -86,3 +86,7 @@ The global `commands` list in `src/lib/discord/commands.ts` and
 `bun run register-commands` are for first setup of a new bot application and
 for local development. The sweep syncs servers, not the global list. No game
 command is global.
+
+## Editing a built-in for one server
+
+A superadmin who edits a built-in command from a server's dashboard changes that server only, unless they pick **Every server**. The first server-only save copies the built-in into the server as an ordinary command (`commands.forked_from` holds the built-in's id) and switches the built-in off there with a `built_in_command_overrides` row, so Discord lists the name once. The dashboard then sends that server's edits of the built-in to its copy. Deleting the copy clears the override and the built-in comes back. `/help` and `/status` are always available, so they cannot be copied and can only be changed for every server. The global path is unchanged and still lives at `/api/commands/built-in/:id` and on the superadmin page.
