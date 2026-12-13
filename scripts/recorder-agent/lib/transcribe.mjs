@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AgentError, EXIT } from './errors.mjs';
 import { ffmpeg, run } from './ffmpeg.mjs';
-import { readManifest } from './session.mjs';
+import { readManifest, trackPath } from './session.mjs';
 import { groupCaptions, buildSrt, buildVtt, buildAss } from './captions.mjs';
 import { loadTemplate, speakerColors } from './template.mjs';
 
@@ -226,7 +226,7 @@ async function transcribeTrack(dir, work, sp, manifest, language, options) {
 	const chunks = planChunks(sp.intervals, manifest.duration_ms, {
 		maxMs: MAX_CHUNK_MS[provider],
 	});
-	const track = path.join(dir, sp.track);
+	const track = trackPath(dir, sp);
 	if (provider === 'spacebot' && !options.client) {
 		throw new AgentError('The spacebot transcription provider needs a server connection.', {
 			code: EXIT.USAGE,

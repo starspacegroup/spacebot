@@ -36,6 +36,20 @@ export function readManifest(dir) {
 }
 
 /**
+ * Where a speaker's audio lives. The enhanced track when there is one, else the raw one.
+ * @param {string} dir session directory
+ * @param {{ track: string, track_enhanced?: string | null }} speaker
+ * @param {{ raw?: boolean }} [opts] raw: always the unprocessed Ogg Opus track
+ */
+export function trackPath(dir, speaker, { raw = false } = {}) {
+	if (!raw && speaker.track_enhanced) {
+		const enhanced = path.join(dir, speaker.track_enhanced);
+		if (fs.existsSync(enhanced)) return enhanced;
+	}
+	return path.join(dir, speaker.track);
+}
+
+/**
  * @param {string} dir
  * @param {unknown} manifest
  */
