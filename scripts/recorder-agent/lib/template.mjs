@@ -22,6 +22,28 @@ function merge(a, b) {
 	return out;
 }
 
+/**
+ * What `file` sets that differs from `base`. A template copied whole from default.yaml sets
+ * every key, so a key only counts as the owner's explicit choice when its value is not the
+ * built-in one.
+ * @param {any} base @param {any} file
+ * @returns {any}
+ */
+function differing(base, file) {
+	if (typeof file !== 'object' || file === null || Array.isArray(file)) {
+		return JSON.stringify(base) === JSON.stringify(file) ? undefined : file;
+	}
+	/** @type {Record<string, any>} */
+	const out = {};
+	for (const [k, v] of Object.entries(file)) {
+		const d = differing(base?.[k], v);
+		const empty =
+			typeof d === 'object' && d !== null && !Array.isArray(d) && Object.keys(d).length === 0;
+		if (d !== undefined && !empty) out[k] = d;
+	}
+	return out;
+}
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /**
@@ -30,6 +52,17 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
  * @param {{ userDir?: string }} [opts]
  */
 export function loadTemplate(name = 'default', opts = {}) {
+	return loadTemplateInfo(name, opts).tpl;
+}
+
+/**
+ * Like loadTemplate, but also returns `explicit`: what the owner's own file (or the chosen
+ * built-in) set. A brand fills in everything the owner did not set explicitly.
+ * @param {string} [name]
+ * @param {{ userDir?: string }} [opts]
+ * @returns {{ tpl: any, explicit: any }}
+ */
+export function loadTemplateInfo(name = 'default', opts = {}) {
 	if (!/^[A-Za-z0-9_-]+$/.test(name)) {
 		throw new AgentError(
 			`"${name}" is not a valid template name (letters, digits, - and _ only).`,
@@ -73,7 +106,7 @@ export function loadTemplate(name = 'default', opts = {}) {
 			code: EXIT.USAGE,
 		});
 	}
-	return tpl;
+	return { tpl, explicit: differing(base, found ?? {}) };
 }
 
 /**

@@ -6,7 +6,10 @@ import { ffmpeg, pickEncoder, probeDuration, run, FFMPEG } from './ffmpeg.mjs';
 import { readManifest, trackPath } from './session.mjs';
 import { buildAss } from './captions.mjs';
 import { buildBubbleAss } from './bubbles.mjs';
-import { loadTemplate, speakerColors, resolveFontFile } from './template.mjs';
+import { loadTemplateInfo, speakerColors, resolveFontFile } from './template.mjs';
+import { applyBrand, isDefaultScene, resolveBrand } from './brand.mjs';
+import { drawBackgroundImage, drawLayers } from './brand-draw.mjs';
+import { regularFor } from './fonts.mjs';
 import { Canvas, parseHex } from './png.mjs';
 import { computeLayout } from './layout.mjs';
 
@@ -292,9 +295,19 @@ function writeText(dir, name, text) {
  * Draw the static layers for one output: the background with tiles and avatars (and the
  * names, through drawtext), and one transparent ring image per tile.
  */
-async function buildStaticLayers({ work, layout, speakers, tpl, font, avatarFiles }) {
+async function buildStaticLayers({
+	work,
+	layout,
+	speakers,
+	tpl,
+	font,
+	avatarFiles,
+	brand,
+	drawCtx,
+}) {
 	const canvas = new Canvas(layout.width, layout.height);
 	canvas.fill(tpl.background);
+	await drawBackgroundImage(canvas, brand.spec, brand.assetFiles, drawCtx.log);
 	const drawtexts = [];
 	for (let i = 0; i < speakers.length; i++) {
 		const sp = speakers[i];
@@ -314,11 +327,11 @@ async function buildStaticLayers({ work, layout, speakers, tpl, font, avatarFile
 		} else {
 			canvas.disc(cx, cy, d / 2, sp.color);
 			drawtexts.push(
-				`drawtext=fontfile='${font.file}':textfile=${writeText(work, `initial-${i}.txt`, initialOf(sp.name))}:fontcolor=0x0D0F14:fontsize=${Math.round(d * 0.5)}:x=${cx}-text_w/2:y=${cy}-text_h/2`
+				`drawtext=fontfile='${font.file}':textfile=${writeText(work, `initial-${i}.txt`, initialOf(sp.name))}:expansion=none:fontcolor=0x0D0F14:fontsize=${Math.round(d * 0.5)}:x=${cx}-text_w/2:y=${cy}-text_h/2`
 			);
 		}
 		drawtexts.push(
-			`drawtext=fontfile='${font.file}':textfile=${writeText(work, `name-${i}.txt`, shortName(sp.name))}:fontcolor=${ffColor(tpl.text)}:fontsize=${t.name.size}:x=${t.name.cx}-text_w/2:y=${t.name.cy}-text_h/2`
+			`drawtext=fontfile='${font.file}':textfile=${writeText(work, `name-${i}.txt`, shortName(sp.name))}:expansion=none:fontcolor=${ffColor(tpl.text)}:fontsize=${t.name.size}:x=${t.name.cx}-text_w/2:y=${t.name.cy}-text_h/2`
 		);
 		// The ring image for this tile: tile outline, tint and a ring around the avatar.
 		const ring = new Canvas(t.w, t.h);
@@ -332,6 +345,37 @@ async function buildStaticLayers({ work, layout, speakers, tpl, font, avatarFile
 		fs.writeFileSync(path.join(work, `ring-${i}.png`), ring.toPng());
 	}
 	fs.writeFileSync(path.join(work, 'static-base.png'), canvas.toPng());
+	// The brand's `main` layers sit above the tiles and the names, below the rings and captions.
+	const mainLayers = brand.spec.scenes.main.layers;
+	if (mainLayers.length > 0) {
+		const top = new Canvas(layout.width, layout.height);
+		await drawLayers(top, mainLayers, { ...drawCtx, key: 'main' });
+		fs.writeFileSync(path.join(work, 'main-layer.png'), top.toPng());
+		fs.writeFileSync(
+			path.join(work, 'static-graph.txt'),
+			`[0:v]${drawtexts.length ? drawtexts.join(',\n') : 'null'}[t];\n[t][1:v]overlay=format=auto[o]`
+		);
+		await ffmpeg(
+			[
+				'-i',
+				'static-base.png',
+				'-i',
+				'main-layer.png',
+				'-/filter_complex',
+				'static-graph.txt',
+				'-map',
+				'[o]',
+				'-frames:v',
+				'1',
+				'-update',
+				'1',
+				'static.png',
+			],
+			{ cwd: work }
+		);
+		return;
+	}
+	fs.rmSync(path.join(work, 'main-layer.png'), { force: true });
 	fs.writeFileSync(
 		path.join(work, 'static-text.txt'),
 		drawtexts.length ? drawtexts.join(',\n') : 'null'
@@ -364,28 +408,37 @@ async function renderCard({
 	speakers,
 	encArgs,
 	fps,
+	brand,
+	drawCtx,
+	brandLayers,
 }) {
 	const canvas = new Canvas(layout.width, layout.height);
 	canvas.fill(tpl.background);
-	const dots = speakers.length;
-	const r = Math.round(layout.width * 0.012);
-	const gap = r * 3.2;
-	speakers.forEach((sp, i) => {
-		canvas.disc(
-			layout.width / 2 + (i - (dots - 1) / 2) * gap,
-			layout.height * 0.62,
-			r,
-			sp.color
-		);
-	});
+	await drawBackgroundImage(canvas, brand.spec, brand.assetFiles, drawCtx.log);
+	if (brandLayers) {
+		// The owner designed this card: draw their layers and nothing else.
+		await drawLayers(canvas, brandLayers, { ...drawCtx, key: name });
+	} else {
+		const dots = speakers.length;
+		const r = Math.round(layout.width * 0.012);
+		const gap = r * 3.2;
+		speakers.forEach((sp, i) => {
+			canvas.disc(
+				layout.width / 2 + (i - (dots - 1) / 2) * gap,
+				layout.height * 0.62,
+				r,
+				sp.color
+			);
+		});
+	}
 	fs.writeFileSync(path.join(work, `${name}-base.png`), canvas.toPng());
 	const big = Math.round(layout.width * (layout.portrait ? 0.07 : 0.045));
 	const small = Math.round(big * 0.5);
-	const filters = lines.map((l, i) => {
+	const filters = (brandLayers ? [] : lines).map((l, i) => {
 		const file = writeText(work, `${name}-${i}.txt`, l);
 		const size = i === 0 ? big : small;
 		const y = i === 0 ? '(h*0.44-text_h/2)' : '(h*0.52-text_h/2)';
-		return `drawtext=fontfile='${font.file}':textfile=${file}:fontcolor=${ffColor(i === 0 ? tpl.text : tpl.muted)}:fontsize=${size}:x=(w-text_w)/2:y=${y}`;
+		return `drawtext=fontfile='${font.file}':textfile=${file}:expansion=none:fontcolor=${ffColor(i === 0 ? tpl.text : tpl.muted)}:fontsize=${size}:x=(w-text_w)/2:y=${y}`;
 	});
 	const fade = Math.min(0.5, seconds / 3);
 	// One frame of text, repeated; the fades then run on the repeated frames.
@@ -463,6 +516,9 @@ async function renderAudioMix(out, tracks) {
  *   concurrency?: number,
  *   enableChunk?: number,
  *   userTemplateDir?: string,
+ *   client?: { brand?: Function, asset?: Function } | null,
+ *   brand?: string,
+ *   useBrand?: boolean,
  *   keepWork?: boolean,
  *   force?: boolean,
  *   fetch?: typeof fetch,
@@ -473,7 +529,9 @@ async function renderAudioMix(out, tracks) {
 export async function renderSession(dir, options = {}) {
 	const log = options.log;
 	const manifest = readManifest(dir);
-	const tpl = loadTemplate(options.template ?? 'default', { userDir: options.userTemplateDir });
+	const { tpl: baseTpl, explicit } = loadTemplateInfo(options.template ?? 'default', {
+		userDir: options.userTemplateDir,
+	});
 	const outputs = options.outputs ?? ['video16x9', 'video9x16', 'audio'];
 	for (const o of outputs) {
 		if (!(o in OUTPUT_SPECS)) {
@@ -490,6 +548,24 @@ export async function renderSession(dir, options = {}) {
 			{ code: EXIT.FAILURE }
 		);
 	}
+	const videoKeys = /** @type {Array<'video16x9' | 'video9x16'>} */ (
+		outputs.filter((o) => o !== 'audio')
+	);
+	// The brand (server look) is resolved once, and only when a video is going to be drawn.
+	// Order of precedence: built-in defaults, then the brand, then what the owner's own
+	// template file sets explicitly.
+	const brand = videoKeys.length
+		? await resolveBrand({
+				dir,
+				sessionId: manifest.session_id,
+				client: options.client,
+				brandPath: options.brand,
+				fetchEnabled: options.useBrand !== false,
+				log,
+			})
+		: null;
+	if (brand) log?.info(`Brand: ${brand.description}.`);
+	const tpl = brand ? applyBrand(baseTpl, brand.spec, explicit, { log }) : baseTpl;
 	const colors = speakerColors(all, tpl.palette);
 	// The grid holds nine tiles: keep the nine who spoke most. Captions still name everyone.
 	const spoke = (/** @type {any} */ s) =>
@@ -519,10 +595,7 @@ export async function renderSession(dir, options = {}) {
 		);
 		files.push({ name: OUTPUT_SPECS.audio.file, bytes: fs.statSync(out).size, kind: 'audio' });
 	}
-	const videoKeys = /** @type {Array<'video16x9' | 'video9x16'>} */ (
-		outputs.filter((o) => o !== 'audio')
-	);
-	if (videoKeys.length === 0) return files;
+	if (!brand || videoKeys.length === 0) return files;
 
 	const encoder = pickEncoder(options.encoder ?? 'auto');
 	log?.info(`Video encoder: ${encoder}`);
@@ -571,6 +644,7 @@ export async function renderSession(dir, options = {}) {
 			font,
 			audioFile,
 			options,
+			brand,
 		});
 		files.push({ name: spec.file, bytes: fs.statSync(out).size, kind: spec.kind });
 	}
@@ -592,27 +666,55 @@ async function renderVideo({
 	font,
 	audioFile,
 	options,
+	brand,
 }) {
 	const log = options.log;
 	const fps = tpl.fps;
 	const bubbleStyle = (tpl.captions.style ?? 'bubble') === 'bubble';
-	const layout = computeLayout(spec.width, spec.height, speakers.length, { bubbles: bubbleStyle });
+	const layout = computeLayout(spec.width, spec.height, speakers.length, {
+		bubbles: bubbleStyle,
+	});
 	const work = path.join(dir, 'work', `render-${spec.key}`);
 	fs.mkdirSync(work, { recursive: true });
 	const encArgs = encoderArgs(encoder, fps);
-	await buildStaticLayers({ work, layout, speakers, tpl, font, avatarFiles });
-	const staticHash = sha1(fs.readFileSync(path.join(work, 'static.png')).toString('base64'));
-
 	const date = new Date(manifest.started_at).toLocaleDateString('en-US', {
 		year: 'numeric',
 		month: 'long',
 		day: 'numeric',
 		timeZone: 'UTC',
 	});
+	/** @type {import('./brand-draw.mjs').DrawContext} */
+	const drawCtx = {
+		work,
+		portrait: layout.portrait,
+		assetFiles: brand.assetFiles,
+		fonts: { bold: font.file, regular: tpl.regular_font_file ?? regularFor(font.file) },
+		tokens: { title: manifest.title ?? 'Recording', date, brand: brand.spec.brand.name },
+		key: 'layer',
+		log,
+	};
+	await buildStaticLayers({ work, layout, speakers, tpl, font, avatarFiles, brand, drawCtx });
+	// The picture itself, plus a fingerprint of the brand and its pictures: a changed logo,
+	// colour or layer re-renders the segments that were kept from an earlier run.
+	const staticHash = sha1(
+		`${sha1(fs.readFileSync(path.join(work, 'static.png')).toString('base64'))}\u0002${brand.hash}\u0002${font.file}`
+	);
+
 	const fill = (/** @type {string} */ s) =>
 		String(s)
 			.replace('{title}', manifest.title ?? 'Recording')
 			.replace('{date}', date);
+	/**
+	 * The layers of a branded card, or null when the card is still the default one (then it is
+	 * drawn from the template's own title and outro text, as it always was) or has no layers.
+	 * @param {'intro' | 'outro'} scene
+	 */
+	const cardLayers = (scene) => {
+		const layers = brand.spec.scenes[scene].layers;
+		return layers.length === 0 || isDefaultScene(layers, scene, brand.spec.brand)
+			? null
+			: layers;
+	};
 	const titleSeconds = Number(tpl.title.seconds);
 	const outroSeconds = Number(tpl.outro.seconds);
 	const titleClip = await renderCard({
@@ -626,6 +728,9 @@ async function renderVideo({
 		speakers,
 		encArgs,
 		fps,
+		brand,
+		drawCtx,
+		brandLayers: cardLayers('intro'),
 	});
 	const outroClip = await renderCard({
 		work,
@@ -638,6 +743,9 @@ async function renderVideo({
 		speakers,
 		encArgs,
 		fps,
+		brand,
+		drawCtx,
+		brandLayers: cardLayers('outro'),
 	});
 
 	const segmentSeconds = options.segmentSeconds ?? DEFAULT_SEGMENT_SECONDS;
@@ -679,7 +787,10 @@ async function renderVideo({
 						words,
 						captionInfo,
 						Object.fromEntries(
-							speakers.map((/** @type {any} */ sp, i) => [sp.user_id, layout.tiles[i].bubble])
+							speakers.map((/** @type {any} */ sp, i) => [
+								sp.user_id,
+								layout.tiles[i].bubble,
+							])
 						),
 						{
 							width: spec.width,

@@ -155,6 +155,53 @@ export class Canvas {
 		}
 	}
 
+	/**
+	 * Draw a raw RGBA image at (x, y), optionally with rounded corners and an opacity.
+	 * @param {Uint8Array} rgba w*h*4 bytes (not premultiplied)
+	 * @param {number} w @param {number} h @param {number} x @param {number} y
+	 * @param {{ opacity?: number, radius?: number }} [opts] radius in pixels
+	 */
+	drawImage(rgba, w, h, x, y, { opacity = 1, radius = 0 } = {}) {
+		const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+		const hx = w / 2 - r;
+		const hy = h / 2 - r;
+		for (let j = 0; j < h; j++) {
+			for (let i = 0; i < w; i++) {
+				const o = (j * w + i) * 4;
+				let cover = (rgba[o + 3] / 255) * opacity;
+				if (cover <= 0) continue;
+				if (r > 0) {
+					const qx = Math.abs(i + 0.5 - w / 2) - hx;
+					const qy = Math.abs(j + 0.5 - h / 2) - hy;
+					if (qx > -1 && qy > -1) {
+						const d =
+							Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
+							Math.min(Math.max(qx, qy), 0) -
+							r;
+						cover *= clamp01(0.5 - d);
+					}
+				}
+				this.blend(x + i, y + j, [rgba[o], rgba[o + 1], rgba[o + 2]], cover);
+			}
+		}
+	}
+
+	/**
+	 * Paint one colour through a coverage mask (0..255 per pixel), for text.
+	 * @param {Uint8Array} mask w*h bytes
+	 * @param {number} w @param {number} h @param {number} x @param {number} y
+	 * @param {string} hex @param {number} [opacity]
+	 */
+	drawMask(mask, w, h, x, y, hex, opacity = 1) {
+		const rgb = parseHex(hex);
+		for (let j = 0; j < h; j++) {
+			for (let i = 0; i < w; i++) {
+				const m = mask[j * w + i];
+				if (m) this.blend(x + i, y + j, rgb, (m / 255) * opacity);
+			}
+		}
+	}
+
 	/** Encode as a PNG file. */
 	toPng() {
 		const { width, height, data } = this;

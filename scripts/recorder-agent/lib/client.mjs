@@ -86,14 +86,17 @@ export class ServerClient {
 	 * One HTTP call with retries and backoff.
 	 * @param {string} method
 	 * @param {string} pathname
-	 * @param {{ json?: unknown, body?: Buffer, contentType?: string, query?: Record<string, string>, retries?: number }} [opts]
+	 * @param {{ json?: unknown, body?: Buffer, contentType?: string, query?: Record<string, string>, retries?: number, timeoutMs?: number, raw?: boolean }} [opts]
 	 */
 	async request(method, pathname, opts = {}) {
 		const retries = opts.retries ?? this.retries;
 		let url = this.baseUrl + pathname;
 		if (opts.query) url += `?${new URLSearchParams(opts.query)}`;
 		/** @type {Record<string, string>} */
-		const headers = { Authorization: `Bearer ${this.token}`, Accept: 'application/json' };
+		const headers = {
+			Authorization: `Bearer ${this.token}`,
+			Accept: opts.raw ? 'image/*' : 'application/json',
+		};
 		/** @type {BodyInit | undefined} */
 		let body;
 		if (opts.body) {
@@ -110,8 +113,13 @@ export class ServerClient {
 					method,
 					headers,
 					body,
-					signal: AbortSignal.timeout(this.timeoutMs),
+					signal: AbortSignal.timeout(opts.timeoutMs ?? this.timeoutMs),
 				});
+				if (opts.raw && res.ok) {
+					const bytes = Buffer.from(await res.arrayBuffer());
+					this.online = true;
+					return bytes;
+				}
 				const text = await res.text();
 				if (!res.ok) {
 					throw new ApiError(describeHttpError(method, pathname, res.status, text), {
@@ -163,6 +171,33 @@ export class ServerClient {
 			`/api/recorder/agent/sessions/${encodeURIComponent(sessionId)}/transcribe`,
 			{ query: { language }, body: audio, contentType, retries: 2 }
 		);
+	}
+
+	/**
+	 * The server's brand for a session: `{ spec, assets: [{ id, name, mime, bytes, url }] }`.
+	 * Rendering never waits long for it: one retry, a short timeout.
+	 * @param {string} sessionId
+	 * @returns {Promise<{ spec: any, assets: Array<{ id: string, name?: string, mime: string, bytes?: number, url?: string }> }>}
+	 */
+	async brand(sessionId) {
+		return this.request(
+			'GET',
+			`/api/recorder/agent/sessions/${encodeURIComponent(sessionId)}/brand`,
+			{ retries: 1, timeoutMs: 10_000 }
+		);
+	}
+
+	/**
+	 * The bytes of one brand picture.
+	 * @param {string} assetId
+	 * @returns {Promise<Buffer>}
+	 */
+	async asset(assetId) {
+		return this.request('GET', `/api/recorder/agent/assets/${encodeURIComponent(assetId)}`, {
+			retries: 1,
+			timeoutMs: 20_000,
+			raw: true,
+		});
 	}
 
 	// Queued writes -----------------------------------------------------------------
@@ -321,6 +356,13 @@ export class NullClient {
 	}
 	queueStatus() {}
 	queueArtifacts() {}
+	/** No server: a render uses the saved brand or the defaults. */
+	async brand() {
+		return null;
+	}
+	async asset() {
+		return null;
+	}
 	async flush() {
 		return { sent: 0, dropped: 0, remaining: 0 };
 	}

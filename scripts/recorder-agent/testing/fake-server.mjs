@@ -29,6 +29,11 @@ export class FakeRecorderServer {
 		this.transcriber = () => ({ words: [], text: '' });
 		/** @type {Map<string, Buffer>} */
 		this.files = new Map();
+		/** Brand per session: { spec, assets: [{ id, name, mime, bytes, url }] }. Unset: an empty brand. @type {Map<string, any>} */
+		this.brands = new Map();
+		/** Brand picture bytes by asset id. @type {Map<string, Buffer>} */
+		this.assets = new Map();
+		this.brandFetches = 0;
 		this.server = http.createServer((req, res) => void this.handle(req, res));
 		this.url = '';
 	}
@@ -141,6 +146,20 @@ export class FakeRecorderServer {
 			const body = JSON.parse(raw.toString() || '{}');
 			this.artifacts.push({ session: decodeURIComponent(m[1]), files: body.files });
 			send(200, { ok: true });
+		} else if (
+			req.method === 'GET' &&
+			(m = p.match(/^\/api\/recorder\/agent\/sessions\/([^/]+)\/brand$/))
+		) {
+			this.brandFetches++;
+			send(200, this.brands.get(decodeURIComponent(m[1])) ?? { spec: {}, assets: [] });
+		} else if (
+			req.method === 'GET' &&
+			(m = p.match(/^\/api\/recorder\/agent\/assets\/([^/]+)$/))
+		) {
+			const bytes = this.assets.get(decodeURIComponent(m[1]));
+			if (!bytes) return send(404, { error: 'not found' });
+			res.writeHead(200, { 'content-type': 'image/png' });
+			res.end(bytes);
 		} else {
 			send(404, { error: 'not found' });
 		}
