@@ -149,6 +149,19 @@
 	</section>
 
 	<section class="card">
+		<h2>{tr('releases.usage')}</h2>
+		<p class="sub">{tr('releases.usageHelp')}</p>
+		{#each data.usage as u (u.kind)}
+			<div class="item plain">
+				<span>{tr(`releases.usage.${u.kind}`)}: {u.quantity} {u.unit}</span>
+				<strong>{u.owed}</strong>
+			</div>
+		{:else}
+			<p class="muted">{tr('releases.noUsage')}</p>
+		{/each}
+	</section>
+
+	<section class="card">
 		<h2>{tr('releases.agents')}</h2>
 		<p class="sub">{tr('releases.agentsHelp')}</p>
 		{#if newToken}

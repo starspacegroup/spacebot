@@ -2405,6 +2405,11 @@ export const es: Record<string, string> = {
 	'releases.retention': 'Guardar firmas revocadas y antiguas durante (días)',
 	'releases.retentionHelp': 'Las firmas activas se guardan mientras valgan.',
 	'releases.keepForever': 'Guardar siempre',
+	'releases.usage': 'Uso de este mes',
+	'releases.usageHelp':
+		'Los servicios alojados que le cuestan dinero a SpaceBot se miden aquí a precio de coste más un 20 %. Ejecutar tu propio agente de grabación no cuesta nada. Todavía no se cobra nada.',
+	'releases.noUsage': 'No se ha usado nada este mes.',
+	'releases.usage.transcription': 'Transcripción alojada',
 	'releases.save': 'Guardar',
 	'releases.saveFailed': 'No se pudo guardar.',
 	'releases.list': 'Autorizaciones',

@@ -6,9 +6,12 @@
  * Not yet run against the live model; see docs/release-rooms.md.
  */
 import { json } from '@sveltejs/kit';
+import { log } from '$lib/log.js';
 import { authAgent, sessionFor } from '$lib/server/recorder-api.js';
 import { getEnv } from '$lib/env.js';
 import { LANGUAGES } from '$lib/releases/engine.js';
+import { getServerPlan } from '$lib/db/server-plans.js';
+import { recordUsage } from '$lib/db/usage.js';
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const MODEL = '@cf/openai/whisper-large-v3-turbo';
@@ -31,6 +34,18 @@ export async function POST({ request, params, platform, url }) {
 		return json(
 			{ error: 'Hosted transcription is not turned on for this release' },
 			{ status: 403 }
+		);
+	// Hosted transcription costs SpaceBot money, so it needs a paid plan. It is metered below.
+	const plan: any = await getServerPlan(db, found.release.guildId);
+	const lapsed =
+		plan?.expires_at &&
+		Date.parse(String(plan.expires_at).replace(' ', 'T') + 'Z') < Date.now();
+	if (!plan || plan.plan === 'free' || lapsed)
+		return json(
+			{
+				error: 'Hosted transcription needs a paid plan. Use local transcription, or upgrade.',
+			},
+			{ status: 402 }
 		);
 	const accountId = getEnv('CLOUDFLARE_ACCOUNT_ID', platform);
 	const token = getEnv('CLOUDFLARE_AI_TOKEN', platform);
@@ -69,5 +84,22 @@ export async function POST({ request, params, platform, url }) {
 						}))
 					: []
 			);
-	return json({ words: words.filter((w: any) => w.word), text: String(out.text ?? '') });
+	const clean = words.filter((w: any) => w.word);
+	// What was transcribed, in audio minutes: the model's own figure, else the last word's end.
+	const seconds =
+		Number(out.transcription_info?.duration) ||
+		clean.reduce((m: number, w: any) => (Number.isFinite(w.end) ? Math.max(m, w.end) : m), 0);
+	if (seconds > 0)
+		try {
+			await recordUsage(db, {
+				guildId: found.release.guildId,
+				kind: 'transcription',
+				quantity: seconds / 60,
+				ref: `session:${found.session.id}`,
+			});
+		} catch (error) {
+			// The words are already paid for; losing one ledger row beats making the agent pay twice.
+			log.error('[Recorder] could not record transcription usage:', error);
+		}
+	return json({ words: clean, text: String(out.text ?? '') });
 }

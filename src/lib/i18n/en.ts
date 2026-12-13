@@ -2366,6 +2366,11 @@ export const en: Record<string, string> = {
 	'releases.retention': 'Keep revoked and old signatures for (days)',
 	'releases.retentionHelp': 'Active signatures are kept as long as they count.',
 	'releases.keepForever': 'Keep forever',
+	'releases.usage': 'Usage this month',
+	'releases.usageHelp':
+		'Hosted services that cost SpaceBot money are metered here at cost plus 20%. Running your own recording agent costs nothing. Nothing is charged yet.',
+	'releases.noUsage': 'Nothing used this month.',
+	'releases.usage.transcription': 'Hosted transcription',
 	'releases.save': 'Save',
 	'releases.saveFailed': 'Could not save.',
 	'releases.list': 'Releases',

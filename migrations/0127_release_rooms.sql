@@ -238,6 +238,22 @@ CREATE TABLE IF NOT EXISTS recorder_artifacts (
 );
 CREATE INDEX IF NOT EXISTS idx_recorder_artifacts_session ON recorder_artifacts(session_id);
 
+-- What a server used that costs SpaceBot money, one row per use. cost_micros is what it cost us
+-- and price_micros is what the server owes: our cost plus 20%, rounded up. Both are in millionths
+-- of a US dollar so a fraction of a cent is exact. Nothing is charged from this table yet.
+CREATE TABLE IF NOT EXISTS usage_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    quantity REAL NOT NULL,
+    unit TEXT NOT NULL,
+    cost_micros INTEGER NOT NULL,
+    price_micros INTEGER NOT NULL,
+    ref TEXT,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_usage_events_guild ON usage_events(guild_id, created_at);
+
 -- /release, OFF until a server turns it on from Commands (like every built-in). The Release Rooms
 -- feature has its own switch on its page; the command is how members sign and hosts run sessions.
 INSERT OR IGNORE INTO commands (

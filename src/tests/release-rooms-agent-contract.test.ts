@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
 import { d1 } from './helpers/d1-sqlite.js';
 import { ServerClient } from '../../scripts/recorder-agent/lib/client.mjs';
 import { createAgent, listArtifacts, listEvents, listJobs } from '../lib/db/recorder.js';
@@ -35,7 +35,7 @@ const routes: [RegExp, any][] = [
 	[/^\/api\/recorder\/agent\/sessions\/([^/]+)\/transcribe$/, transcribe],
 ];
 
-function stubFetch(db: any) {
+function stubFetch(db: any, env: Record<string, string> = {}) {
 	return async (input: any, init: any = {}) => {
 		const url = new URL(String(input?.url ?? input));
 		for (const [re, mod] of routes) {
@@ -44,14 +44,17 @@ function stubFetch(db: any) {
 			const request = new Request(url, init);
 			const params = { id: m[1], sid: m[1] };
 			const fn = mod[(init.method ?? 'GET').toUpperCase()];
-			return fn({ request, params, url, platform: { env: { DB: db } } });
+			return fn({ request, params, url, platform: { env: { DB: db, ...env } } });
 		}
 		return new Response('not found', { status: 404 });
 	};
 }
 
 async function world() {
-	const db = d1(['migrations/0127_release_rooms.sql'], CUT);
+	const db = d1(
+		['migrations/0025_server_plans_and_users.sql', 'migrations/0127_release_rooms.sql'],
+		CUT
+	);
 	await saveSettings(db, { ...(await getSettings(db, G)), enabled: true });
 	const parsed: any = checkRelease({
 		...DEFAULT_RELEASE,
@@ -181,5 +184,82 @@ describe('the recording agent client against the real routes', () => {
 				contentType: 'audio/ogg',
 			})
 		).rejects.toMatchObject({ status: 403 });
+	});
+});
+
+describe('hosted transcription is a paid, metered service', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	const hosted = async (plan?: { plan: string; expires?: string }) => {
+		const w = await world();
+		await w.db.prepare(`UPDATE releases SET transcribe_provider = 'spacebot'`).run();
+		if (plan)
+			await w.db
+				.prepare('INSERT INTO server_plans (guild_id, plan, expires_at) VALUES (?, ?, ?)')
+				.bind(G, plan.plan, plan.expires ?? null)
+				.run();
+		const began: any = await beginSession(
+			w.ctx,
+			(await getRelease(w.db, G, w.release.id))!,
+			HOST,
+			'E'
+		);
+		const client = new ServerClient({
+			baseUrl: 'https://example.test',
+			token: w.agent.token,
+			fetch: stubFetch(w.db, {
+				CLOUDFLARE_ACCOUNT_ID: 'acc',
+				CLOUDFLARE_AI_TOKEN: 'tok',
+			}) as any,
+			retries: 0,
+			sleep: async () => {},
+		});
+		return { ...w, client, sid: String(began.session.id) };
+	};
+	const send = (c: ServerClient, sid: string) =>
+		c.transcribeChunk(sid, Buffer.from('audio'), { language: 'en', contentType: 'audio/ogg' });
+
+	it('is refused on the free plan, and never calls the model', async () => {
+		const { client, sid } = await hosted();
+		const spy = vi.fn();
+		vi.stubGlobal('fetch', spy);
+		await expect(send(client, sid)).rejects.toMatchObject({ status: 402 });
+		expect(spy).not.toHaveBeenCalled();
+	});
+
+	it('is refused when a paid plan has lapsed', async () => {
+		const { client, sid } = await hosted({ plan: 'pro', expires: '2020-01-01 00:00:00' });
+		await expect(send(client, sid)).rejects.toMatchObject({ status: 402 });
+	});
+
+	it('runs on a paid plan and records our cost and the price with 20% on top', async () => {
+		const { client, sid, db } = await hosted({ plan: 'pro' });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				Response.json({
+					result: {
+						text: 'hi there',
+						words: [
+							{ word: 'hi', start: 0, end: 1 },
+							{ word: 'there', start: 1, end: 2 },
+						],
+						transcription_info: { duration: 120 },
+					},
+				})
+			)
+		);
+		const out: any = await send(client, sid);
+		expect(out.words).toHaveLength(2);
+		const row = await db.prepare('SELECT * FROM usage_events').first();
+		expect(row).toMatchObject({
+			guild_id: G,
+			kind: 'transcription',
+			unit: 'audio minute',
+			ref: `session:${sid}`,
+		});
+		expect(row.quantity).toBe(2);
+		expect(row.cost_micros).toBe(1000);
+		expect(row.price_micros).toBe(1200);
 	});
 });

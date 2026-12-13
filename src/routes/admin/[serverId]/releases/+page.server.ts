@@ -10,6 +10,7 @@ import {
 	saveSettings,
 } from '$lib/db/releases.js';
 import { DEFAULT_RELEASE, LIMITS, NOTIFY_EVENTS } from '$lib/releases/engine.js';
+import { micros, usageSummary } from '$lib/db/usage.js';
 import { pickerData, releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
 
 export async function load(event: any) {
@@ -22,6 +23,15 @@ export async function load(event: any) {
 		getBuiltInCommandsForGuild(db, serverId).catch(() => []),
 		pickerData(db, serverId),
 	]);
+	const monthStart = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1) / 1000;
+	const usage = (await usageSummary(db, serverId, monthStart, monthStart + 32 * 86400)).map(
+		(u) => ({
+			kind: u.kind,
+			unit: u.unit,
+			quantity: Math.round(u.quantity * 100) / 100,
+			owed: micros(u.priceMicros),
+		})
+	);
 	const rows = [];
 	for (const r of releases)
 		rows.push({
@@ -36,6 +46,7 @@ export async function load(event: any) {
 		guild,
 		settings,
 		releases: rows,
+		usage,
 		agents,
 		pickers,
 		limits: { releases: LIMITS.releasesPerServer, agents: LIMITS.agentsPerServer },
