@@ -1680,6 +1680,49 @@ async function handleLobbyJoin(guild, member, channelId) {
 }
 
 /**
+ * Release Rooms: voice channels that need a signed release. The app holds the list and answers
+ * every join check with it, so a guild with no gated rooms costs one call a minute, not one per
+ * join. The channel's own permissions are the first gate; this is the second, for anyone who got
+ * in anyway (a role granted by hand, a channel opened up again).
+ */
+const guildReleaseCache = new Map();
+const RELEASE_CACHE_MS = 60_000;
+
+async function handleReleaseJoin(guild, member, channelId) {
+	const cached = guildReleaseCache.get(guild.id);
+	if (
+		cached &&
+		Date.now() - cached.fetchedAt < RELEASE_CACHE_MS &&
+		!cached.ids.has(String(channelId))
+	) {
+		return;
+	}
+	try {
+		const response = await fetch(`${API_BASE}/api/releases/${guild.id}/join`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+			},
+			body: JSON.stringify({
+				user_id: member?.id || member?.user?.id,
+				channel_id: String(channelId),
+				role_ids: member?.roles?.cache?.map((role) => role.id) || [],
+			}),
+		});
+		if (!response.ok) throw new Error(`status ${response.status}`);
+		const result = await response.json();
+		if (Array.isArray(result?.gated_channel_ids))
+			guildReleaseCache.set(guild.id, {
+				ids: new Set(result.gated_channel_ids.map(String)),
+				fetchedAt: Date.now(),
+			});
+	} catch (error) {
+		log.warn(`[Release] join check failed for guild ${guild.id}: ${error.message}`);
+	}
+}
+
+/**
  * Voice chat cleanup: voice channels whose chat is cleared per member when they leave. The app
  * holds the list; the gateway caches it per guild like the lobby list, so a leave in a guild
  * with no cleanup channels costs nothing until the entry ages out.
@@ -4029,6 +4072,7 @@ function setupEventHandlers(client, logFn) {
 			if (member) {
 				void handleLobbyJoin(guild, member, newState.channel.id);
 			}
+			if (member && !actorIsBot) void handleReleaseJoin(guild, member, newState.channel.id);
 			return; // Don't check for state changes on initial join
 		}
 
@@ -4149,6 +4193,7 @@ function setupEventHandlers(client, logFn) {
 			await emitVoiceOccupancy(guild, newState.channel, 1, actorIsBot);
 			// Moving out of a cleanup channel is leaving it.
 			if (!actorIsBot) void handleVoiceChatCleanup(guild, actorId, oldState.channel);
+			if (member && !actorIsBot) void handleReleaseJoin(guild, member, newState.channel.id);
 			// Moving out of a place the server holds, or between channels, settles a pending lift.
 			if (actorId && !actorIsBot)
 				void liftTimeboxOnJoin(guildId, actorId, newState.channel.id, false);

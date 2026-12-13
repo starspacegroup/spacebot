@@ -25,6 +25,7 @@ import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
 import { sweepTimebox } from '$lib/server/timebox.js';
 import { sweepGame } from '$lib/server/game.js';
 import { sweepShiritori } from '$lib/server/shiritori-game.js';
+import { sweepAllReleases } from '$lib/server/release-service.js';
 import { pruneSiteTraffic } from '$lib/server/site-traffic.js';
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import {
@@ -609,7 +610,13 @@ export async function POST({ request, cookies, platform }) {
 			const tokens = await runVoiceTokens(db, botToken).catch((err: any) => ({
 				error: String(err?.message ?? err),
 			}));
-			result = { ...gameResult, shiritori, voiceChat, renames, tokens };
+			// Release Rooms: anyone sitting in a gated room who no longer belongs there is removed.
+			const releases = await sweepAllReleases({
+				db,
+				rest: createDiscordRestClient(botToken),
+				origin: new URL(request.url).origin,
+			}).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			result = { ...gameResult, shiritori, voiceChat, renames, tokens, releases };
 		} else if (jobName === 'sync_commands') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');

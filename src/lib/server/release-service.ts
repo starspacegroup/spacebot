@@ -1096,6 +1096,27 @@ export async function sweepGuild(
 	return { checked: (results ?? []).length, removed };
 }
 
+/** The minute sweep: every server with Release Rooms on. One server failing does not stop the rest. */
+export async function sweepAllReleases(
+	ctx: Ctx
+): Promise<{ guilds: number; checked: number; removed: number }> {
+	const { results } = await ctx.db
+		.prepare(`SELECT guild_id FROM release_settings WHERE enabled = 1 LIMIT 200`)
+		.all();
+	let checked = 0;
+	let removed = 0;
+	for (const row of results ?? []) {
+		try {
+			const r = await sweepGuild(ctx, String(row.guild_id));
+			checked += r.checked;
+			removed += r.removed;
+		} catch (error) {
+			log.warn(`[Release] sweep failed for ${row.guild_id}: ${(error as Error).message}`);
+		}
+	}
+	return { guilds: (results ?? []).length, checked, removed };
+}
+
 export { addVersion };
 export { fillVariables, mustSign };
 export type { ReleaseVersion };

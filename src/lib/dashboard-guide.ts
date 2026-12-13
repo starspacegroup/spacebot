@@ -262,6 +262,13 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 			keywords: 'points currency coins stars rewards leaderboard score',
 		});
 		community.push({
+			id: 'releases',
+			icon: '🎙️',
+			href: `${base}/releases`,
+			keywords:
+				'podcast release consent signature waiver recording green room screening guest',
+		});
+		community.push({
 			id: 'listing',
 			icon: '🪐',
 			href: `${base}/listing`,

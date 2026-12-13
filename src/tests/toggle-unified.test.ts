@@ -56,6 +56,18 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
 		why: 'pick the components an incident affects',
 	},
 	'src/routes/connect/+page.svelte': { count: 1, why: 'pick scopes to approve' },
+	'src/routes/admin/[serverId]/releases/+page.svelte': {
+		count: 1,
+		why: 'pick which events tell the hosts',
+	},
+	'src/routes/admin/[serverId]/releases/[releaseId]/+page.svelte': {
+		count: 3,
+		why: 'pick the questions, whether each is required, and the outputs',
+	},
+	'src/routes/sign/[guildId]/[releaseId]/+page.svelte': {
+		count: 1,
+		why: 'tick each clause to confirm it',
+	},
 };
 
 function svelteFiles(dir: string): string[] {

@@ -17,6 +17,8 @@ const STRANGER = '100000000000000777';
 /** Action pages outside /admin, and why each checks for itself. */
 const OUTSIDE_ADMIN: Record<string, string> = {
 	'connect/+page.server.ts': 'approve re-checks full admin of the chosen server with Discord',
+	'sign/[guildId]/[releaseId]/+page.server.ts':
+		'a member signs for themselves: the action needs a signed-in account and reads their roles from Discord',
 	'ideas/+page.server.ts': 'the public idea box: any signed-in member may post, rate limited',
 };
 
