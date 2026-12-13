@@ -38,7 +38,7 @@
 				Logs, stats, and history, including command, event, automation, and voice records
 			</li>
 			<li>Game, Shiritori, Quorum, Timebox, Topic, Personality, and member content data</li>
-			<li>API keys, the plan record, and the list of people who use this dashboard</li>
+			<li>API keys, the limits record, and the list of people who use this dashboard</li>
 			<li>Cached member, role, and channel lists</li>
 		</ul>
 		<h2>What happens next</h2>
@@ -59,8 +59,10 @@
 		</p>
 	{:else if data.hasSubscription}
 		<p class="notice">
-			This server has a paid plan, or its plan could not be checked.
-			<a href="/admin/{data.serverId}/billing">Check Billing</a> first.
+			This server has an active subscription from the old plan model, or its record could not
+			be checked. Ask SpaceBot support to close it first (<a
+				href="/admin/{data.serverId}/billing">Usage and billing</a
+			>).
 		</p>
 	{:else if confirming}
 		<form

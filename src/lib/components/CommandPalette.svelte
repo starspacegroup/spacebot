@@ -229,7 +229,7 @@
 				icon: '💳',
 				path: '/account',
 				desc: tr('cmd.account.desc'),
-				keywords: ['billing', 'plan', 'subscription', 'payment', 'upgrade', 'cuenta'],
+				keywords: ['account', 'usage', 'billing', 'profile', 'cuenta'],
 			},
 		];
 
@@ -328,16 +328,7 @@
 			icon: '💰',
 			group: tr('cmd.group.navigation'),
 			action: () => goto('/#pricing'),
-			keywords: [
-				'pricing',
-				'plans',
-				'cost',
-				'free',
-				'pro',
-				'subscription',
-				'upgrade',
-				'precios',
-			],
+			keywords: ['pricing', 'cost', 'free', 'usage', 'billing', 'precios'],
 		});
 
 		commands.push({

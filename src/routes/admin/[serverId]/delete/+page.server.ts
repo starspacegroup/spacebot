@@ -32,7 +32,7 @@ async function confirmationName(db: any, serverId: string, guildName?: string) {
 	return serverId;
 }
 
-/** A paid plan that is still running blocks the delete, so nobody is billed for a server that is gone. */
+/** An old-model Stripe subscription that is still running blocks the delete, so nobody is billed for a server that is gone. */
 async function activeSubscription(db: any, serverId: string) {
 	try {
 		const row: any = await db
@@ -99,7 +99,8 @@ async function gate({ cookies, platform, params }: any) {
 	if (await activeSubscription(db, serverId)) {
 		return {
 			error: fail(400, {
-				message: 'This server has a paid plan. Cancel it on the Billing page first.',
+				message:
+					'This server has an active subscription from the old plan model. Ask SpaceBot support to close it first.',
 			}),
 		};
 	}

@@ -264,7 +264,7 @@
 				{tr('adash.serverSettings')}
 			</h1>
 			<p class="header-desc">
-				{tr('settings.headerDesc', { name: data.guild?.name || tr('bill.thisServer') })}
+				{tr('settings.headerDesc', { name: data.guild?.name || tr('settings.thisServer') })}
 			</p>
 		</div>
 	</header>

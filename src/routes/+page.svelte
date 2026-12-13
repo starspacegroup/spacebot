@@ -8,8 +8,6 @@
 	// Build admin URL - use guild-specific if available
 	const adminUrl = $derived(data.selectedGuildId ? `/admin/${data.selectedGuildId}` : '/admin');
 
-	let billingInterval = $state('monthly');
-
 	// How wide the hero screenshot is drawn: the page column is 1100 px, less the gutters.
 	const HERO_SIZES = '(min-width: 1180px) 1100px, calc(100vw - 2rem)';
 
@@ -200,111 +198,44 @@
 		<h2>{tr('home.pricing.heading')}</h2>
 		<p class="pricing-subtitle">{tr('home.pricing.subtitle')}</p>
 
-		<div class="billing-toggle">
-			<button
-				class="billing-option"
-				class:active={billingInterval === 'monthly'}
-				onclick={() => (billingInterval = 'monthly')}>{tr('home.pricing.monthly')}</button
-			>
-			<button
-				class="billing-option"
-				class:active={billingInterval === 'yearly'}
-				onclick={() => (billingInterval = 'yearly')}
-				>{tr('home.pricing.yearly')}
-				<span class="billing-save">{tr('home.pricing.save')}</span></button
-			>
-		</div>
-
 		<div class="pricing-grid">
-			<div class="pricing-card">
-				<div class="pricing-badge">{tr('home.pricing.starter.badge')}</div>
-				<div class="pricing-price">
-					<span class="price-amount price-free">{tr('home.pricing.free')}</span>
+			<div class="pricing-card pricing-card-featured">
+				<div class="pricing-badge pricing-badge-featured">
+					{tr('home.pricing.free.badge')}
 				</div>
-				<p class="pricing-description">{tr('home.pricing.starter.description')}</p>
+				<div class="pricing-price">
+					<span class="price-amount price-free">{tr('home.pricing.free.price')}</span>
+				</div>
+				<p class="pricing-description">{tr('home.pricing.free.description')}</p>
 				<ul class="pricing-features">
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f1')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f2')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f3')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f4')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f5')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f6')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f7')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f8')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f9')}</li>
-					<li><span class="check">✓</span> {tr('home.pricing.starter.f10')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f1')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f2')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f3')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f4')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f5')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f6')}</li>
 				</ul>
 				{#if data.isLoggedIn}
-					<a href={adminUrl} class="btn btn-secondary btn-block"
+					<a href={adminUrl} class="btn btn-primary btn-block"
 						>{tr('common.goToDashboard')}</a
 					>
 				{:else}
-					<a href="/login" class="btn btn-secondary btn-block"
-						>{tr('home.pricing.starter.cta')}</a
+					<a href="/login" class="btn btn-primary btn-block"
+						>{tr('home.pricing.free.cta')}</a
 					>
 				{/if}
 			</div>
 
-			<div class="pricing-card pricing-card-featured">
-				<div class="pricing-badge pricing-badge-featured">
-					{tr('home.pricing.pro.badge')}
-				</div>
-				<div class="pricing-price">
-					{#if billingInterval === 'yearly'}
-						<span class="price-amount">$2.50</span>
-						<span class="price-period">{tr('home.pricing.perServerMonth')}</span>
-						<div class="price-billed-note">
-							{tr('home.pricing.billedYearly', { amount: '$30' })}
-						</div>
-					{:else}
-						<span class="price-amount">$3</span>
-						<span class="price-period">{tr('home.pricing.perServerMonth')}</span>
-					{/if}
-				</div>
-				<p class="pricing-description">{tr('home.pricing.pro.description')}</p>
+			<div class="pricing-card">
+				<div class="pricing-badge">{tr('home.pricing.metered.badge')}</div>
+				<p class="pricing-description">{tr('home.pricing.metered.description')}</p>
 				<ul class="pricing-features">
-					<li><span class="check">✓</span> {tr('home.pricing.pro.f1')}</li>
-					<li><span class="check-pro">✓</span> {tr('home.pricing.pro.f2')}</li>
-					<li><span class="check-pro">✓</span> {tr('home.pricing.pro.f3')}</li>
-					<li><span class="check-pro">✓</span> {tr('home.pricing.pro.f4')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.metered.f1')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.metered.f2')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.metered.f3')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.metered.f4')}</li>
 				</ul>
-				{#if data.isLoggedIn}
-					<a
-						href="/admin/upgrade?interval={billingInterval}"
-						class="btn btn-primary btn-block">{tr('common.signUp')}</a
-					>
-				{:else}
-					<a
-						href="/admin/upgrade?interval={billingInterval}"
-						class="btn btn-primary btn-block">{tr('common.signUp')}</a
-					>
-				{/if}
-			</div>
-
-			<div class="pricing-card pricing-card-coming-soon">
-				<div class="pricing-badge">{tr('home.pricing.ultimate.badge')}</div>
-				<div class="pricing-price">
-					{#if billingInterval === 'yearly'}
-						<span class="price-amount">$35</span>
-						<span class="price-period">{tr('home.pricing.perServerMonth')}</span>
-						<div class="price-billed-note">
-							{tr('home.pricing.billedYearly', { amount: '$420' })}
-						</div>
-					{:else}
-						<span class="price-amount">$42</span>
-						<span class="price-period">{tr('home.pricing.perServerMonth')}</span>
-					{/if}
-				</div>
-				<p class="pricing-description">{tr('home.pricing.ultimate.description')}</p>
-				<ul class="pricing-features">
-					<li><span class="check">✓</span> {tr('home.pricing.ultimate.f1')}</li>
-					<li><span class="check-ultimate">✓</span> {tr('home.pricing.ultimate.f2')}</li>
-					<li><span class="check-ultimate">✓</span> {tr('home.pricing.ultimate.f3')}</li>
-					<li><span class="check-ultimate">✓</span> {tr('home.pricing.ultimate.f4')}</li>
-				</ul>
-				<button class="btn btn-secondary btn-block" disabled
-					>{tr('common.comingSoon')}</button
-				>
+				<p class="price-billed-note">{tr('home.pricing.metered.notLive')}</p>
 			</div>
 		</div>
 	</section>
@@ -523,53 +454,6 @@
 		margin-bottom: 1.5rem;
 	}
 
-	.billing-toggle {
-		display: inline-flex;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-full, 9999px);
-		padding: 0.5rem;
-		margin-top: 0.5rem;
-		margin-bottom: 9rem;
-		gap: 0.25rem;
-	}
-
-	.billing-option {
-		padding: 0.5rem 1.25rem;
-		border-radius: var(--radius-full, 9999px);
-		border: none;
-		background: transparent;
-		color: var(--color-text-muted);
-		font-size: 0.9rem;
-		font-weight: 500;
-		cursor: pointer;
-		transition: all var(--transition-fast);
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.billing-option:hover {
-		color: var(--color-text);
-	}
-
-	.billing-option.active {
-		background: var(--color-primary-button);
-		color: var(--color-primary-button-text);
-	}
-
-	.billing-save {
-		font-size: 0.75rem;
-		font-weight: 700;
-		background: rgba(255, 255, 255, 0.15);
-		padding: 0.125rem 0.5rem;
-		border-radius: var(--radius-full, 9999px);
-	}
-
-	.billing-option.active .billing-save {
-		background: rgba(255, 255, 255, 0.25);
-	}
-
 	.price-billed-note {
 		font-size: 0.8rem;
 		color: var(--color-text-muted);
@@ -628,19 +512,6 @@
 		}
 	}
 
-	.pricing-card-coming-soon {
-		border: 5px dashed var(--color-border);
-		/* Dimmed by colour, not by opacity: opacity also thins the text and it fell below 4.5:1. */
-		filter: grayscale(0.6);
-		background: color-mix(in srgb, var(--color-surface) 60%, transparent);
-	}
-
-	.pricing-card-coming-soon:hover {
-		transform: none;
-		box-shadow: none;
-		cursor: default;
-	}
-
 	.pricing-badge {
 		display: inline-block;
 		font-size: 0.8rem;
@@ -671,12 +542,6 @@
 		opacity: 0.67;
 	}
 
-	.price-period {
-		font-size: 1.125rem;
-		color: var(--color-text-muted);
-		font-weight: 400;
-	}
-
 	.pricing-description {
 		color: var(--color-text-muted);
 		margin-bottom: 1.5rem;
@@ -701,18 +566,6 @@
 
 	.check {
 		color: var(--color-success);
-		font-weight: 700;
-		flex-shrink: 0;
-	}
-
-	.check-pro {
-		color: var(--color-primary);
-		font-weight: 700;
-		flex-shrink: 0;
-	}
-
-	.check-ultimate {
-		color: var(--color-warning, #f59e0b);
 		font-weight: 700;
 		flex-shrink: 0;
 	}
