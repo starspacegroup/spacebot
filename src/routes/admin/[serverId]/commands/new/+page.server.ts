@@ -106,7 +106,7 @@ export const actions = {
 		}
 
 		try {
-			// Check plan limits — if over quota, create as disabled
+			// Check the safety ceiling — if over it, create as disabled
 			const allCommands = await getGuildCommands(db, guildId, { enabledOnly: true });
 			const activeCount = allCommands.length;
 			const planCheck = await checkPlanLimit(db, guildId, 'commands', activeCount);

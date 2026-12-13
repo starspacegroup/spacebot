@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { log } from '$lib/db/logger.js';
 import { getAllGuildMetadata } from '$lib/db/guild-metadata.js';
-import { getAllServerPlans, PLAN_TIERS } from '$lib/db/server-plans.js';
+import { getAllServerPlans, resolveLimits, CEILINGS } from '$lib/db/server-plans.js';
 import { getBotGuilds } from '$lib/server/bot-guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 
@@ -131,7 +131,7 @@ export async function load({ cookies, platform }) {
 			premium_subscription_count: meta?.premium_subscription_count ?? 0,
 			features: meta?.features || apiGuild.features || [],
 			fetched_at: meta?.fetched_at || null,
-			plan: planMap.get(apiGuild.id) || null,
+			plan: resolveLimits(planMap.get(apiGuild.id) || null, apiGuild.id),
 			bot_presence: 'in',
 			usage,
 		});
@@ -156,7 +156,7 @@ export async function load({ cookies, platform }) {
 			premium_subscription_count: guild.premium_subscription_count,
 			features: guild.features,
 			fetched_at: guild.fetched_at,
-			plan: planMap.get(guild.guild_id) || null,
+			plan: resolveLimits(planMap.get(guild.guild_id) || null, guild.guild_id),
 			bot_presence: botPresenceReliable ? 'not_in' : 'unknown',
 			usage,
 		});
@@ -168,6 +168,6 @@ export async function load({ cookies, platform }) {
 	return {
 		servers,
 		botPresenceReason: botPresenceReliable ? null : botPresenceReason,
-		planTiers: PLAN_TIERS,
+		ceilings: CEILINGS,
 	};
 }

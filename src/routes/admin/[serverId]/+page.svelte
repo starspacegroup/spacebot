@@ -298,12 +298,6 @@
 								: tr('adash.health.syncing')}
 					</li>
 				{/if}
-				{#if dashboard.planLimits?.plan && data.hasFullAdminAccess}
-					<li class="pill pill-plan plan-{dashboard.planLimits.plan}">
-						{dashboard.planLimits.plan}
-						{tr('adash.planWord')}
-					</li>
-				{/if}
 				{#if data.hasFullAdminAccess && statsReady && dashboard.settings?.loggingChannelName}
 					<li class="pill">
 						#{dashboard.settings.loggingChannelName ||
@@ -845,12 +839,6 @@
 	}
 	.pill-wait .dot {
 		background: var(--color-warning);
-	}
-	.pill-plan {
-		text-transform: capitalize;
-	}
-	.pill-plan.plan-pro {
-		color: var(--color-primary);
 	}
 
 	/* Section heads */

@@ -55,7 +55,7 @@ export const installHref = '/api/auth/discord?flow=install';
 export const reauthHref = (serverId: string) =>
 	`/api/auth/discord?return_to=${encodeURIComponent(`/admin/${serverId}`)}`;
 
-/** At the plan's cap? A missing or null limit means unlimited. */
+/** At the server's safety ceiling? A missing or null limit means unlimited. */
 export function atLimit(active: number, limit: number | null | undefined): boolean {
 	return typeof limit === 'number' && limit >= 0 && active >= limit;
 }
@@ -83,7 +83,8 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
 
 	const fc = input.featureCounts;
 	if (fc) {
-		const planPage = input.isFullAdmin ? `${base}/account` : null;
+		// No upgrade exists: a server at a safety ceiling asks SpaceBot support to raise it.
+		const limitHelp = '/support';
 		const cmd = fc.commands;
 		const auto = fc.automations;
 		const limits = input.planLimits;
@@ -94,7 +95,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
 			items.push({ id: 'no-commands', severity: 'info', href: `${base}/commands` });
 		}
 		if (cmd && atLimit(cmd.active, limits?.max_commands)) {
-			items.push({ id: 'commands-at-limit', severity: 'warning', href: planPage });
+			items.push({ id: 'commands-at-limit', severity: 'warning', href: limitHelp });
 		}
 
 		if (auto && auto.total > 0 && auto.active === 0) {
@@ -107,7 +108,7 @@ export function buildAttention(input: AttentionInput): AttentionItem[] {
 			items.push({ id: 'no-automations', severity: 'info', href: `${base}/automations` });
 		}
 		if (auto && atLimit(auto.active, limits?.max_automations)) {
-			items.push({ id: 'automations-at-limit', severity: 'warning', href: planPage });
+			items.push({ id: 'automations-at-limit', severity: 'warning', href: limitHelp });
 		}
 	}
 
@@ -175,8 +176,6 @@ export interface Destination {
 	comingSoon?: boolean;
 	/** Visible but not clickable for this viewer. */
 	locked?: boolean;
-	/** Show the plan badge. */
-	plan?: boolean;
 }
 
 export interface DestinationGroup {
@@ -311,9 +310,8 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 			{
 				id: 'account',
 				icon: '⚙️',
-				href: `${base}/account`,
-				plan: true,
-				keywords: 'billing plan',
+				href: `${base}/billing`,
+				keywords: 'usage billing limits',
 			}
 		);
 	}

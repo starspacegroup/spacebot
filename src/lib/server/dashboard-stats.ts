@@ -125,7 +125,7 @@ export async function fetchDashboardLiveData(
 				active: activeCommands,
 				inactive: guildCommands.length - activeCommands,
 				total: guildCommands.length,
-				// The server's own commands are counted above (that is what the plan limit counts).
+				// The server's own commands are counted above (that is what the safety limit counts).
 				// The built-in ones this server has switched on are counted here.
 				builtInActive: (builtIn || []).filter((c) => c.enabled).length,
 				builtInTotal: (builtIn || []).length,
@@ -141,7 +141,6 @@ export async function fetchDashboardLiveData(
 		const planLimits = {
 			max_automations: serverPlan.max_automations,
 			max_commands: serverPlan.max_commands,
-			plan: serverPlan.plan || 'free',
 		};
 		const localRunnerAssist = normalizeLocalRunnerAssistPolicy(
 			settings?.permission_settings?.localRunnerAssist

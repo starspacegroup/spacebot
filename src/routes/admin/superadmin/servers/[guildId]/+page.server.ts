@@ -67,7 +67,7 @@ export async function load({ cookies, platform, params, url }) {
 			ownerId,
 			ownerName: ownerRow ? ownerRow.global_name || ownerRow.username : null,
 		},
-		plan: { name: plan?.plan ?? 'free', expires_at: plan?.expires_at ?? null },
+		limits: { overridden: plan?.overridden ?? [] },
 		sync: sync ?? null,
 		commands: { total: commands?.total ?? 0, active: commands?.active ?? 0 },
 		automations: { total: automations?.total ?? 0, active: automations?.active ?? 0 },

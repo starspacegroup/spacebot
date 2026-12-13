@@ -25,7 +25,9 @@
 		<h1>{g.name}</h1>
 		<p class="muted">
 			id {g.id}{#if g.members}
-				· about {g.members.toLocaleString()} members{/if} · plan {data.plan.name}
+				· about {g.members.toLocaleString()} members{/if} · {data.limits.overridden.length
+				? `limits overridden: ${data.limits.overridden.join(', ')}`
+				: 'standard limits'}
 		</p>
 		<p class="muted">
 			Owner:

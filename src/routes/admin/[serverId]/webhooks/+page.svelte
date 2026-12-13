@@ -88,7 +88,8 @@
 		</div>
 		{#if atLimit}
 			<p class="warn">
-				You have reached this server's limit. Delete one or upgrade the plan.
+				This server reached its safety limit. Delete one, or ask a SpaceBot admin in the
+				support server to raise it.
 			</p>
 		{/if}
 

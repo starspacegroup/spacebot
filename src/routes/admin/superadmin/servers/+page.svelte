@@ -4,7 +4,7 @@
 	const { data } = $props();
 
 	const servers = $derived(data?.servers ?? []);
-	const planTiers: Record<string, any> = $derived(data?.planTiers ?? {});
+	const ceilings: Record<string, any> = $derived(data?.ceilings ?? {});
 
 	// State
 	let search = $state('');
@@ -13,6 +13,8 @@
 	let saving = $state(false);
 	let toast = $state(null);
 
+	const hasOverride = (s) => (s.plan?.overridden?.length ?? 0) > 0;
+
 	// Filtered servers
 	const filteredServers = $derived(() => {
 		let list = servers;
@@ -20,77 +22,37 @@
 			const q = search.toLowerCase();
 			list = list.filter((s) => s.name?.toLowerCase().includes(q) || s.guild_id?.includes(q));
 		}
-		if (filterPlan !== 'all') {
-			list = list.filter((s) => (s.plan?.plan || 'free') === filterPlan);
-		}
+		if (filterPlan === 'overridden') list = list.filter(hasOverride);
 		return list;
 	});
 
-	// Plan counts
-	const planCounts = $derived(() => {
-		const counts = { free: 0, pro: 0, ultimate: 0 };
-		for (const s of servers) {
-			const tier = s.plan?.plan || 'free';
-			if (counts[tier] !== undefined) counts[tier]++;
-		}
-		return counts;
-	});
+	const overriddenCount = $derived(servers.filter(hasOverride).length);
 
 	function formatNumber(num) {
 		return new Intl.NumberFormat().format(num || 0);
 	}
 
-	function formatDate(dateStr) {
-		if (!dateStr) return 'Never';
-		return new Date(dateStr).toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric',
-		});
-	}
+	const LIMIT_FIELDS = [
+		['max_commands', 'Commands'],
+		['max_automations', 'Automations'],
+		['max_api_keys', 'API keys'],
+		['max_webhooks', 'Outbound webhooks'],
+		['max_inbound_webhooks', 'Incoming webhooks'],
+		['log_retention_days', 'Log retention (days)'],
+		['stats_retention_days', 'Stats retention (days)'],
+	] as const;
 
-	function getPlanBadgeClass(plan) {
-		switch (plan) {
-			case 'pro':
-				return 'badge-pro';
-			case 'ultimate':
-				return 'badge-ultimate';
-			default:
-				return 'badge-free';
-		}
-	}
-
+	/** Only overridden limits are prefilled; an empty box means "use the ceiling". */
 	function startEditPlan(server) {
 		const plan = server.plan || {};
-		const tier = plan.plan || 'free';
-		const defaults = planTiers[tier] || planTiers.free;
-		editingServer = {
+		const overridden = new Set(plan.overridden ?? []);
+		const next: Record<string, any> = {
 			guild_id: server.guild_id,
 			name: server.name,
-			plan: tier,
-			max_commands: plan.max_commands ?? defaults.max_commands,
-			max_automations: plan.max_automations ?? defaults.max_automations,
-			max_api_keys: plan.max_api_keys ?? defaults.max_api_keys,
-			max_webhooks: plan.max_webhooks ?? defaults.max_webhooks,
-			log_retention_days: plan.log_retention_days ?? defaults.log_retention_days,
-			stats_retention_days: plan.stats_retention_days ?? defaults.stats_retention_days,
-			price_cents: plan.price_cents ?? defaults.price_cents,
-			billing_email: plan.billing_email || '',
 			billing_notes: plan.billing_notes || '',
-			expires_at: plan.expires_at || '',
 		};
-	}
-
-	function onTierChange() {
-		if (!editingServer) return;
-		const defaults = planTiers[editingServer.plan] || planTiers.free;
-		editingServer.max_commands = defaults.max_commands;
-		editingServer.max_automations = defaults.max_automations;
-		editingServer.max_api_keys = defaults.max_api_keys;
-		editingServer.max_webhooks = defaults.max_webhooks;
-		editingServer.log_retention_days = defaults.log_retention_days;
-		editingServer.stats_retention_days = defaults.stats_retention_days;
-		editingServer.price_cents = defaults.price_cents;
+		for (const [key] of LIMIT_FIELDS) next[key] = overridden.has(key) ? (plan[key] ?? '') : '';
+		editingServer = next;
 	}
 
 	async function savePlan() {
@@ -99,32 +61,27 @@
 		toast = null;
 
 		try {
+			const body: Record<string, any> = {
+				billing_notes: editingServer.billing_notes || null,
+			};
+			for (const [key] of LIMIT_FIELDS) {
+				const v = editingServer[key];
+				body[key] = v === '' || v === null || v === undefined ? null : Number(v);
+			}
 			const response = await fetch(`/api/superadmin/servers/${editingServer.guild_id}`, {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					plan: editingServer.plan,
-					max_commands: editingServer.max_commands,
-					max_automations: editingServer.max_automations,
-					max_api_keys: editingServer.max_api_keys,
-					max_webhooks: editingServer.max_webhooks,
-					log_retention_days: editingServer.log_retention_days,
-					stats_retention_days: editingServer.stats_retention_days,
-					price_cents: editingServer.price_cents,
-					billing_email: editingServer.billing_email || null,
-					billing_notes: editingServer.billing_notes || null,
-					expires_at: editingServer.expires_at || null,
-				}),
+				body: JSON.stringify(body),
 			});
 
 			const result = await response.json();
 
 			if (response.ok) {
-				toast = { type: 'success', message: `Plan updated for ${editingServer.name}` };
+				toast = { type: 'success', message: `Limits saved for ${editingServer.name}` };
 				editingServer = null;
 				await invalidateAll();
 			} else {
-				toast = { type: 'error', message: result.error || 'Failed to save plan' };
+				toast = { type: 'error', message: result.error || 'Failed to save limits' };
 			}
 		} catch (error) {
 			toast = { type: 'error', message: error.message };
@@ -136,7 +93,7 @@
 	async function resetPlan(server) {
 		if (
 			!confirm(
-				`Reset ${server.name} to the Starter plan? This will remove any custom limits.`
+				`Remove the limit overrides for ${server.name}? It goes back to the standard ceilings.`
 			)
 		)
 			return;
@@ -147,11 +104,14 @@
 			});
 
 			if (response.ok) {
-				toast = { type: 'success', message: `${server.name} reset to Starter plan` };
+				toast = {
+					type: 'success',
+					message: `${server.name} is back on the standard ceilings`,
+				};
 				await invalidateAll();
 			} else {
 				const result = await response.json();
-				toast = { type: 'error', message: result.error || 'Failed to reset plan' };
+				toast = { type: 'error', message: result.error || 'Failed to remove overrides' };
 			}
 		} catch (error) {
 			toast = { type: 'error', message: error.message };
@@ -209,7 +169,7 @@
 		</div>
 	{/if}
 
-	<!-- Plan Summary -->
+	<!-- Limits summary: every server has the same ceilings unless overridden -->
 	<div class="plan-summary">
 		<button
 			class="plan-pill {filterPlan === 'all' ? 'active' : ''}"
@@ -218,22 +178,10 @@
 			All ({servers.length})
 		</button>
 		<button
-			class="plan-pill plan-free {filterPlan === 'free' ? 'active' : ''}"
-			onclick={() => (filterPlan = 'free')}
+			class="plan-pill {filterPlan === 'overridden' ? 'active' : ''}"
+			onclick={() => (filterPlan = 'overridden')}
 		>
-			Starter ({planCounts().free})
-		</button>
-		<button
-			class="plan-pill plan-pro {filterPlan === 'pro' ? 'active' : ''}"
-			onclick={() => (filterPlan = 'pro')}
-		>
-			Pro ({planCounts().pro})
-		</button>
-		<button
-			class="plan-pill plan-ultimate {filterPlan === 'ultimate' ? 'active' : ''}"
-			onclick={() => (filterPlan = 'ultimate')}
-		>
-			Ultimate ({planCounts().ultimate})
+			With overrides ({overriddenCount})
 		</button>
 	</div>
 
@@ -254,129 +202,42 @@
 			<!-- svelte-ignore a11y_interactive_supports_focus -->
 			<div class="modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
 				<div class="modal-header">
-					<h2>Edit Plan — {editingServer.name}</h2>
+					<h2>Limit overrides — {editingServer.name}</h2>
 					<button class="modal-close" onclick={() => (editingServer = null)}>✕</button>
 				</div>
 				<div class="modal-body">
-					<div class="form-group">
-						<label for="plan-tier">Plan Tier</label>
-						<select
-							id="plan-tier"
-							bind:value={editingServer.plan}
-							onchange={onTierChange}
-							class="form-select"
-						>
-							{#each Object.entries(planTiers) as [key, tier]}
-								<option value={key}>{tier.label}</option>
-							{/each}
-						</select>
-					</div>
-
+					<p class="text-muted">
+						Every server has the same ceilings. Fill a box to override one for this
+						server (higher or lower); leave it empty to use the ceiling.
+					</p>
 					<div class="form-grid">
-						<div class="form-group">
-							<label for="max-commands">Max Commands</label>
-							<input
-								id="max-commands"
-								type="number"
-								bind:value={editingServer.max_commands}
-								class="form-input"
-								placeholder="null = unlimited"
-							/>
-							<small>Leave empty for unlimited</small>
-						</div>
-						<div class="form-group">
-							<label for="max-automations">Max Automations</label>
-							<input
-								id="max-automations"
-								type="number"
-								bind:value={editingServer.max_automations}
-								class="form-input"
-								placeholder="null = unlimited"
-							/>
-						</div>
-						<div class="form-group">
-							<label for="max-api-keys">Max API Keys</label>
-							<input
-								id="max-api-keys"
-								type="number"
-								bind:value={editingServer.max_api_keys}
-								class="form-input"
-							/>
-						</div>
-						<div class="form-group">
-							<label for="max-webhooks">Max Webhooks</label>
-							<input
-								id="max-webhooks"
-								type="number"
-								bind:value={editingServer.max_webhooks}
-								class="form-input"
-							/>
-						</div>
-						<div class="form-group">
-							<label for="log-retention">Log Retention (days)</label>
-							<input
-								id="log-retention"
-								type="number"
-								bind:value={editingServer.log_retention_days}
-								class="form-input"
-							/>
-						</div>
-						<div class="form-group">
-							<label for="stats-retention">Stats Retention (days)</label>
-							<input
-								id="stats-retention"
-								type="number"
-								bind:value={editingServer.stats_retention_days}
-								class="form-input"
-							/>
-						</div>
-					</div>
-
-					<div class="form-grid">
-						<div class="form-group">
-							<label for="price">Monthly Price (cents)</label>
-							<input
-								id="price"
-								type="number"
-								bind:value={editingServer.price_cents}
-								class="form-input"
-							/>
-							<small>${((editingServer.price_cents || 0) / 100).toFixed(2)}/mo</small>
-						</div>
-						<div class="form-group">
-							<label for="expires">Expires At</label>
-							<input
-								id="expires"
-								type="date"
-								bind:value={editingServer.expires_at}
-								class="form-input"
-							/>
-						</div>
-					</div>
-
-					<div class="form-group">
-						<label for="billing-email">Billing Email</label>
-						<input
-							id="billing-email"
-							type="email"
-							bind:value={editingServer.billing_email}
-							class="form-input"
-							placeholder="Optional"
-						/>
+						{#each LIMIT_FIELDS as [key, label] (key)}
+							<div class="form-group">
+								<label for="limit-{key}">{label}</label>
+								<input
+									id="limit-{key}"
+									type="number"
+									min="0"
+									bind:value={editingServer[key]}
+									class="form-input"
+									placeholder={`ceiling: ${ceilings[key] ?? 'none'}`}
+								/>
+							</div>
+						{/each}
 					</div>
 					<div class="form-group">
-						<label for="billing-notes">Billing Notes</label>
+						<label for="billing-notes">Notes</label>
 						<textarea
 							id="billing-notes"
 							bind:value={editingServer.billing_notes}
 							class="form-textarea"
 							rows="2"
-							placeholder="Internal notes..."></textarea>
+							placeholder="Why this server has an override (internal)"></textarea>
 					</div>
 				</div>
 				<div class="modal-footer">
 					<button class="btn btn-primary" onclick={savePlan} disabled={saving}>
-						{saving ? 'Saving...' : 'Save Plan'}
+						{saving ? 'Saving...' : 'Save limits'}
 					</button>
 					<button class="btn btn-secondary" onclick={() => (editingServer = null)}>
 						Cancel
@@ -394,17 +255,15 @@
 					<tr>
 						<th>Server</th>
 						<th>Bot</th>
-						<th>Plan</th>
+						<th>Limits</th>
 						<th class="numeric">Members</th>
 						<th class="numeric">Commands</th>
 						<th class="numeric">Automations</th>
-						<th>Expires</th>
 						<th>Actions</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each filteredServers() as server (server.guild_id)}
-						{@const plan = server.plan?.plan || 'free'}
 						{@const planData = server.plan || {}}
 						<tr>
 							<td>
@@ -439,8 +298,12 @@
 								</span>
 							</td>
 							<td>
-								<span class="plan-badge {getPlanBadgeClass(plan)}">
-									{planTiers[plan]?.label || 'Starter'}
+								<span
+									class="plan-badge {hasOverride(server)
+										? 'badge-pro'
+										: 'badge-free'}"
+								>
+									{hasOverride(server) ? 'Overridden' : 'Standard'}
 								</span>
 							</td>
 							<td class="numeric">{formatNumber(server.approximate_member_count)}</td>
@@ -455,11 +318,7 @@
 										>{server.usage.commands_total}</span
 									>
 									<span class="usage-limit"
-										>of {formatLimit(
-											server.plan
-												? planData.max_commands
-												: planTiers.free?.max_commands
-										)}</span
+										>of {formatLimit(planData.max_commands)}</span
 									>
 								</span>
 							</td>
@@ -474,20 +333,9 @@
 										>{server.usage.automations_total}</span
 									>
 									<span class="usage-limit"
-										>of {formatLimit(
-											server.plan
-												? planData.max_automations
-												: planTiers.free?.max_automations
-										)}</span
+										>of {formatLimit(planData.max_automations)}</span
 									>
 								</span>
-							</td>
-							<td class="date-cell">
-								{#if planData.expires_at}
-									{formatDate(planData.expires_at)}
-								{:else}
-									<span class="text-muted">—</span>
-								{/if}
 							</td>
 							<td>
 								<div class="actions-cell">
@@ -495,9 +343,9 @@
 										class="btn btn-sm btn-secondary"
 										onclick={() => startEditPlan(server)}
 									>
-										Edit Plan
+										Edit limits
 									</button>
-									{#if plan !== 'free'}
+									{#if hasOverride(server)}
 										<button
 											class="btn btn-sm btn-danger"
 											onclick={() => resetPlan(server)}
@@ -834,10 +682,6 @@
 		background: rgba(99, 102, 241, 0.2);
 		color: #818cf8;
 	}
-	.badge-ultimate {
-		background: rgba(234, 179, 8, 0.2);
-		color: #facc15;
-	}
 
 	/* Bot presence */
 	.bot-presence-badge {
@@ -892,10 +736,6 @@
 		margin-left: 0.25rem;
 	}
 
-	.date-cell {
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-	}
 	.text-muted {
 		color: var(--color-text-muted);
 	}
@@ -1069,15 +909,7 @@
 		margin-bottom: 0.25rem;
 	}
 
-	.form-group small {
-		font-size: 0.75rem;
-		color: var(--color-text-muted);
-		margin-top: 0.25rem;
-		display: block;
-	}
-
 	.form-input,
-	.form-select,
 	.form-textarea {
 		width: 100%;
 		padding: 0.5rem 0.75rem;

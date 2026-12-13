@@ -1,8 +1,11 @@
 /**
  * Superadmin Servers API
  *
- * GET  /api/superadmin/servers       - List all servers with their plans
- * POST /api/superadmin/servers       - Force-create/update a server plan
+ * GET  /api/superadmin/servers       - List all servers with their limits
+ * POST /api/superadmin/servers       - Set a server's limit overrides
+ *
+ * There are no plans or prices: every server has the same ceilings (CEILINGS), and a superadmin
+ * may override them per server.
  *
  * Superadmin access only.
  */
@@ -12,7 +15,8 @@ import {
 	getAllServerPlans,
 	upsertServerPlan,
 	getServerPlan,
-	PLAN_TIERS,
+	resolveLimits,
+	CEILINGS,
 } from '$lib/db/server-plans.js';
 import { getAllGuildMetadata } from '$lib/db/guild-metadata.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
@@ -39,14 +43,10 @@ export async function GET({ cookies, platform }) {
 	// Merge servers with their plans
 	const servers = allMetadata.map((guild) => ({
 		...guild,
-		plan: planMap.get(guild.guild_id) || {
-			plan: 'free',
-			...PLAN_TIERS.free,
-			guild_id: guild.guild_id,
-		},
+		plan: resolveLimits(planMap.get(guild.guild_id) || null, guild.guild_id),
 	}));
 
-	return json({ servers, planTiers: PLAN_TIERS });
+	return json({ servers, ceilings: CEILINGS });
 }
 
 /** @type {import('./$types').RequestHandler} */

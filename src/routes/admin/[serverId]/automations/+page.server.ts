@@ -160,7 +160,7 @@ export const actions = {
 		}
 
 		try {
-			// Check plan limits — if over quota, create as disabled
+			// Check the safety ceiling — if over it, create as disabled
 			const activeResult = await getAutomations(db, guildId, { enabled: true, limit: 1000 });
 			const activeCount = activeResult.automations?.length || 0;
 			const planCheck = await checkPlanLimit(db, guildId, 'automations', activeCount);
@@ -186,7 +186,7 @@ export const actions = {
 				success: true,
 				message: enabledByDefault
 					? 'Automation created successfully!'
-					: "Automation created but disabled — you've reached your plan's active limit. Upgrade or disable another automation to enable it.",
+					: 'Automation created but switched off: this server reached the safety limit for active automations. Disable another one to switch it on, or ask a SpaceBot admin in the support server to raise the limit.',
 				id: result.id,
 				createdDisabled: !enabledByDefault,
 			};

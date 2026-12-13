@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { getGuildTimezone } from '$lib/db/settings.js';
-import { getServerPlan, PLAN_TIERS } from '$lib/db/server-plans.js';
+import { getServerPlan } from '$lib/db/server-plans.js';
 import {
 	fetchStatsPageLiveData,
 	getStatsCacheEntryShared,
@@ -40,7 +40,7 @@ export async function GET({ params, cookies, platform, url, request }) {
 	const plan = await getServerPlan(db, serverId);
 	const selectedPeriod = normalizeStatsPeriod(
 		url.searchParams.get('period'),
-		plan?.stats_retention_days ?? PLAN_TIERS.free.stats_retention_days
+		plan.stats_retention_days
 	);
 	const userTimezone = cookies.get('user_timezone') || null;
 	const serverTimezone = await getGuildTimezone(db, serverId);

@@ -121,7 +121,7 @@ describe('buildAttention', () => {
 		expect(out).toContain('commands-at-limit');
 	});
 
-	it('offers the plan page only to full administrators', () => {
+	it('points a server at a safety ceiling to support, never to an upgrade', () => {
 		const capped = {
 			...healthy,
 			featureCounts: { commands: { active: 9, inactive: 0, total: 9 } },
@@ -130,8 +130,8 @@ describe('buildAttention', () => {
 		const lesser = buildAttention({ ...capped, isFullAdmin: false }).find(
 			(i) => i.id === 'commands-at-limit'
 		);
-		expect(full?.href).toBe(`/admin/${SID}/account`);
-		expect(lesser?.href).toBeNull();
+		expect(full?.href).toBe('/support');
+		expect(lesser?.href).toBe('/support');
 	});
 
 	it('suggests the logging channel and voice cleanup, to full administrators only', () => {
@@ -142,7 +142,7 @@ describe('buildAttention', () => {
 		expect(lesser).not.toContain('voice-cleanup-off');
 	});
 
-	it('property: sorted by severity, ids unique, hrefs stay on this server or the OAuth start', () => {
+	it('property: sorted by severity, ids unique, hrefs stay on this server, the OAuth start or support', () => {
 		const rank = { critical: 0, warning: 1, info: 2 };
 		fc.assert(
 			fc.property(inputArb, (input) => {
@@ -157,7 +157,8 @@ describe('buildAttention', () => {
 					if (item.href)
 						expect(
 							item.href.startsWith(`/admin/${SID}`) ||
-								item.href.startsWith('/api/auth/discord?')
+								item.href.startsWith('/api/auth/discord?') ||
+								item.href === '/support'
 						).toBe(true);
 				}
 			})

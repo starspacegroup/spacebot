@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { EVENT_CATEGORIES } from '$lib/db/logger.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
-import { getServerPlan, PLAN_TIERS } from '$lib/db/server-plans.js';
+import { getServerPlan, resolveLimits } from '$lib/db/server-plans.js';
 import { LIVE_UPDATE_TOKEN_TTL_SECONDS, signLiveUpdateAccess } from '$lib/live-updates.js';
 import { getStatsCacheEntryShared, statsCacheKey } from '$lib/server/stats-page-data.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
@@ -77,10 +77,9 @@ export async function load({ params, cookies, platform, parent, url }) {
 
 	const db = (platform as any)?.env?.DB;
 
-	const plan = db
-		? await getServerPlan(db, serverId)
-		: { plan: 'free', ...PLAN_TIERS.free, guild_id: serverId };
-	const statsRetentionDays = plan?.stats_retention_days ?? PLAN_TIERS.free.stats_retention_days;
+	const plan = db ? await getServerPlan(db, serverId) : resolveLimits(null, serverId);
+	// null = no retention ceiling for this server (an old unlimited grant).
+	const statsRetentionDays = plan.stats_retention_days;
 	const periodOptions = buildPeriodOptions(statsRetentionDays);
 	const selectedPeriod = normalizeSelectedPeriod(url.searchParams.get('period'), periodOptions);
 	const selectedPeriodOption =

@@ -170,7 +170,7 @@ export async function POST({ params, request, cookies, platform }) {
 							success: true,
 							id: result.id,
 							disabled_by_quota: true,
-							message: `Created but disabled — active automation limit reached (${planCheck.limit})`,
+							message: `Created but disabled — active automation safety limit reached (${planCheck.limit})`,
 						},
 						{ status: 201 }
 					);

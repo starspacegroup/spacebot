@@ -128,7 +128,7 @@ export async function createInboundWebhook(
 		return {
 			ok: false,
 			status: 403,
-			error: `Incoming webhook limit reached (${existing.length}/${limit}). Upgrade your plan or delete one first.`,
+			error: `Incoming webhook safety limit reached (${existing.length}/${limit}). Delete one first, or ask a SpaceBot admin in the support server to raise the limit.`,
 		};
 	}
 	if (existing.some((h) => h.name.toLowerCase() === name.toLowerCase())) {
