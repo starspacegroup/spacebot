@@ -151,7 +151,8 @@ export async function enhanceTrack(
 	const chain = measured
 		? buildEnhanceChain({ targetLufs, measured })
 		: buildEnhanceChain({ targetLufs }).split(',').slice(0, 2).join(',');
-	// loudnorm works at 192 kHz internally; bring it back to 48 kHz.
+	// loudnorm works at 192 kHz internally; bring it back to 48 kHz, in frames FLAC accepts
+	// (on a short track loudnorm can emit one frame bigger than FLAC's block size limit).
 	await run(FFMPEG, [
 		...base,
 		'-loglevel',
@@ -159,7 +160,7 @@ export async function enhanceTrack(
 		'-i',
 		input,
 		'-af',
-		`${chain},aresample=48000`,
+		`${chain},aresample=48000,asetnsamples=n=4096:p=0`,
 		'-c:a',
 		'flac',
 		output,

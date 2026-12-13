@@ -234,6 +234,18 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 		}
 	);
 
+	ffmpegIt('handles a track only a second or two long', async () => {
+		const dir = path.join(tmp, 'session-short');
+		buildSyntheticSession(dir, {
+			durationMs: 2000,
+			speakers: [{ user_id: '111', name: 'Alice', freq: 300, bursts: [[200, 1800]] }],
+		});
+		const m = await enhanceSession(dir, { log: silentLogger() });
+		expect(fs.statSync(path.join(dir, m.speakers[0].track_enhanced)).size).toBeGreaterThan(
+			1000
+		);
+	});
+
 	ffmpegIt('with enhancement off it leaves the raw tracks as the only tracks', async () => {
 		const dir = path.join(tmp, 'session-off');
 		buildSyntheticSession(dir, {

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
 import { AgentError, EXIT } from './errors.mjs';
+import { resolveEnhanceOptions } from './enhance.mjs';
 
 export const DEFAULT_SERVER_URL = 'https://spacebot.starspace.group';
 
@@ -45,6 +46,9 @@ export function defaults() {
 			/** @type {number | undefined} */
 			concurrency: undefined,
 		},
+		// Voice clean-up of each speaker's track (high-pass, noise reduction, loudness). The raw track is always kept.
+		enhance: true,
+		target_lufs: -16,
 		// keep: never delete recordings. server: delete sessions older than the job's retention_days.
 		retention: 'keep',
 		empty_stop_minutes: 10,
@@ -72,7 +76,15 @@ export function normalizeConfig(raw) {
 	}
 	const cfg = {
 		...base,
-		...pick(r, ['server_url', 'agent_token_env', 'bot_token_env', 'output_dir', 'retention']),
+		...pick(r, [
+			'server_url',
+			'agent_token_env',
+			'bot_token_env',
+			'output_dir',
+			'retention',
+			'enhance',
+			'target_lufs',
+		]),
 		transcribe: { ...base.transcribe, ...(isObj(r.transcribe) ? r.transcribe : {}) },
 		render: { ...base.render, ...(isObj(r.render) ? r.render : {}) },
 	};
@@ -104,6 +116,7 @@ export function normalizeConfig(raw) {
 			{ code: EXIT.USAGE }
 		);
 	}
+	resolveEnhanceOptions({ config: cfg });
 	if (!['keep', 'server'].includes(cfg.retention)) {
 		throw new AgentError('retention must be "keep" or "server".', { code: EXIT.USAGE });
 	}
@@ -176,6 +189,8 @@ export function writeConfig(file, overrides, { force = false } = {}) {
 		output_dir: cfg.output_dir,
 		transcribe: stripUndefined(cfg.transcribe),
 		render: stripUndefined(cfg.render),
+		enhance: cfg.enhance,
+		target_lufs: cfg.target_lufs,
 		retention: cfg.retention,
 		empty_stop_minutes: cfg.empty_stop_minutes,
 	};
