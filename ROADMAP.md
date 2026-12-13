@@ -437,8 +437,8 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       the agent's renderer. Captions are speech bubbles in each speaker's own tile. **YouTube**:
       connect a channel, review and approve each video, upload straight from the agent (full
       metadata, scheduling, playlist, thumbnail, captions; needs the owner's Google Cloud
-      OAuth client, untested against real Google). Hosted transcription needs a paid plan and is
-      metered at cost plus 20% (nothing charges yet). Not built: scheduled admission, screening before
+      OAuth client, untested against real Google). No base fee or plan: hosted transcription is metered at
+      cost plus 20% under a monthly cap the owner sets (nothing charges yet). Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running
