@@ -432,7 +432,9 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       CSV export and an audit log. The entry rule is a Dafny core (`dafny/ReleaseGate.dfy`, 13
       proofs). Recording runs from a **recording agent on the owner's own computer**
       (`scripts/recorder-agent/`): per-speaker tracks, voice cleanup, captions and video, only for
-      people whose signature covers recording. Not built: scheduled admission, screening before
+      people whose signature covers recording. **Branding and scenes**: one brand per server
+      (colours, font, logo, images) and an editor for the intro, main and outro scenes, served to
+      the agent's renderer. Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running

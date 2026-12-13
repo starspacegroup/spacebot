@@ -148,6 +148,11 @@
 		{/if}
 	</section>
 
+	<a class="card linked" href="/admin/{data.serverId}/releases/brand">
+		<h2>🎨 {tr('brand.link')} →</h2>
+		<p class="sub">{tr('brand.linkHelp')}</p>
+	</a>
+
 	<section class="card">
 		<h2>{tr('releases.usage')}</h2>
 		<p class="sub">{tr('releases.usageHelp')}</p>
@@ -237,6 +242,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
+	}
+	.linked {
+		text-decoration: none;
+		color: inherit;
+		gap: 0.25rem;
+	}
+	.linked:hover {
+		border-color: var(--color-primary);
 	}
 	.notice {
 		margin: 0;

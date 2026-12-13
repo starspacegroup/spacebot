@@ -254,6 +254,103 @@ CREATE TABLE IF NOT EXISTS usage_events (
 );
 CREATE INDEX IF NOT EXISTS idx_usage_events_guild ON usage_events(guild_id, created_at);
 
+-- A server's branding for recorded videos: ONE brand (a JSON spec) plus a library of uploaded
+-- images. The spec's shape is docs/release-brand-spec.md; src/lib/releases/brand.ts normalises it.
+-- Images are PNG, JPEG or WebP, at most 1 MB each and 20 a server, kept here as base64 because the
+-- app has no object storage. The recording agent downloads both when it renders.
+CREATE TABLE IF NOT EXISTS release_brand (
+    guild_id TEXT PRIMARY KEY,
+    spec TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS release_assets (
+    id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_release_assets_guild ON release_assets(guild_id);
+
+-- YouTube publishing (docs/release-rooms.md, "YouTube"). A server connects one or more YouTube
+-- channels through Google OAuth. The refresh token and the cached access token are AES-GCM
+-- ciphertext (key: the YOUTUBE_TOKEN_KEY secret); no browser or agent ever reads the refresh token.
+-- status: active, or needs_reconnect when Google answered invalid_grant.
+CREATE TABLE IF NOT EXISTS youtube_connections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    channel_title TEXT NOT NULL DEFAULT '',
+    channel_thumb TEXT,
+    channel_url TEXT,
+    refresh_token_enc TEXT NOT NULL,
+    access_token_enc TEXT,
+    access_expires_at INTEGER NOT NULL DEFAULT 0,
+    scopes TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    is_default INTEGER NOT NULL DEFAULT 0,
+    connected_by TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (guild_id, channel_id)
+);
+
+-- A server's defaults for what it publishes (JSON, normalised by src/lib/youtube/settings.ts) and
+-- whether finished videos are uploaded without waiting for a host (auto_upload, off by default).
+CREATE TABLE IF NOT EXISTS youtube_settings (
+    guild_id TEXT PRIMARY KEY,
+    settings TEXT NOT NULL DEFAULT '{}',
+    auto_upload INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+
+-- One row per approved upload. Only a host approving creates a row. The video bytes go from the
+-- owner's agent straight to YouTube; this row holds the metadata and what the agent reports.
+-- status: approved (queued), uploading, processing, done, failed, cancelled, deleted. It only moves forward
+-- (a retry by a host puts failed back to approved).
+CREATE TABLE IF NOT EXISTS youtube_uploads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    release_id INTEGER NOT NULL,
+    session_id INTEGER NOT NULL,
+    agent_id INTEGER,
+    connection_id INTEGER NOT NULL,
+    output TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'approved',
+    title TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    settings TEXT NOT NULL DEFAULT '{}',
+    thumb_mime TEXT,
+    bytes_total INTEGER NOT NULL DEFAULT 0,
+    bytes_sent INTEGER NOT NULL DEFAULT 0,
+    video_id TEXT,
+    error TEXT,
+    cancel_requested INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    approved_by TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    finished_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_youtube_uploads_guild ON youtube_uploads(guild_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_youtube_uploads_agent ON youtube_uploads(agent_id, status);
+-- The same output of a session goes to the same channel once at a time (and once when done).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_youtube_uploads_once
+    ON youtube_uploads(session_id, output, connection_id)
+    WHERE status IN ('approved', 'uploading', 'processing', 'done');
+
+-- A custom thumbnail the owner chose, base64 in pieces (a D1 row holds at most 2 MB).
+CREATE TABLE IF NOT EXISTS youtube_thumbs (
+    upload_id INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (upload_id, seq)
+);
+
 -- /release, OFF until a server turns it on from Commands (like every built-in). The Release Rooms
 -- feature has its own switch on its page; the command is how members sign and hosts run sessions.
 INSERT OR IGNORE INTO commands (
