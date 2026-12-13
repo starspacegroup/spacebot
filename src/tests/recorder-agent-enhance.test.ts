@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
 	ENHANCE_DEFAULTS,
+	ENHANCE_PREFILTER,
 	buildEnhanceChain,
 	buildMeasureChain,
 	parseLoudnorm,
@@ -212,7 +213,7 @@ describe.skipIf(!hasFfmpeg)('enhancement on audio', () => {
 				true_peak_dbtp: -1.5,
 				lra: 11,
 			});
-			expect(manifest.enhance.chain).toBe(buildEnhanceChain());
+			expect(manifest.enhance.chain).toBe(`${ENHANCE_PREFILTER},${buildEnhanceChain()}`);
 			expect(manifest.speakers[0].track_enhanced).toBe('tracks/enhanced/111.flac');
 			expect(fs.existsSync(path.join(dir, 'tracks', 'enhanced', '111.flac'))).toBe(true);
 			// The raw track is byte-for-byte what it was.

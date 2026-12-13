@@ -304,7 +304,7 @@ describe('agent runner', () => {
 	it('uses a 5 s poll while recording and 15 s when idle', async () => {
 		const waits: number[] = [];
 		const { runner, voice } = makeRunner();
-		runner.sleep = async (ms: number, signal: AbortSignal) => {
+		runner.sleep = async (ms: number) => {
 			waits.push(ms);
 			if (waits.length === 2) ctl.abort();
 		};

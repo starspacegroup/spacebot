@@ -35,8 +35,10 @@ function isRetryable(err) {
 	return true; // network error, timeout, DNS
 }
 
-/** A 4xx that will never succeed on a retry: the entry is bad, not the server or the token. */
-/** @param {ApiError} err */
+/**
+ * A 4xx that will never succeed on a retry: the entry is bad, not the server or the token.
+ * @param {ApiError} err
+ */
 function isDroppable(err) {
 	return err.status >= 400 && err.status < 500 && ![401, 403, 408, 429].includes(err.status);
 }

@@ -281,7 +281,7 @@ function runRaw(file, size) {
 	]);
 }
 
-/** @param {string} dir @param {string} text */
+/** @param {string} dir @param {string} name @param {string} text */
 function writeText(dir, name, text) {
 	fs.writeFileSync(path.join(dir, name), text, 'utf8');
 	return name;
@@ -422,7 +422,8 @@ const sha1 = (s) => crypto.createHash('sha1').update(s).digest('hex');
 
 /**
  * Mix every speaker's track to one MP3.
- * @param {string} dir @param {Array<{ track: string }>} speakers absolute track paths
+ * @param {string} out
+ * @param {string[]} tracks absolute track paths
  */
 async function renderAudioMix(out, tracks) {
 	const inputs = tracks.flatMap((t) => ['-i', t]);

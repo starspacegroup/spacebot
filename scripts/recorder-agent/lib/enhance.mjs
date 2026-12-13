@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { FFMPEG, run } from './ffmpeg.mjs';
 import { AgentError, EXIT } from './errors.mjs';
@@ -15,6 +16,17 @@ export const ENHANCE_DEFAULTS = Object.freeze({
 	highpassHz: 80,
 	noiseReductionDb: 11,
 });
+
+/**
+ * Discord voice is mono (the two channels are identical), and loudnorm costs time per channel,
+ * so each track is downmixed to mono first. That halves the processing time and loses nothing.
+ */
+export const ENHANCE_PREFILTER = 'aformat=channel_layouts=mono';
+
+/** Speakers processed at once: a quarter of the cores, 1 to 4. */
+export function defaultConcurrency() {
+	return Math.max(1, Math.min(4, Math.floor(os.cpus().length / 4)));
+}
 
 /** Where the processed tracks go, next to the raw ones. */
 export const ENHANCED_DIR = 'tracks/enhanced';
@@ -141,7 +153,7 @@ export async function enhanceTrack(
 		'-i',
 		input,
 		'-af',
-		buildMeasureChain(targetLufs),
+		`${ENHANCE_PREFILTER},${buildMeasureChain(targetLufs)}`,
 		'-f',
 		'null',
 		'-',
@@ -160,7 +172,7 @@ export async function enhanceTrack(
 		'-i',
 		input,
 		'-af',
-		`${chain},aresample=48000,asetnsamples=n=4096:p=0`,
+		`${ENHANCE_PREFILTER},${chain},aresample=48000,asetnsamples=n=4096:p=0`,
 		'-c:a',
 		'flac',
 		output,
@@ -198,11 +210,17 @@ export async function measureLoudness(file) {
  * stays where it is. Safe to run again: finished files are kept unless `force`.
  *
  * @param {string} dir
- * @param {{ enabled?: boolean, targetLufs?: number, force?: boolean, log?: import('./log.mjs').Logger }} [opts]
+ * @param {{ enabled?: boolean, targetLufs?: number, force?: boolean, concurrency?: number, log?: import('./log.mjs').Logger }} [opts]
  */
 export async function enhanceSession(
 	dir,
-	{ enabled = true, targetLufs = ENHANCE_DEFAULTS.targetLufs, force = false, log } = {}
+	{
+		enabled = true,
+		targetLufs = ENHANCE_DEFAULTS.targetLufs,
+		force = false,
+		concurrency = defaultConcurrency(),
+		log,
+	} = {}
 ) {
 	const manifest = readManifest(dir);
 	if (!enabled) {
@@ -213,31 +231,44 @@ export async function enhanceSession(
 	}
 	fs.mkdirSync(path.join(dir, ENHANCED_DIR), { recursive: true });
 	const results = {};
-	for (const sp of manifest.speakers) {
-		if (sp.skipped) continue;
+	const todo = manifest.speakers.filter((/** @type {any} */ sp) => {
+		if (sp.skipped) return false;
 		const rel = `${ENHANCED_DIR}/${sp.user_id}.flac`;
-		const out = path.join(dir, rel);
 		const sameSettings =
 			manifest.enhance?.enabled && manifest.enhance.target_lufs === targetLufs;
-		if (!force && sameSettings && sp.track_enhanced === rel && fs.existsSync(out)) continue;
-		const { measured } = await enhanceTrack(
-			trackPath(dir, sp, { raw: true }),
-			`${out}.part.flac`,
-			{ targetLufs }
+		return (
+			force ||
+			!(sameSettings && sp.track_enhanced === rel && fs.existsSync(path.join(dir, rel)))
 		);
-		fs.renameSync(`${out}.part.flac`, out);
-		sp.track_enhanced = rel;
-		results[sp.user_id] = measured ? Math.round(measured.input_i * 10) / 10 : null;
-		log?.info(
-			`Enhanced ${sp.name}: ${measured ? `${measured.input_i} LUFS in` : 'no speech to level'}, target ${targetLufs} LUFS.`
-		);
-	}
+	});
+	// loudnorm is the slow step and uses one core, so speakers are processed side by side.
+	let next = 0;
+	const worker = async () => {
+		for (;;) {
+			const sp = todo[next++];
+			if (!sp) return;
+			const rel = `${ENHANCED_DIR}/${sp.user_id}.flac`;
+			const out = path.join(dir, rel);
+			const { measured } = await enhanceTrack(
+				trackPath(dir, sp, { raw: true }),
+				`${out}.part.flac`,
+				{ targetLufs }
+			);
+			fs.renameSync(`${out}.part.flac`, out);
+			sp.track_enhanced = rel;
+			results[sp.user_id] = measured ? Math.round(measured.input_i * 10) / 10 : null;
+			log?.info(
+				`Enhanced ${sp.name}: ${measured ? `${measured.input_i} LUFS in` : 'no speech to level'}, target ${targetLufs} LUFS.`
+			);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker));
 	manifest.enhance = {
 		enabled: true,
 		target_lufs: targetLufs,
 		true_peak_dbtp: ENHANCE_DEFAULTS.truePeak,
 		lra: ENHANCE_DEFAULTS.lra,
-		chain: buildEnhanceChain({ targetLufs }),
+		chain: `${ENHANCE_PREFILTER},${buildEnhanceChain({ targetLufs })}`,
 		measured_input_lufs: { ...(manifest.enhance?.measured_input_lufs ?? {}), ...results },
 	};
 	writeManifest(dir, manifest);

@@ -63,7 +63,7 @@ export class DiscordVoiceSource extends EventEmitter {
 	async start(channelId) {
 		const { discord, voice } = await this.loadDeps();
 		const { Client, GatewayIntentBits, PermissionFlagsBits } = discord;
-		const { joinVoiceChannel, entersState, VoiceConnectionStatus, getVoiceConnection } = voice;
+		const { VoiceConnectionStatus, getVoiceConnection } = voice;
 		this.client = new Client({
 			intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
 		});

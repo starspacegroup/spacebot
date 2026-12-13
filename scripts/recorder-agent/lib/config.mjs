@@ -156,8 +156,8 @@ export function loadConfig(file, { env = process.env, optional = false } = {}) {
 	return applyEnv(normalizeConfig(parsed), env);
 }
 
-/** Environment overrides, so a container or a service unit needs no file edits. */
 /**
+ * Environment overrides, so a container or a service unit needs no file edits.
  * @param {AgentConfig} cfg
  * @param {NodeJS.ProcessEnv} env
  */

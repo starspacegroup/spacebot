@@ -39,8 +39,10 @@ export class FakeVoiceSource extends EventEmitter {
 		this.subscribed.delete(userId);
 	}
 
-	/** Someone starts talking. */
-	/** @param {string} userId */
+	/**
+	 * Someone starts talking.
+	 * @param {string} userId
+	 */
 	speaking(userId) {
 		this.emit('speaker', { userId });
 	}

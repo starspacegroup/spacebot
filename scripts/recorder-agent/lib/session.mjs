@@ -208,8 +208,10 @@ export class SessionRecorder extends EventEmitter {
 		}
 	}
 
-	/** A speaker lost their valid signature mid-session: stop recording and drop their audio. */
-	/** @param {string} userId */
+	/**
+	 * A speaker lost their valid signature mid-session: stop recording and drop their audio.
+	 * @param {string} userId
+	 */
 	revoke(userId) {
 		const entry = this.speakers.get(userId);
 		if (!entry) return;
@@ -271,7 +273,10 @@ export class SessionRecorder extends EventEmitter {
 		const user = /** @type {RosterUser} */ (this.roster.get(userId));
 		if (!SAFE_ID.test(userId)) {
 			this.skipped.set(userId, 'invalid_user_id');
-			this.report('speaker_skipped', { detail: 'The roster held an unusable user id.' });
+			this.report('speaker_skipped', {
+				user_id: userId,
+				detail: 'The roster held an unusable user id.',
+			});
 			return;
 		}
 		this.skipped.delete(userId);
