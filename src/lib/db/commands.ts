@@ -251,7 +251,13 @@ export const PERMISSION_PRESETS = {
  * @param {number} [excludeId]
  * @returns {Promise<boolean>}
  */
-async function isGuildOrBuiltInSlashCommandNameTaken(db, guildId, name, excludeId = null) {
+async function isGuildOrBuiltInSlashCommandNameTaken(
+	db,
+	guildId,
+	name,
+	excludeId = null,
+	{ ignoreBuiltIn = false } = {}
+) {
 	const normalizedName = String(name || '').toLowerCase();
 	if (!normalizedName) return false;
 
@@ -276,10 +282,13 @@ async function isGuildOrBuiltInSlashCommandNameTaken(db, guildId, name, excludeI
         LIMIT 1
       `;
 
+		// A server's copy of a built-in is meant to share its name; only this server's own
+		// commands can collide with it.
+		const builtInScope = ignoreBuiltIn ? guildId : BUILT_IN_GUILD_ID;
 		const stmt =
 			excludeId === null
-				? db.prepare(query).bind(normalizedName, guildId, BUILT_IN_GUILD_ID)
-				: db.prepare(query).bind(normalizedName, guildId, BUILT_IN_GUILD_ID, excludeId);
+				? db.prepare(query).bind(normalizedName, guildId, builtInScope)
+				: db.prepare(query).bind(normalizedName, guildId, builtInScope, excludeId);
 
 		const existing = await stmt.first();
 		return !!existing;
@@ -315,7 +324,9 @@ export async function createCommand(db, command) {
 			const taken = await isGuildOrBuiltInSlashCommandNameTaken(
 				db,
 				command.guild_id,
-				command.name
+				command.name,
+				null,
+				{ ignoreBuiltIn: !!command.forked_from }
 			);
 			if (taken) {
 				return {
@@ -340,8 +351,8 @@ export async function createCommand(db, command) {
         default_member_permissions, dm_permission,
         context_menu_user, context_menu_message, require_voice,
         created_by,
-        source_integration_slug, source_template_key, access_rules
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        source_integration_slug, source_template_key, access_rules, forked_from
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
 			)
 			.bind(
@@ -366,7 +377,8 @@ export async function createCommand(db, command) {
 				command.created_by || null,
 				command.source_integration_slug || null,
 				command.source_template_key || null,
-				serializeAccessRules(command.access_rules)
+				serializeAccessRules(command.access_rules),
+				command.forked_from || null
 			)
 			.run();
 
@@ -404,7 +416,7 @@ export async function updateCommand(
 		const existingRow = await db
 			.prepare(
 				`
-      SELECT id, guild_id, name, context_menu_user, options
+      SELECT id, guild_id, name, context_menu_user, options, forked_from
       FROM commands
       WHERE id = ?
       LIMIT 1
@@ -450,7 +462,8 @@ export async function updateCommand(
 				db,
 				existingRow.guild_id,
 				finalName,
-				id
+				id,
+				{ ignoreBuiltIn: !!existingRow.forked_from }
 			);
 			if (taken) {
 				return {
@@ -624,6 +637,12 @@ export async function deleteCommand(db, id, guildId) {
 			)
 			.bind(id, guildId)
 			.run();
+
+		// A server's copy of a built-in switched the original off here; with the copy gone,
+		// the original comes back.
+		if (command?.forked_from) {
+			await setBuiltInCommandOverride(db, guildId, command.forked_from, { enabled: null });
+		}
 
 		return { success: true, command };
 	} catch (error) {
@@ -1851,4 +1870,91 @@ export function buildCommandContext(
 	applyInteractionOptionsToContext(context, interaction.data);
 
 	return context;
+}
+
+/**
+ * The copy of a built-in command that a server has made for itself, if any.
+ * @param {D1Database} db
+ * @param {string} guildId
+ * @param {number} builtInId
+ */
+export async function getForkOfBuiltIn(db, guildId, builtInId) {
+	if (!db || !guildId || !builtInId) return null;
+	try {
+		const row = await db
+			.prepare('SELECT * FROM commands WHERE guild_id = ? AND forked_from = ?')
+			.bind(guildId, builtInId)
+			.first();
+		return row ? parseCommand(row) : null;
+	} catch (error) {
+		log.error('Failed to look up the built-in copy:', error);
+		return null;
+	}
+}
+
+/**
+ * Copy a built-in command into one server and switch the original off there, so a
+ * superadmin can change a built-in for that server without touching any other.
+ *
+ * Returns the copy. Does nothing if the server already has one. Commands that are
+ * always available (`/help`, `/status`) cannot be switched off, so they cannot be
+ * copied either.
+ */
+export async function forkBuiltInCommand(
+	db,
+	guildId,
+	builtInId,
+	createdBy = null
+): Promise<{ success: boolean; id?: number; error?: string; existed?: boolean }> {
+	if (!db) return { success: false, error: 'Database not available' };
+
+	const existing = await getForkOfBuiltIn(db, guildId, builtInId);
+	if (existing) return { success: true, id: existing.id, existed: true };
+
+	// With this server's own permission and role rules applied, so the copy starts out
+	// behaving exactly as the built-in did here.
+	const builtIn = await getBuiltInCommandForGuild(db, guildId, builtInId);
+	if (!builtIn) return { success: false, error: 'Built-in command not found' };
+	if (isAlwaysEnabledBuiltIn(builtIn)) {
+		return {
+			success: false,
+			error: `/${builtIn.name} is always available, so it can only be changed for every server.`,
+		};
+	}
+
+	const created = await createCommand(db, {
+		guild_id: guildId,
+		name: builtIn.name,
+		description: builtIn.description,
+		enabled: true,
+		options: builtIn.options,
+		ephemeral: builtIn.ephemeral,
+		ephemeral_option: builtIn.ephemeral_option,
+		defer: builtIn.defer,
+		action_type: builtIn.action_type,
+		action_config: builtIn.action_config,
+		response_type: builtIn.response_type,
+		response_content: builtIn.response_content,
+		response_embed: builtIn.response_embed,
+		default_member_permissions: builtIn.default_member_permissions,
+		dm_permission: builtIn.dm_permission,
+		context_menu_user: builtIn.context_menu_user,
+		context_menu_message: builtIn.context_menu_message,
+		require_voice: builtIn.require_voice,
+		created_by: createdBy,
+		access_rules: builtIn.access_rules,
+		forked_from: builtInId,
+	});
+	if (!created.success) return created;
+
+	const switchedOff = await setBuiltInCommandOverride(db, guildId, builtInId, {
+		enabled: false,
+	});
+	if (!switchedOff.success) {
+		// Do not leave two commands with one name.
+		await db.prepare('DELETE FROM commands WHERE id = ?').bind(created.id).run();
+		return switchedOff;
+	}
+
+	return { success: true, id: created.id, existed: false };
 }
