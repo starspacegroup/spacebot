@@ -153,6 +153,11 @@
 		<p class="sub">{tr('brand.linkHelp')}</p>
 	</a>
 
+	<a class="card linked" href="/admin/{data.serverId}/releases/youtube">
+		<h2>▶️ {tr('youtube.link')} →</h2>
+		<p class="sub">{tr('youtube.linkHelp')}</p>
+	</a>
+
 	<section class="card">
 		<h2>{tr('releases.usage')}</h2>
 		<p class="sub">{tr('releases.usageHelp')}</p>

@@ -6,6 +6,9 @@ const MASK = '[redacted]';
 // Discord bot tokens are three base64url segments joined by dots; JWTs have the same shape.
 const TOKEN_SHAPE = /[A-Za-z0-9_-]{18,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{18,}/g;
 const BEARER = /\b(Bearer|Bot|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
+// A Google access token, and the address of a resumable upload (it works without a token).
+const GOOGLE_TOKEN = /\bya29\.[A-Za-z0-9._-]{10,}/g;
+const UPLOAD_ID = /([?&]upload_id=)[^&\s"']+/gi;
 const KEY_VALUE =
 	/\b((?:agent_|bot_|api_|access_|auth_)?(?:token|secret|password|authorization)["']?\s*[:=]\s*["']?)[^\s"',;}]{4,}/gi;
 
@@ -30,6 +33,8 @@ export function createRedactor(secrets = []) {
 			text = text.split(secret).join(MASK);
 		}
 		return text
+			.replace(GOOGLE_TOKEN, MASK)
+			.replace(UPLOAD_ID, (_m, prefix) => `${prefix}${MASK}`)
 			.replace(BEARER, (_m, scheme) => `${scheme} ${MASK}`)
 			.replace(KEY_VALUE, (_m, prefix) => `${prefix}${MASK}`)
 			.replace(TOKEN_SHAPE, MASK);

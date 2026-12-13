@@ -437,6 +437,9 @@
 				>
 			</div>
 		{:else}<p class="muted">{tr('releases.noSessions')}</p>{/each}
+		{#if data.sessions.some((s) => s.record)}
+			<a href="/admin/{data.serverId}/releases/youtube">▶️ {tr('youtube.link')} →</a>
+		{/if}
 		{#if data.sessionDetail && (data.sessionDetail.events.length || data.sessionDetail.artifacts.length)}
 			<details>
 				<summary>{tr('releases.latestRecording')}</summary>

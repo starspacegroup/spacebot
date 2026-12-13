@@ -2,6 +2,7 @@ import path from 'node:path';
 import { SessionRecorder } from './session.mjs';
 import { runPipeline, cleanupOldSessions } from './pipeline.mjs';
 import { errMessage } from './client.mjs';
+import { YoutubeUploader } from './youtube-runner.mjs';
 
 const SAFE_SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SAFE_SNOWFLAKE = /^[0-9]{5,25}$/;
@@ -42,6 +43,12 @@ export class AgentRunner {
 		/** @type {Set<Promise<unknown>>} */
 		this.background = new Set();
 		this.polls = 0;
+		// Approved YouTube uploads run beside the recordings, on the owner's machine.
+		this.uploader =
+			options.uploader ??
+			(this.config.youtube?.enabled !== false && typeof this.client.request === 'function'
+				? new YoutubeUploader({ client: this.client, config: this.config, log: this.log })
+				: null);
 	}
 
 	get recording() {
@@ -58,6 +65,9 @@ export class AgentRunner {
 			this.log.warn(`Poll failed (will retry): ${errMessage(err)}`);
 		}
 		await this.client.flush().catch(() => {});
+		// One upload pass at a time, in the background: a long upload never delays a heartbeat. Not
+		// awaited at shutdown: an interrupted upload resumes from its saved address on the next run.
+		if (this.uploader && !this.uploader.busy) void this.uploader.tick();
 	}
 
 	/** @param {AbortSignal} signal */

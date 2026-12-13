@@ -2,8 +2,9 @@
 import { json } from '@sveltejs/kit';
 import { authAgent, sessionFor } from '$lib/server/recorder-api.js';
 import { addArtifacts } from '$lib/db/recorder.js';
+import { autoApprove } from '$lib/server/youtube-service.js';
 
-export async function POST({ request, params, platform }) {
+export async function POST({ request, params, platform, url }) {
 	const db = (platform as any)?.env?.DB;
 	if (!db) return json({ error: 'Not available' }, { status: 503 });
 	const agent = await authAgent(request, db);
@@ -13,7 +14,8 @@ export async function POST({ request, params, platform }) {
 	const body: any = await request.json().catch(() => null);
 	if (!body || !Array.isArray(body.files))
 		return json({ error: 'files is required' }, { status: 400 });
-	return json({
-		stored: await addArtifacts(db, found.release.guildId, found.session.id, body.files),
-	});
+	const stored = await addArtifacts(db, found.release.guildId, found.session.id, body.files);
+	// When the server chose "upload automatically", the finished videos are approved here.
+	await autoApprove(db, url.origin, found.session.id).catch(() => []);
+	return json({ stored });
 }
