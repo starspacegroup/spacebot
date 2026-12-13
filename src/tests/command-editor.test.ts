@@ -7,6 +7,7 @@ import {
 	embedColorToHex,
 	fillSampleVariables,
 	hexToEmbedColor,
+	groupNestedOptions,
 	nestedOptions,
 	newOptionDraft,
 	normalizeOptionName,
@@ -403,5 +404,42 @@ describe('commands built from subcommands', () => {
 			options: [{ name: 'purge', description: 'Purge', type: 1 }],
 		});
 		expect(subcommandNames([grouped])).toEqual(['purge']);
+	});
+});
+
+describe('options repeated across subcommands', () => {
+	// /room has `user` under invite, kick, mute and more, and `limit` under both create and limit.
+	const room = [
+		optionToDraft({ name: 'create', type: 1, options: [{ name: 'limit', type: 4 }] }),
+		optionToDraft({ name: 'limit', type: 1, options: [{ name: 'limit', type: 4 }] }),
+		optionToDraft({ name: 'invite', type: 1, options: [{ name: 'user', type: 6 }] }),
+		optionToDraft({ name: 'kick', type: 1, options: [{ name: 'user', type: 6 }] }),
+	];
+
+	it('lists each name once, with every subcommand it appears in', () => {
+		const groups = groupNestedOptions(nestedOptions(room));
+		expect(groups.map((g) => g.name)).toEqual(['limit', 'user']);
+		expect(groups.find((g) => g.name === 'limit')?.parents).toEqual(['create', 'limit']);
+		expect(groups.find((g) => g.name === 'user')?.parents).toEqual(['invite', 'kick']);
+	});
+
+	it('property: grouped names are unique however the options repeat', () => {
+		fc.assert(
+			fc.property(
+				fc.array(fc.constantFrom('user', 'limit', 'name', 'who', 'User'), {
+					maxLength: 30,
+				}),
+				(names) => {
+					const nested = names.map((name, i) => ({
+						name,
+						type: 3,
+						description: '',
+						parent: `sub${i % 4}`,
+					}));
+					const keys = groupNestedOptions(nested).map((g) => g.name.toLowerCase());
+					expect(new Set(keys).size).toBe(keys.length);
+				}
+			)
+		);
 	});
 });

@@ -93,6 +93,39 @@ export function nestedOptions(
 	return found;
 }
 
+/**
+ * Nested options grouped by name. The interaction handler flattens every subcommand's options
+ * into one set keyed by name, so `/room invite user` and `/room kick user` are the same `user`
+ * as far as an action can tell. Offering it once, with the subcommands it appears in, also
+ * keeps a picker's keys unique.
+ */
+export interface NestedOptionGroup {
+	name: string;
+	type: number;
+	description: string;
+	parents: string[];
+}
+
+export function groupNestedOptions(nested: NestedOption[]): NestedOptionGroup[] {
+	const groups = new Map<string, NestedOptionGroup>();
+	for (const option of nested) {
+		const key = normalizeOptionName(option.name);
+		if (!key) continue;
+		const group = groups.get(key);
+		if (!group) {
+			groups.set(key, {
+				name: option.name,
+				type: option.type,
+				description: option.description,
+				parents: [option.parent],
+			});
+		} else if (!group.parents.includes(option.parent)) {
+			group.parents.push(option.parent);
+		}
+	}
+	return [...groups.values()];
+}
+
 const NAME_RE = /^[\w-]{1,32}$/;
 
 export interface ChoiceDraft {
