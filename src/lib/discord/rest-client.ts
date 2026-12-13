@@ -588,6 +588,14 @@ export function createDiscordRestClient(botToken) {
 				});
 			},
 			/** A member's live voice state (channel_id, deaf, mute). A 404 means they are not in voice. */
+			/** Move a member to another voice channel, or disconnect them with null. Needs Move Members. */
+			async setVoiceChannel(guildId, userId, channelId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
+					method: 'PATCH',
+					body: { channel_id: channelId ?? null },
+					reason,
+				});
+			},
 			async voiceState(guildId, userId) {
 				return discordFetch(botToken, `/guilds/${guildId}/voice-states/${userId}`);
 			},
@@ -622,6 +630,13 @@ export function createDiscordRestClient(botToken) {
 				return discordFetch(botToken, `/guilds/${guildId}/roles`, {
 					method: 'POST',
 					body,
+					reason,
+				});
+			},
+			/** Delete a role. Needs Manage Roles. A 404 means it is already gone. */
+			async delete(guildId, roleId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/roles/${roleId}`, {
+					method: 'DELETE',
 					reason,
 				});
 			},

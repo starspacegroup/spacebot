@@ -40,6 +40,13 @@ import {
 	isMessageDeleteCommand,
 } from '$lib/server/message-delete-commands.js';
 import { handleTokenCommand, isTokenCommand } from '$lib/server/token-commands.js';
+import {
+	handleReleaseCommand,
+	handleReleaseComponent,
+	handleReleaseModal,
+	isReleaseCommand,
+	isReleaseComponent,
+} from '$lib/server/release-commands.js';
 import { handleTopicCommand } from '$lib/server/topic-command.js';
 import {
 	handleStockCommand,
@@ -424,6 +431,16 @@ export async function POST({ request, platform: rawPlatform }) {
 			);
 		}
 
+		// Release Rooms: /release (only when the server turned the command and the feature on).
+		if (isReleaseCommand(data.name) && guildId && data.type !== 2 && data.type !== 3) {
+			const reply = await handleReleaseCommand(body, {
+				botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'),
+				db,
+				origin: new URL(request.url).origin,
+			});
+			if (reply) return json(reply);
+		}
+
 		// Token commands: /balance, /leaderboard, /give (each only when the server turned it on).
 		if (isTokenCommand(data.name) && guildId && data.type !== 2 && data.type !== 3) {
 			const tokenReply = await handleTokenCommand(
@@ -691,6 +708,15 @@ export async function POST({ request, platform: rawPlatform }) {
 			);
 			return json(reply.response);
 		}
+		if (isReleaseComponent(body.data?.custom_id)) {
+			return json(
+				await handleReleaseComponent(body, {
+					botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'),
+					db,
+					origin: new URL(request.url).origin,
+				})
+			);
+		}
 		if (String(body.data?.custom_id || '').startsWith('timebox:')) {
 			const token = getEnv(platform, 'DISCORD_BOT_TOKEN');
 			const reply = await handleTimeboxComponent(
@@ -705,6 +731,23 @@ export async function POST({ request, platform: rawPlatform }) {
 			data: {
 				content: 'Button interaction received!',
 			},
+		});
+	}
+
+	// Type 5: MODAL_SUBMIT - a form the bot opened with a type 9 response.
+	if (body.type === InteractionType.MODAL_SUBMIT) {
+		if (isReleaseComponent(body.data?.custom_id)) {
+			return json(
+				await handleReleaseModal(body, {
+					botToken: getEnv(platform, 'DISCORD_BOT_TOKEN'),
+					db,
+					origin: new URL(request.url).origin,
+				})
+			);
+		}
+		return json({
+			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+			data: { content: 'That form is not used any more.', flags: 64 },
 		});
 	}
 

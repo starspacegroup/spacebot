@@ -36,7 +36,7 @@ export const ROOM_KINDS = ['main', 'green', 'screening'] as const;
 export const RECORD_MODES = ['off', 'per_session', 'always'] as const;
 export const TRANSCRIBE_PROVIDERS = ['none', 'local', 'spacebot'] as const;
 export const RECORD_OUTPUTS = ['video16x9', 'video9x16', 'audio'] as const;
-export const NOTIFY_EVENTS = ['signed', 'revoked', 'expiring', 'waiting'] as const;
+export const NOTIFY_EVENTS = ['signed', 'revoked', 'waiting'] as const;
 export const LANGUAGES = [
 	'en',
 	'es',
