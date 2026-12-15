@@ -123,3 +123,7 @@ Discord allows 100 slash commands per server and each one counts, so `/idea` tak
 2026-11-07 the most commands any production server had was 4 custom ones plus 5 built-ins, so
 nobody is near the limit. The sync sends the whole list in one bulk replace, so a server that did
 reach 100 would fail to sync until it removed a command (the error shows in `guild_command_sync`).
+
+## DM alert
+
+A superadmin can ask for a DM for each new idea: Superadmin settings, DM alerts, **A new idea arrives** (category `idea_submitted`, off until chosen, per person). Both doors send it once the idea is saved and after the reply, so a failed DM never touches the sender. A repeat of the same text sends nothing. See `docs/alerts.md`.

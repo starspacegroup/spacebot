@@ -14,6 +14,7 @@ import type { Feature } from './feature-catalog.js';
 import { scoreIdea } from './idea-ai.js';
 import { describeFeature, findExisting } from './idea-exists.js';
 import { submitIdea } from './idea-intake.js';
+import { notifyIdeaSubmitted } from './superadmin-notifications.js';
 
 type Db = any;
 
@@ -61,6 +62,19 @@ export async function handleIdeaCommand(
 	const id = (result as { id: number }).id;
 	const saved = `Saved. Thanks for the idea. We keep your Discord name and ID, this server and the time, so we can follow up. See your ideas and what became of them at ${IDEAS_URL}`;
 	if (result.copy) return say(saved);
+	schedule(
+		notifyIdeaSubmitted(
+			{ env: { ...(env || {}), DB: db } },
+			{
+				title: option(body, 'title'),
+				body: option(body, 'text') ?? '',
+				userName: user?.global_name || user?.username || null,
+				userId: user?.id,
+				source: 'command',
+				guildId,
+			}
+		).catch(() => {})
+	);
 
 	// Checking whether it already exists takes a model call, so when that is possible the
 	// reply is deferred (still private) and edited when the answer is in. Without AI, or

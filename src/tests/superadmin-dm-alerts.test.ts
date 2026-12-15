@@ -30,6 +30,7 @@ import {
 	ALERT_CATEGORY_KEYS,
 	getAlertSettings,
 	notifyDirectoryListed,
+	notifyIdeaSubmitted,
 	notifyServerJoined,
 	notifySuperAdmins,
 	setAlertPreference,
@@ -121,5 +122,30 @@ describe('superadmin DM alerts', () => {
 				}
 			)
 		);
+	});
+
+	it('DMs an idea alert only to those who chose it, with a safe excerpt', async () => {
+		await setAlertPreference({}, 'a', 'idea_submitted', true);
+		await notifyIdeaSubmitted(platform(['a', 'b']), {
+			title: '',
+			body: 'Add a ```dark``` mode\n\nplease '.padEnd(900, 'x'),
+			userName: 'Sam',
+			userId: '42',
+			source: 'command',
+			guildId: '7',
+		});
+		expect(sent.map((m) => m.to)).toEqual(['a']);
+		const text = sent[0].message;
+		expect(text).toContain('New SpaceBot idea.');
+		expect(text).toContain('Sam (42) via /idea');
+		expect(text).toContain('Server ID: 7');
+		// Sender text cannot close the code block early or run long.
+		expect(text.match(/```/g)).toHaveLength(2);
+		expect(text.length).toBeLessThan(900);
+	});
+
+	it('lists the idea alert for the settings page and does not default it on', async () => {
+		expect(ALERT_CATEGORY_KEYS).toContain('idea_submitted');
+		expect((await getAlertSettings({}, 'a')).idea_submitted).toBe(false);
 	});
 });

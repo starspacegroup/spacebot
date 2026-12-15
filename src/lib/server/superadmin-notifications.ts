@@ -34,6 +34,13 @@ export const ALERT_CATEGORIES = [
 		label: 'A server lists itself in the directory',
 		description: 'A server turns on its public listing.',
 	},
+	{
+		key: 'idea_submitted',
+		group: 'Ideas',
+		label: 'A new idea arrives',
+		description:
+			'Someone sends an idea with /idea or the Ideas page, with the title and a short excerpt.',
+	},
 ] as const;
 
 export type AlertCategory = (typeof ALERT_CATEGORIES)[number]['key'];
@@ -245,6 +252,42 @@ export function notifyDirectoryListed(platform, guild, listing) {
 			`Server: ${guild.name || guild.id}`,
 			`Server ID: ${guild.id}`,
 			...(listing?.headline ? [`Headline: ${listing.headline}`] : []),
+		].join('\n')
+	);
+}
+
+/** Sender-written text goes into a code block, cut short, with nothing that could render. */
+function excerpt(text: string, max: number) {
+	const flat = String(text ?? '')
+		.replace(/\s+/g, ' ')
+		.replace(/`/g, "'")
+		.trim();
+	return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
+export function notifyIdeaSubmitted(
+	platform,
+	idea: {
+		title?: string | null;
+		body: string;
+		userName?: string | null;
+		userId?: string | null;
+		source?: string;
+		guildId?: string | null;
+	}
+) {
+	return notifySuperAdmins(
+		platform,
+		'idea_submitted',
+		[
+			'New SpaceBot idea.',
+			`Title: ${excerpt(idea.title || idea.body, 100)}`,
+			`From: ${excerpt(idea.userName || 'Unknown', 60)}${idea.userId ? ` (${idea.userId})` : ''} via ${idea.source === 'command' ? '/idea' : 'the Ideas page'}`,
+			...(idea.guildId ? [`Server ID: ${idea.guildId}`] : []),
+			'```',
+			excerpt(idea.body, 400),
+			'```',
+			'Review: https://spacebot.starspace.group/admin/superadmin/ideas',
 		].join('\n')
 	);
 }

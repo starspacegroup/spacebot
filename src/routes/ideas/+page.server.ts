@@ -3,6 +3,7 @@ import { getIdea, ideasBy, saveExists } from '$lib/db/ideas.js';
 import { describeFeature, findExisting } from '$lib/server/idea-exists.js';
 import { scoreIdea } from '$lib/server/idea-ai.js';
 import { submitIdea } from '$lib/server/idea-intake.js';
+import { notifyIdeaSubmitted } from '$lib/server/superadmin-notifications.js';
 
 /** The form, and the signed-in person's own ideas with their status. */
 export async function load({ cookies, platform }) {
@@ -39,6 +40,15 @@ export const actions = {
 			});
 		}
 		if (result.copy) return { saved: true };
+		(platform as any)?.context?.waitUntil?.(
+			notifyIdeaSubmitted(platform, {
+				title: values.title,
+				body: values.body,
+				userName: cookies.get('discord_username') ?? null,
+				userId: cookies.get('discord_user_id'),
+				source: 'web',
+			}).catch(() => {})
+		);
 		// Ask whether SpaceBot already does this, for a few seconds at most, so the sender
 		// hears it on this page. Whatever happens, the idea is already saved.
 		let exists: { text: string; url: string | null } | null = null;

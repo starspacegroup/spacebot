@@ -337,7 +337,7 @@ describe('/idea', () => {
 		expect(out.data.flags).toBe(64);
 		expect(out.data.content).toContain('Saved');
 		expect(out.data.allowed_mentions).toEqual({ parse: [] });
-		expect(scheduled).toHaveLength(1);
+		expect(scheduled).toHaveLength(2); // the AI draft and the superadmin alert
 		await Promise.all(scheduled);
 		const [row] = await listIdeas(db);
 		expect(row).toMatchObject({
