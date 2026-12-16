@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const { data } = $props();
@@ -6,6 +7,14 @@
 
 	// Build admin URL - use guild-specific if available
 	const adminUrl = $derived(data.selectedGuildId ? `/admin/${data.selectedGuildId}` : '/admin');
+
+	// The server the dashboard button leads to, so its icon can sit on the button.
+	const getGuilds = getContext<() => any[]>('spacebot:guilds');
+	const dashGuild = $derived(
+		data.selectedGuildId
+			? ((getGuilds?.() ?? []).find((g) => g.id === data.selectedGuildId) ?? null)
+			: null
+	);
 
 	let billingInterval = $state('monthly');
 </script>
@@ -35,7 +44,21 @@
 			</p>
 			<div class="cta-buttons">
 				{#if data.isLoggedIn}
-					<a href={adminUrl} class="btn btn-primary">{tr('common.goToDashboard')}</a>
+					<a href={adminUrl} class="btn btn-primary dash-btn"
+						>{#if dashGuild}
+							{#if dashGuild.icon}
+								<img
+									src="https://cdn.discordapp.com/icons/{dashGuild.id}/{dashGuild.icon}.png?size=64"
+									alt=""
+									class="dash-icon"
+								/>
+							{:else}
+								<span class="dash-icon dash-icon-placeholder"
+									>{dashGuild.name.charAt(0).toUpperCase()}</span
+								>
+							{/if}
+						{/if}{tr('common.goToDashboard')}</a
+					>
 				{:else}
 					<a href="/login" class="btn btn-primary">{tr('common.getStartedFree')}</a>
 				{/if}
@@ -183,8 +206,20 @@
 					<li><span class="check">✓</span> {tr('home.pricing.starter.f10')}</li>
 				</ul>
 				{#if data.isLoggedIn}
-					<a href={adminUrl} class="btn btn-secondary btn-block"
-						>{tr('common.goToDashboard')}</a
+					<a href={adminUrl} class="btn btn-secondary btn-block dash-btn"
+						>{#if dashGuild}
+							{#if dashGuild.icon}
+								<img
+									src="https://cdn.discordapp.com/icons/{dashGuild.id}/{dashGuild.icon}.png?size=64"
+									alt=""
+									class="dash-icon"
+								/>
+							{:else}
+								<span class="dash-icon dash-icon-placeholder"
+									>{dashGuild.name.charAt(0).toUpperCase()}</span
+								>
+							{/if}
+						{/if}{tr('common.goToDashboard')}</a
 					>
 				{:else}
 					<a href="/login" class="btn btn-secondary btn-block"
@@ -484,7 +519,21 @@
 		<h2>{tr('home.cta.heading')}</h2>
 		<p>{tr('home.cta.body')}</p>
 		{#if data.isLoggedIn}
-			<a href={adminUrl} class="btn btn-primary btn-large">{tr('common.goToDashboard')}</a>
+			<a href={adminUrl} class="btn btn-primary btn-large dash-btn"
+				>{#if dashGuild}
+					{#if dashGuild.icon}
+						<img
+							src="https://cdn.discordapp.com/icons/{dashGuild.id}/{dashGuild.icon}.png?size=64"
+							alt=""
+							class="dash-icon"
+						/>
+					{:else}
+						<span class="dash-icon dash-icon-placeholder"
+							>{dashGuild.name.charAt(0).toUpperCase()}</span
+						>
+					{/if}
+				{/if}{tr('common.goToDashboard')}</a
+			>
 		{:else}
 			<a href="/login" class="btn btn-primary btn-large"
 				><svg
@@ -1304,5 +1353,26 @@
 		.steps {
 			grid-template-columns: 1fr;
 		}
+	}
+	.dash-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+	}
+	.dash-icon {
+		width: 1.5em;
+		height: 1.5em;
+		border-radius: 50%;
+		object-fit: cover;
+		flex-shrink: 0;
+	}
+	.dash-icon-placeholder {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(255, 255, 255, 0.2);
+		font-size: 0.8em;
+		font-weight: 700;
 	}
 </style>

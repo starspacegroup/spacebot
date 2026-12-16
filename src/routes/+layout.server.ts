@@ -294,6 +294,27 @@ export async function load({ cookies, platform, url }) {
 		// Resolve guilds before returning so child server loaders always receive an array.
 		// Returning a Promise here can surface as runtime TypeErrors in routes that call
 		// array helpers such as .filter/.some/.find on parentData.adminGuilds.
+		if (url.pathname === '/') {
+			// Marketing home: the page itself doesn't need guilds, only the nav
+			// switcher does. Stream the list so the page renders without waiting on
+			// Discord; the layout fills the selector in (from a local cache first).
+			const streamed = buildAdminGuildsList(
+				accessToken,
+				botToken,
+				isSuperAdmin,
+				cookies
+			).catch(() => []);
+			return {
+				isLoggedIn: true,
+				isAdmin: true,
+				isSuperAdmin,
+				user,
+				adminGuilds: streamed,
+				selectedGuildId,
+				locale,
+			};
+		}
+
 		adminGuilds = await buildAdminGuildsList(accessToken, botToken, isSuperAdmin, cookies);
 
 		return {
