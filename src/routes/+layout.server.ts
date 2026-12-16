@@ -137,6 +137,7 @@ export async function load({ cookies, platform, url }) {
 	// grant — without guilds it renders "you don't administer any server" to
 	// everybody, which is what it did before this line included it.
 	const needsGuilds =
+		url.pathname === '/' ||
 		url.pathname.startsWith('/admin') ||
 		url.pathname.startsWith('/account') ||
 		url.pathname.startsWith('/connect');

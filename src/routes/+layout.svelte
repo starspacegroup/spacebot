@@ -245,7 +245,7 @@
 				>
 			</button>
 			<nav class="nav">
-				{#if page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin') && adminGuilds.length > 0}
+				{#if (page.url.pathname === '/' || (page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin'))) && adminGuilds.length > 0}
 					<ServerSelector guilds={adminGuilds} {selectedGuildId} />
 				{:else if showSelectorSkeleton}
 					<Skeleton width="11rem" height="2.25rem" radius="var(--radius-full)" />
