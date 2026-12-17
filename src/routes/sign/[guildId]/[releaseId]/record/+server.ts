@@ -1,6 +1,6 @@
 /**
  * A signer's own copy of what they signed. Only the signed-in member sees their own record.
- * GET shows it (print it to save as PDF); GET ?format=txt downloads it; POST withdraws consent
+ * GET shows it; GET ?format=pdf downloads a PDF certificate; GET ?format=txt downloads text; POST withdraws consent
  * to electronic records, which is noted and told to the hosts and does not undo the signature.
  */
 import { error, redirect } from '@sveltejs/kit';
@@ -14,7 +14,8 @@ import {
 } from '$lib/db/releases.js';
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { getEnv } from '$lib/env.js';
-import { escapeHtml, signedRecordText } from '$lib/server/release-record.js';
+import { escapeHtml, signedRecordPdf, signedRecordText } from '$lib/server/release-record.js';
+import { recordFileName } from '$lib/releases/certificate.js';
 
 async function load(event: any) {
 	const { params, cookies, platform, url } = event;
@@ -41,6 +42,22 @@ async function load(event: any) {
 
 export async function GET(event: any) {
 	const { db, release, sig, serverName } = await load(event);
+	if (event.url.searchParams.get('format') === 'pdf') {
+		const { bytes, input } = await signedRecordPdf(
+			db,
+			sig,
+			release,
+			serverName,
+			event.url.origin
+		);
+		return new Response(bytes, {
+			headers: {
+				'Content-Type': 'application/pdf',
+				'Content-Disposition': `attachment; filename="${recordFileName(input, 'pdf')}"`,
+				'Cache-Control': 'no-store',
+			},
+		});
+	}
 	const text = await signedRecordText(db, sig, release, serverName);
 	if (event.url.searchParams.get('format') === 'txt')
 		return new Response(text, {
@@ -62,7 +79,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#f4f4f6;color:#111;pad
 .bar{display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0}.small{font-size:.85rem;opacity:.75}
 @media print{.bar,form{display:none}}</style></head><body>
 <h1>${escapeHtml(release.name)}</h1>
-<div class="bar"><a href="?format=txt">Download as text</a><a href="#" onclick="window.print();return false">Print or save as PDF</a></div>
+<div class="bar"><a href="?format=pdf">Download certificate (PDF)</a><a href="?format=txt">Download as text</a><a href="#" onclick="window.print();return false">Print</a></div>
 <pre>${escapeHtml(text)}</pre>${withdrawn}</body></html>`;
 	return new Response(html, {
 		headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

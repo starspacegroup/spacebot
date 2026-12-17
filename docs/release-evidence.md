@@ -43,6 +43,28 @@ After signing, the bot sends a DM with a link to `/sign/<server>/<release>/recor
 
 **Withdraw consent to electronic records** on that page records the time, adds an audit line and tells the host channel that the signer wants a paper or other copy. It does not revoke the signature; revoking stays with `/release revoke` where the release allows it.
 
+## The certificate (PDF)
+
+A signed record is also made as a **PDF certificate** on the server (`src/lib/pdf.ts`, a small writer with
+no dependencies, so it runs on Workers; `src/lib/releases/certificate.ts` lays it out). It has the
+document, the signer, the signing and consent, the status, the hashes, and the text as shown. An
+**integrity** line says whether the stored text still hashes to the value taken at signing. The same
+record always gives the same bytes. Text uses the standard Helvetica and Courier fonts, so a character
+outside Windows-1252 (an emoji, say) prints as `?`; the plain-text copy keeps it.
+
+- Signer: **Download certificate (PDF)** on `/sign/<server>/<release>/record` (`?format=pdf`).
+- Owner: **PDF** beside each signature, and **Download all records (ZIP)** above the list
+  (`/admin/<server>/releases/<release>/records.zip`): a PDF and a text copy for each signature, a
+  manifest of hashes, and a readme. It takes the newest 100 at a time (`?offset=100` for the next),
+  and `?status=active|revoked|expired`. Each export is audited as `record_exported`.
+
+### Verifying a hash
+
+`/verify` takes the SHA-256 hash printed on a certificate and says whether SpaceBot holds a signature
+with it: which release and server, when, which version, and whether it still stands. It shows no
+personal details. The hash is the secret: it covers the text with the signer's own name filled in,
+and only a full 64-character hash is accepted.
+
 ## The owner's copy
 
 Each row in the signature list has a **Record** link to the same text, exported as a file by a full administrator (audited as `record_exported`). The CSV gained the new columns.
@@ -53,10 +75,9 @@ Privacy policy section 3.9 says what is kept. The IP address and browser are per
 
 ## Code and tests
 
-`src/lib/releases/record.ts` (pure: record text, consent wording, diff, cleaning), `src/lib/server/release-record.ts`, `src/routes/sign/[guildId]/[releaseId]/record/`, `src/routes/admin/[serverId]/releases/[releaseId]/signatures/[signatureId]/record/`. Tests: `src/tests/release-evidence.test.ts` (database and service, plus property tests: the record is stable and always carries the id and hash, a diff rebuilds both texts, cleaned values hold no control characters).
+`src/lib/releases/record.ts` (pure: record text, consent wording, diff, cleaning), `src/lib/releases/certificate.ts` and `src/lib/pdf.ts` (the PDF), `src/lib/zip.ts`, `src/lib/server/release-record.ts`, `src/routes/sign/[guildId]/[releaseId]/record/`, `src/routes/admin/[serverId]/releases/[releaseId]/signatures/[signatureId]/record/`. Tests: `src/tests/release-evidence.test.ts`, `src/tests/release-certificate.test.ts`, `src/tests/pdf-zip.test.ts` (database and service, plus property tests: the record is stable and always carries the id and hash, a diff rebuilds both texts, cleaned values hold no control characters).
 
 ## Not done
 
-- No PDF made on the server.
 - The Discord reading message shows an excerpt of long texts; the stored `rendered_text` is the full text, and the message links to the web page for the whole of it.
 - Nothing proves the Discord login itself beyond Discord's own sign-in; there is no second factor or email check.

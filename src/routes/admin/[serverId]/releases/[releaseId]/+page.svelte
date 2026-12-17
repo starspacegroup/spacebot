@@ -431,9 +431,14 @@
 	<section class="card">
 		<div class="split">
 			<h2>{tr('releases.signatures')} ({data.totalSignatures})</h2>
-			<a href="/admin/{data.serverId}/releases/{r.id}/signatures.csv"
-				>{tr('releases.exportCsv')}</a
-			>
+			<span class="links">
+				<a href="/admin/{data.serverId}/releases/{r.id}/signatures.csv"
+					>{tr('releases.exportCsv')}</a
+				>
+				<a href="/admin/{data.serverId}/releases/{r.id}/records.zip"
+					>{tr('releases.exportZip')}</a
+				>
+			</span>
 		</div>
 		{#each data.signatures as s (s.id)}
 			<div class="item">
@@ -445,6 +450,9 @@
 				</span>
 				<a href="/admin/{data.serverId}/releases/{r.id}/signatures/{s.id}/record"
 					>{tr('releases.record')}</a
+				>
+				<a href="/admin/{data.serverId}/releases/{r.id}/signatures/{s.id}/record?format=pdf"
+					>{tr('releases.recordPdf')}</a
 				>
 				{#if s.status === 'active'}
 					<form method="POST" action="?/revoke" use:enhance={done()}>
@@ -636,6 +644,12 @@
 		font: inherit;
 		resize: vertical;
 	}
+	.links {
+		display: flex;
+		gap: 1rem;
+		flex-wrap: wrap;
+	}
+
 	.split,
 	.item {
 		display: flex;

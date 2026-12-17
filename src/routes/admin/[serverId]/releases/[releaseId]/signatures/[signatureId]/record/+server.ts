@@ -4,7 +4,8 @@ import { audit, getRelease, getSignature, nowSeconds } from '$lib/db/releases.js
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { getEnv } from '$lib/env.js';
 import { requireFullAdmin } from '$lib/server/release-admin.js';
-import { signedRecordText } from '$lib/server/release-record.js';
+import { signedRecordPdf, signedRecordText } from '$lib/server/release-record.js';
+import { recordFileName } from '$lib/releases/certificate.js';
 
 export async function GET(event: any) {
 	const denied = await requireFullAdmin(event);
@@ -26,16 +27,26 @@ export async function GET(event: any) {
 		} catch {
 			// The name is only a label on the copy.
 		}
-	const text = await signedRecordText(db, sig, release, serverName);
+	const pdf = event.url.searchParams.get('format') === 'pdf';
+	const made = pdf ? await signedRecordPdf(db, sig, release, serverName, event.url.origin) : null;
+	const text = made ? '' : await signedRecordText(db, sig, release, serverName);
 	await audit(db, {
 		guildId: release.guildId,
 		releaseId: release.id,
 		userId: sig.userId,
 		actorId: event.cookies.get('discord_user_id') ?? null,
 		action: 'record_exported',
-		detail: `signature ${sig.id}`,
+		detail: `signature ${sig.id}${pdf ? ' (pdf)' : ''}`,
 		now: nowSeconds(),
 	});
+	if (made)
+		return new Response(made.bytes, {
+			headers: {
+				'Content-Type': 'application/pdf',
+				'Content-Disposition': `attachment; filename="${recordFileName(made.input, 'pdf')}"`,
+				'Cache-Control': 'no-store',
+			},
+		});
 	return new Response(text, {
 		headers: {
 			'Content-Type': 'text/plain; charset=utf-8',

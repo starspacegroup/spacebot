@@ -1026,6 +1026,21 @@ export async function getSignature(
 	return r ? rowToSignature(r) : null;
 }
 
+/**
+ * Signatures whose stored hash (of the text shown, or of the version) is `hash`. For the public
+ * verification page, which shows no personal data, so only a 64-hex hash is accepted.
+ */
+export async function findSignaturesByHash(db: any, hash: string): Promise<Signature[]> {
+	if (!/^[0-9a-f]{64}$/.test(hash)) return [];
+	const { results } = await db
+		.prepare(
+			'SELECT * FROM release_signatures WHERE rendered_hash = ? ORDER BY id DESC LIMIT 20'
+		)
+		.bind(hash)
+		.all();
+	return (results || []).map(rowToSignature);
+}
+
 /** The newest signature a person has made on a release, whatever its status. */
 export async function latestSignatureOf(
 	db: any,
