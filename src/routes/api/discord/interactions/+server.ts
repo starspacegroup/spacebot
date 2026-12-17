@@ -55,6 +55,7 @@ import {
 } from '$lib/server/stock-command.js';
 import { handlePersonalityCommand } from '$lib/server/personality-command.js';
 import { handleOldestCommand } from '$lib/server/oldest.js';
+import { handleWordGuessCommand, handleWordGuessModal } from '$lib/server/word-guess.js';
 import {
 	handleVoteDisconnectCommand,
 	handleVoteDisconnectComponent,
@@ -518,6 +519,11 @@ export async function POST({ request, platform: rawPlatform }) {
 			);
 		}
 
+		// `/wordguess`: a secret word the channel guesses, with hints on every guess (off until turned on).
+		if (data.name === 'wordguess' && guildId) {
+			return json(await handleWordGuessCommand(body, db));
+		}
+
 		// `/oldest`: a read over the member cache, answered at once.
 		if (data.name === 'oldest' && guildId) {
 			return json(await handleOldestCommand(body, db));
@@ -763,6 +769,9 @@ export async function POST({ request, platform: rawPlatform }) {
 
 	// Type 5: MODAL_SUBMIT - a form the bot opened with a type 9 response.
 	if (body.type === InteractionType.MODAL_SUBMIT) {
+		if (body.data?.custom_id === 'wordguess:set') {
+			return json(await handleWordGuessModal(body, db));
+		}
 		if (isReleaseComponent(body.data?.custom_id)) {
 			return json(
 				await handleReleaseModal(body, {

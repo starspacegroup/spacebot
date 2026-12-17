@@ -102,6 +102,10 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Announcement channel — a per-server channel, set on the Settings page, where SpaceBot posts
       global changes and important alerts; nothing posts to it yet (`docs/announcements.md`,
       migration 0089)
+- [x] Word guess — `/wordguess`: someone sets a secret word in a private form, the channel
+      guesses it and gets Wordle-style hints on every guess (green, yellow, grey, and what the
+      channel knows so far); six guesses each, one game per channel, 24 hours. Off until a
+      server turns it on (`docs/word-guess.md`, migration 0129)
 - [x] Vote to disconnect — `/votedisconnect user:`: people in a voice channel vote to
       disconnect one of them; a strict majority of the others (at least two) passes it, two minute
       window, cooldowns, never the owner or an Administrator. Off until a server turns it on
