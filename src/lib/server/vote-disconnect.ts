@@ -10,6 +10,7 @@
 
 import { log } from '../log.js';
 import { getCommandByName } from '../db/commands.js';
+import { logEvent } from '../db/logger.js';
 
 const EPHEMERAL = 64;
 const RESPOND_MESSAGE = 4;
@@ -59,6 +60,7 @@ interface VoteRow {
 	channel_id: string;
 	target_id: string;
 	starter_id: string;
+	message_id: string | null;
 	status: string;
 	created_at: string;
 	expires_at: string;
@@ -178,7 +180,11 @@ function isAdministrator(permissions: unknown): boolean {
 	}
 }
 
-export async function handleVoteDisconnectCommand(body: any, db: any) {
+export async function handleVoteDisconnectCommand(
+	body: any,
+	db: any,
+	schedule?: (work: Promise<unknown>) => void
+) {
 	const guildId = body.guild_id;
 	if (!guildId) return say('/votedisconnect only works inside a server.');
 	if (!db) return say('The database is not available right now.');
@@ -260,6 +266,31 @@ export async function handleVoteDisconnectCommand(body: any, db: any) {
 
 	const vote = (await getVote(db, id)) as VoteRow;
 	const { yes, no } = await tally(db, id, electorate);
+
+	// The card is the interaction's own reply, so its message id only exists once Discord has
+	// posted it. Fetch it after the reply goes back, so the sweep can close the card at expiry.
+	if (schedule && body.application_id && body.token) {
+		schedule(
+			(async () => {
+				try {
+					const res = await fetch(
+						`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`
+					);
+					if (!res.ok) throw new Error(`@original ${res.status}`);
+					const msg: any = await res.json();
+					if (msg?.id)
+						await db
+							.prepare('UPDATE vote_disconnects SET message_id = ? WHERE id = ?')
+							.bind(String(msg.id), id)
+							.run();
+				} catch (err: any) {
+					log.warn(
+						`[VoteDisconnect] Could not resolve the card for #${id}: ${err?.message}`
+					);
+				}
+			})()
+		);
+	}
 	return { type: RESPOND_MESSAGE, data: openCard(vote, electorate.length, yes, no) };
 }
 
@@ -279,6 +310,13 @@ export async function handleVoteDisconnectComponent(body: any, db: any, discord?
 	const update = (data: any) => ({ type: RESPOND_UPDATE, data });
 
 	if (vote.status !== 'open') return say('That vote has already closed.');
+	if (!vote.message_id && body.message?.id)
+		await db
+			.prepare(
+				'UPDATE vote_disconnects SET message_id = ? WHERE id = ? AND message_id IS NULL'
+			)
+			.bind(String(body.message.id), id)
+			.run();
 	const expired = new Date(vote.expires_at.replace(' ', 'T') + 'Z').getTime() <= Date.now();
 	if (expired) {
 		if (await setStatus(db, id, 'expired'))
@@ -315,6 +353,7 @@ export async function handleVoteDisconnectComponent(body: any, db: any, discord?
 	// Passed: close it first so a second press cannot disconnect twice.
 	if (!(await setStatus(db, id, 'passed'))) return say('That vote has already closed.');
 	const outcome = await disconnectTarget(discord, vote);
+	await logPassed(db, vote, outcome, { yes, no, eligible: electorate.length });
 	if (outcome === 'error') {
 		await db
 			.prepare(`UPDATE vote_disconnects SET status = 'error' WHERE id = ?`)
@@ -353,4 +392,64 @@ async function disconnectTarget(discord: any, vote: VoteRow): Promise<'done' | '
 		log.error('[VoteDisconnect] disconnect failed:', err?.message || err);
 		return 'error';
 	}
+}
+
+// ---------------------------------------------------------------------------
+// The log, and the sweep that closes votes nobody pressed again
+// ---------------------------------------------------------------------------
+
+/** One Logs entry per vote that ended in a disconnect (or tried to). */
+async function logPassed(
+	db: any,
+	vote: VoteRow,
+	result: 'done' | 'gone' | 'error',
+	counts: { yes: number; no: number; eligible: number }
+) {
+	await logEvent(db, {
+		guild_id: vote.guild_id,
+		event_type: 'MEMBER_VOTE_DISCONNECT',
+		event_category: 'moderation',
+		actor_id: vote.starter_id,
+		target_id: vote.target_id,
+		channel_id: vote.channel_id,
+		details: {
+			source: 'vote',
+			result:
+				result === 'done' ? 'disconnected' : result === 'gone' ? 'already_left' : 'failed',
+			yes: counts.yes,
+			no: counts.no,
+			eligible: counts.eligible,
+		},
+	}).catch(() => {});
+}
+
+/**
+ * Close open votes whose two minutes are up and edit their cards, so a card nobody touches does
+ * not sit open. Rides the minute quorum sweep. A card whose message id never arrived is closed in
+ * the table and left alone in the channel; its buttons then answer "already closed".
+ */
+export async function sweepVoteDisconnects(db: any, discord: any) {
+	const summary = { closed: 0, failed: 0 };
+	if (!db) return summary;
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM vote_disconnects WHERE status = 'open' AND expires_at <= datetime('now')`
+		)
+		.all();
+	for (const vote of (results || []) as VoteRow[]) {
+		if (!(await setStatus(db, vote.id, 'expired'))) continue;
+		summary.closed += 1;
+		if (!vote.message_id) continue;
+		try {
+			await discord?.channels.editMessage(
+				vote.channel_id,
+				vote.message_id,
+				closedCard(vote, 'ran out of time, nobody was disconnected.')
+			);
+		} catch (err: any) {
+			summary.failed += 1;
+			log.warn(`[VoteDisconnect] Could not close card for #${vote.id}: ${err?.message}`);
+		}
+	}
+	return summary;
 }

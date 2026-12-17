@@ -13,10 +13,12 @@ channel are the electorate. It disconnects, nothing more: the person can rejoin.
    A second press changes the vote.
 3. It **passes** when Disconnect votes reach a strict majority of the electorate (everyone in the
    channel except the target and bots), and never fewer than two. SpaceBot then asks Discord where
-   the person is now and disconnects them (audit log reason names the starter).
+   the person is now and disconnects them (audit log reason names the starter). A passed vote is one entry in **Logs** (`MEMBER_VOTE_DISCONNECT`,
+   moderation category, the starter as actor) and shows on the member's card, so automations and
+   the log channel see it like any moderation event.
 4. It **fails** as soon as the bar is out of reach, and the card says the person stays.
-5. It **closes after two minutes**. There is no sweep: the card closes the next time someone
-   presses a button on it, and says nobody was disconnected.
+5. It **closes after two minutes** and the card says nobody was disconnected. The minute
+   quorum sweep edits the card; a press on an expired card closes it too.
 
 The electorate is recounted on every press from the live voice roster. Someone who leaves stops
 counting, and so does their vote.
@@ -38,4 +40,4 @@ property-tested), wired in `src/routes/api/discord/interactions/+server.ts` (com
 buttons). Migration `0128_vote_disconnect.sql`: the built-in command and tables `vote_disconnects`
 and `vote_disconnect_ballots` (removed with the server). Tests: `src/tests/vote-disconnect.test.ts`.
 
-Not yet: a per-server threshold or window, and a log entry for passed votes.
+Not yet: a per-server threshold or window.

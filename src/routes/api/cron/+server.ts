@@ -19,6 +19,7 @@ import { processScheduledMessages } from '$lib/db/scheduled-messages.js';
 import { processAnniversaryTimelines } from '$lib/db/anniversary-timeline.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
+import { sweepVoteDisconnects } from '$lib/server/vote-disconnect.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
 import { drainRenames } from '$lib/automation/channel-rename.js';
 import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
@@ -581,6 +582,11 @@ export async function POST({ request, cookies, platform }) {
 				throw new Error('Bot token not configured');
 			}
 			result = await sweepQuorum(db, botToken);
+			// Its own failure must not fail the Quorum sweep: that one closes questions.
+			const votes = await sweepVoteDisconnects(db, createDiscordRestClient(botToken)).catch(
+				(err: any) => ({ error: String(err?.message ?? err) })
+			);
+			result = { ...result, voteDisconnect: votes };
 		} else if (jobName === 'sweep_timebox') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');

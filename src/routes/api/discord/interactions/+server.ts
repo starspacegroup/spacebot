@@ -507,7 +507,15 @@ export async function POST({ request, platform: rawPlatform }) {
 
 		// `/votedisconnect`: voice channel members vote to disconnect one of them (off until turned on).
 		if (data.name === 'votedisconnect' && guildId) {
-			return json(await handleVoteDisconnectCommand(body, db));
+			return json(
+				await handleVoteDisconnectCommand(body, db, (work) => {
+					if (platform?.context?.waitUntil) platform.context.waitUntil(work);
+					else
+						work.catch((err) =>
+							log.error('[VoteDisconnect] after-reply work failed:', err)
+						);
+				})
+			);
 		}
 
 		// `/oldest`: a read over the member cache, answered at once.

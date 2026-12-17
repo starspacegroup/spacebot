@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS vote_disconnects (
     channel_id TEXT NOT NULL,
     target_id TEXT NOT NULL,
     starter_id TEXT NOT NULL,
+    -- the card's message, filled in once Discord has posted it (the sweep edits it at expiry)
+    message_id TEXT DEFAULT NULL,
     -- open | passed | failed | expired | error
     status TEXT NOT NULL DEFAULT 'open',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

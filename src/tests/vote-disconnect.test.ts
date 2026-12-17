@@ -12,6 +12,7 @@ import {
 	MIN_ELECTORATE,
 	handleVoteDisconnectCommand,
 	handleVoteDisconnectComponent,
+	sweepVoteDisconnects,
 	verdict,
 	votesNeeded,
 } from '../lib/server/vote-disconnect.js';
@@ -71,6 +72,13 @@ const SCHEMA = `
 CREATE TABLE live_voice_states (guild_id TEXT, user_id TEXT, channel_id TEXT, PRIMARY KEY (guild_id, user_id));
 CREATE TABLE guild_members_cache (guild_id TEXT, user_id TEXT, is_bot INTEGER DEFAULT 0, PRIMARY KEY (guild_id, user_id));
 CREATE TABLE guild_metadata (guild_id TEXT PRIMARY KEY, owner_id TEXT);
+CREATE TABLE guild_settings (guild_id TEXT PRIMARY KEY, excluded_categories TEXT);
+CREATE TABLE event_logs (
+	id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, event_type TEXT, event_category TEXT,
+	actor_id TEXT, actor_name TEXT, actor_is_bot INTEGER, actor_avatar TEXT, actor_discriminator TEXT,
+	target_id TEXT, target_name TEXT, target_avatar TEXT, channel_id TEXT, channel_name TEXT,
+	details TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
 `;
 const TABLES = readFileSync('migrations/0128_vote_disconnect.sql', 'utf8').slice(
 	readFileSync('migrations/0128_vote_disconnect.sql', 'utf8').indexOf(
@@ -257,5 +265,50 @@ describe('the buttons', () => {
 		expect(
 			text(await handleVoteDisconnectComponent(press(2, 'yes'), gone, fakeDiscord(false)))
 		).toContain('already left');
+	});
+});
+
+describe('accessories', () => {
+	it('writes one Logs entry when a vote passes', async () => {
+		const db = world([1, 2, 3, 4]);
+		await handleVoteDisconnectCommand(cmd(1, 4), db);
+		await handleVoteDisconnectComponent(press(2, 'yes'), db, fakeDiscord());
+		const rows = (await db.prepare('SELECT * FROM event_logs').all()).results as any[];
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			event_type: 'MEMBER_VOTE_DISCONNECT',
+			event_category: 'moderation',
+			actor_id: user(1),
+			target_id: user(4),
+			channel_id: VC,
+		});
+		expect(JSON.parse(rows[0].details)).toMatchObject({ result: 'disconnected', yes: 2 });
+	});
+
+	it('remembers the card from the first button press', async () => {
+		const db = world([1, 2, 3, 4, 5]);
+		await handleVoteDisconnectCommand(cmd(1, 5), db);
+		const withMessage = { ...press(2, 'no'), message: { id: '555' } };
+		await handleVoteDisconnectComponent(withMessage, db, fakeDiscord());
+		const row: any = await db.prepare('SELECT message_id FROM vote_disconnects').first();
+		expect(row.message_id).toBe('555');
+	});
+
+	it('the sweep closes expired votes and edits their cards, once', async () => {
+		const db = world([1, 2, 3, 4]);
+		await handleVoteDisconnectCommand(cmd(1, 4), db);
+		db.exec(`UPDATE vote_disconnects SET message_id = '777'`);
+		const edits: any[] = [];
+		const discord = { channels: { editMessage: async (...a: any[]) => void edits.push(a) } };
+		expect(await sweepVoteDisconnects(db, discord)).toEqual({ closed: 0, failed: 0 });
+		db.exec(`UPDATE vote_disconnects SET expires_at = datetime('now', '-5 seconds')`);
+		expect(await sweepVoteDisconnects(db, discord)).toEqual({ closed: 1, failed: 0 });
+		expect(edits).toHaveLength(1);
+		expect(edits[0][0]).toBe(VC);
+		expect(edits[0][1]).toBe('777');
+		expect(edits[0][2].content).toContain('ran out of time');
+		expect(edits[0][2].components[0].components.every((c: any) => c.disabled)).toBe(true);
+		expect(await sweepVoteDisconnects(db, discord)).toEqual({ closed: 0, failed: 0 });
+		expect(edits).toHaveLength(1);
 	});
 });
