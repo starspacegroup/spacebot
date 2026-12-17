@@ -8,6 +8,10 @@ vi.mock('../lib/db/commands.js', () => ({
 	getCommandByName: async () => (enabled.on ? { name: 'votedisconnect' } : null),
 }));
 
+beforeEach(() => {
+	enabled.on = true;
+});
+
 import {
 	MIN_ELECTORATE,
 	handleVoteDisconnectCommand,
@@ -265,6 +269,18 @@ describe('the buttons', () => {
 		expect(
 			text(await handleVoteDisconnectComponent(press(2, 'yes'), gone, fakeDiscord(false)))
 		).toContain('already left');
+	});
+});
+
+describe('footguns', () => {
+	it('stops a vote in flight when the command is switched off', async () => {
+		const db = world([1, 2, 3, 4]);
+		await handleVoteDisconnectCommand(cmd(1, 4), db);
+		enabled.on = false;
+		const discord = fakeDiscord();
+		const r: any = await handleVoteDisconnectComponent(press(2, 'yes'), db, discord);
+		expect(text(r)).toContain('turned off');
+		expect(discord.calls).toHaveLength(0);
 	});
 });
 

@@ -155,6 +155,16 @@
 		}
 	});
 	$effect(() => {
+		// A signed-out browser keeps no list of someone's servers (shared computers).
+		if (!isLoggedIn) {
+			try {
+				localStorage.removeItem(GUILD_CACHE_KEY);
+			} catch {
+				// storage blocked
+			}
+		}
+	});
+	$effect(() => {
 		const raw: any = data?.adminGuilds;
 		if (!raw) {
 			adminGuilds = [];
@@ -162,23 +172,42 @@
 			return;
 		}
 		if (typeof raw?.then === 'function') {
-			// Streamed Promise — page already rendered, now fill in the guild list
+			// Streamed Promise — page already rendered, now fill in the guild list.
+			// `stale` stops a slow answer from an earlier navigation overwriting a newer one.
+			let stale = false;
 			guildsPending = true;
 			raw.then((guilds) => {
-				adminGuilds = guilds ?? [];
-				writeGuildCache(user?.id, adminGuilds);
+				if (stale) return;
+				// An empty answer is also what a Discord timeout falls back to, so it must not
+				// wipe a list we already have (or the saved copy). A real list replaces both.
+				if (guilds?.length) {
+					adminGuilds = guilds;
+					writeGuildCache(
+						untrack(() => user?.id),
+						guilds
+					);
+				} else if (untrack(() => adminGuilds.length) === 0) {
+					adminGuilds = [];
+				}
 			})
 				.catch(() => {
-					adminGuilds = [];
+					if (!stale && untrack(() => adminGuilds.length) === 0) adminGuilds = [];
 				})
 				.finally(() => {
-					guildsPending = false;
+					if (!stale) guildsPending = false;
 				});
+			return () => {
+				stale = true;
+			};
 		} else {
 			// Already resolved array (dev bypass, first-ever visit, or non-admin page)
 			adminGuilds = raw;
 			guildsPending = false;
-			if (raw.length) writeGuildCache(user?.id, raw);
+			if (raw.length)
+				writeGuildCache(
+					untrack(() => user?.id),
+					raw
+				);
 		}
 	});
 

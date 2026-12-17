@@ -310,6 +310,9 @@ export async function handleVoteDisconnectComponent(body: any, db: any, discord?
 	const update = (data: any) => ({ type: RESPOND_UPDATE, data });
 
 	if (vote.status !== 'open') return say('That vote has already closed.');
+	// Turning the command off stops votes already in flight, not just new ones.
+	if (!(await getCommandByName(db, 'votedisconnect', vote.guild_id)))
+		return say('/votedisconnect has been turned off in this server.');
 	if (!vote.message_id && body.message?.id)
 		await db
 			.prepare(
