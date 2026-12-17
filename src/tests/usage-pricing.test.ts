@@ -63,7 +63,7 @@ describe('usage accounts: no plan, a switch and a monthly cap', () => {
 	const mk = async () => {
 		const { d1 } = await import('./helpers/d1-sqlite.js');
 		return d1(
-			['migrations/0127_release_rooms.sql', 'migrations/0128_release_signature_evidence.sql'],
+			['migrations/0127_release_rooms.sql', 'migrations/0130_release_signature_evidence.sql'],
 			{
 				'migrations/0127_release_rooms.sql': '-- /release, OFF until',
 			}

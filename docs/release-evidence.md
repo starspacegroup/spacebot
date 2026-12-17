@@ -18,7 +18,7 @@ A signature copies the other party and governing law at signing time, so editing
 
 ## What a signature keeps
 
-Written once, in `release_signatures` (migration 0128):
+Written once, in `release_signatures` (migration 0130):
 
 | Kept                               | Why                                                                   |
 | ---------------------------------- | --------------------------------------------------------------------- |

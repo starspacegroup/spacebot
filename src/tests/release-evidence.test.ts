@@ -30,7 +30,7 @@ const CUT = { 'migrations/0127_release_rooms.sql': '-- /release, OFF until' };
 const MIGS = [
 	'migrations/0041_live_voice_states.sql',
 	'migrations/0127_release_rooms.sql',
-	'migrations/0128_release_signature_evidence.sql',
+	'migrations/0130_release_signature_evidence.sql',
 ];
 
 function rest() {
