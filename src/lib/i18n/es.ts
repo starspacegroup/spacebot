@@ -989,6 +989,10 @@ export const es: Record<string, string> = {
 	'adash.links.releases': 'Salas con autorización',
 	'adash.links.releasesDesc':
 		'Salas que piden una autorización firmada antes de entrar, con sala verde y sala de selección.',
+	'releases.jump': 'Secciones',
+	'releases.jumpText': 'Texto',
+	'sign.textLabel': 'Texto a firmar',
+	'sign.signing': 'Firmando…',
 	'adash.links.contracts': 'Contratos',
 	'adash.links.contractsDesc':
 		'Envía un acuerdo a personas concretas, recoge firmas escritas y guarda un certificado de quién firmó qué.',

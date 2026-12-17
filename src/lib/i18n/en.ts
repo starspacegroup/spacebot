@@ -973,6 +973,10 @@ export const en: Record<string, string> = {
 	'adash.links.releases': 'Release Rooms',
 	'adash.links.releasesDesc':
 		'Rooms that need a signed release before anyone joins, with a green room and screening room.',
+	'releases.jump': 'Sections',
+	'releases.jumpText': 'Text',
+	'sign.textLabel': 'Text to sign',
+	'sign.signing': 'Signing…',
 	'adash.links.contracts': 'Contracts',
 	'adash.links.contractsDesc':
 		'Send an agreement to named people, collect typed signatures, and keep a certificate of who signed what.',

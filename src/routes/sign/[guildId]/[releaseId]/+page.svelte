@@ -44,7 +44,7 @@
 					<dd>{data.governingLaw}</dd>{/if}
 			</dl>
 		{/if}
-		<article class="text">{data.text}</article>
+		<article class="text" tabindex="0" aria-label={tr('sign.textLabel')}>{data.text}</article>
 		{#if data.recordingNotice}<p class="notice">🔴 {data.recordingNotice}</p>{/if}
 
 		{#if !justSigned && !data.signed && !data.blocked}
@@ -100,7 +100,9 @@
 				>
 				{#if data.captureNetwork}<p class="sub">{tr('sign.networkNotice')}</p>{/if}
 				{#if form && !form.success}<p class="warn" role="alert">{form.message}</p>{/if}
-				<button class="primary" type="submit" disabled={busy}>{tr('sign.button')}</button>
+				<button class="primary" type="submit" disabled={busy} aria-busy={busy}>
+					{busy ? tr('sign.signing') : tr('sign.button')}
+				</button>
 			</form>
 		{/if}
 	{/if}
@@ -121,6 +123,14 @@
 	}
 	.econsent {
 		align-items: flex-start;
+	}
+	@media (max-width: 40rem) {
+		.text {
+			max-height: none;
+		}
+		.primary {
+			align-self: stretch;
+		}
 	}
 	.page {
 		max-width: 44rem;

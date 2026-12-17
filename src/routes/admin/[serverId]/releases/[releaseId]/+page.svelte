@@ -50,7 +50,17 @@
 		{#if !data.featureOn}<p class="notice">{tr('releases.featureOffNotice')}</p>{/if}
 	</header>
 
-	<form class="card" method="POST" action="?/save" use:enhance={done()}>
+	<nav class="jump" aria-label={tr('releases.jump')}>
+		<a href="#rules">{tr('releases.rules')}</a>
+		<a href="#text">{tr('releases.jumpText')}</a>
+		<a href="#rooms">{tr('releases.rooms')}</a>
+		<a href="#panel">{tr('releases.panel')}</a>
+		<a href="#signatures">{tr('releases.signatures')}</a>
+		<a href="#sessions">{tr('releases.sessions')}</a>
+		<a href="#audit">{tr('releases.audit')}</a>
+	</nav>
+
+	<form id="rules" class="card" method="POST" action="?/save" use:enhance={done()}>
 		<h2>{tr('releases.rules')}</h2>
 		<div class="row">
 			<label class="field"
@@ -349,10 +359,12 @@
 				maxlength="300"
 			/></label
 		>
-		<button class="primary" type="submit">{tr('releases.save')}</button>
+		<div class="savebar">
+			<button class="primary" type="submit">{tr('releases.save')}</button>
+		</div>
 	</form>
 
-	<form class="card" method="POST" action="?/text" use:enhance={done()}>
+	<form id="text" class="card" method="POST" action="?/text" use:enhance={done()}>
 		<h2>
 			{tr('releases.text')}
 			{#if latest}<small>v{latest.version}</small>{/if}
@@ -390,7 +402,7 @@
 		</section>
 	{/if}
 
-	<form class="card" method="POST" action="?/rooms" use:enhance={done()}>
+	<form id="rooms" class="card" method="POST" action="?/rooms" use:enhance={done()}>
 		<h2>{tr('releases.rooms')}</h2>
 		<p class="sub">{tr('releases.roomsHelp')}</p>
 		<div class="row">
@@ -414,7 +426,7 @@
 		<button class="primary" type="submit">{tr('releases.saveRooms')}</button>
 	</form>
 
-	<section class="card">
+	<section id="panel" class="card">
 		<h2>{tr('releases.panel')}</h2>
 		<form class="inline" method="POST" action="?/panel" use:enhance={done()}>
 			<select name="channelId" required>
@@ -428,7 +440,7 @@
 		</form>
 	</section>
 
-	<section class="card">
+	<section id="signatures" class="card">
 		<div class="split">
 			<h2>{tr('releases.signatures')} ({data.totalSignatures})</h2>
 			<span class="links">
@@ -488,7 +500,7 @@
 		</section>
 	{/if}
 
-	<section class="card">
+	<section id="sessions" class="card">
 		<h2>{tr('releases.sessions')}</h2>
 		<p class="sub">{tr('releases.sessionsHelp')}</p>
 		{#each data.sessions as s (s.id)}
@@ -523,7 +535,7 @@
 		{/if}
 	</section>
 
-	<section class="card">
+	<section id="audit" class="card">
 		<h2>{tr('releases.audit')}</h2>
 		<ul class="log">
 			{#each data.audit as a (a.id)}<li>
@@ -695,5 +707,37 @@
 		margin: 0;
 		padding-left: 1rem;
 		font-size: 0.9rem;
+	}
+	.jump {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		display: flex;
+		gap: var(--space-2);
+		flex-wrap: wrap;
+		padding: var(--space-2) 0;
+		background: var(--color-background);
+		border-bottom: 1px solid var(--color-border);
+	}
+	.jump a {
+		padding: var(--space-1) var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full);
+		text-decoration: none;
+		color: inherit;
+		font-size: 0.9rem;
+	}
+	.jump a:hover {
+		border-color: var(--color-primary);
+	}
+	.card {
+		scroll-margin-top: 4rem;
+	}
+	.savebar {
+		position: sticky;
+		bottom: 0;
+		padding: var(--space-3) 0;
+		background: var(--color-surface);
+		border-top: 1px solid var(--color-border);
 	}
 </style>
