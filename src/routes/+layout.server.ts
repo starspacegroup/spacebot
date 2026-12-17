@@ -177,6 +177,7 @@ export async function load({ cookies, platform, url }) {
 	// grant — without guilds it renders "you don't administer any server" to
 	// everybody, which is what it did before this line included it.
 	const needsGuilds =
+		url.pathname === '/' ||
 		url.pathname.startsWith('/admin') ||
 		url.pathname.startsWith('/account') ||
 		url.pathname.startsWith('/connect');
@@ -351,6 +352,29 @@ export async function load({ cookies, platform, url }) {
 		// Resolve guilds before returning so child server loaders always receive an array.
 		// Returning a Promise here can surface as runtime TypeErrors in routes that call
 		// array helpers such as .filter/.some/.find on parentData.adminGuilds.
+		if (url.pathname === '/') {
+			// Marketing home: the page itself doesn't need guilds, only the nav
+			// switcher does. Stream the list so the page renders without waiting on
+			// Discord; the layout fills the selector in (from a local cache first).
+			const streamed = buildAdminGuildsList(
+				accessToken,
+				botToken,
+				isSuperAdmin,
+				cookies,
+				(guilds, botIds) =>
+					recordUserGuilds((platform as any)?.env?.DB, userId, guilds, botIds)
+			).catch(() => []);
+			return {
+				isLoggedIn: true,
+				isAdmin: true,
+				isSuperAdmin,
+				user,
+				adminGuilds: streamed,
+				selectedGuildId,
+				locale,
+			};
+		}
+
 		adminGuilds = await buildAdminGuildsList(
 			accessToken,
 			botToken,

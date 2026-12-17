@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, setContext } from 'svelte';
 	import '$lib/styles/global.css';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import UserMenu from '$lib/components/UserMenu.svelte';
@@ -126,6 +126,34 @@
 	const memberGuilds = $derived(data?.memberGuilds ?? []);
 	const selectorGuilds = $derived([...adminGuilds, ...memberGuilds]);
 	let guildsPending = $state(false);
+	// Lets pages (e.g. the home "Go to Dashboard" button) read the live guild list.
+	setContext('spacebot:guilds', () => adminGuilds);
+
+	// Stale-while-revalidate for the server switcher: paint the last known list
+	// from localStorage immediately, then replace it once the fresh list arrives.
+	const GUILD_CACHE_KEY = 'spacebot_guilds_v1';
+	function readGuildCache(userId: string | undefined) {
+		try {
+			const c = JSON.parse(localStorage.getItem(GUILD_CACHE_KEY) ?? 'null');
+			return c && c.userId === userId && Array.isArray(c.guilds) ? c.guilds : [];
+		} catch {
+			return [];
+		}
+	}
+	function writeGuildCache(userId: string | undefined, guilds: any[]) {
+		try {
+			localStorage.setItem(GUILD_CACHE_KEY, JSON.stringify({ userId, guilds }));
+		} catch {
+			// storage full or blocked — cache is optional
+		}
+	}
+	$effect(() => {
+		const uid = untrack(() => user?.id);
+		if (uid && untrack(() => adminGuilds.length) === 0) {
+			const cached = readGuildCache(uid);
+			if (cached.length) adminGuilds = cached;
+		}
+	});
 	$effect(() => {
 		const raw: any = data?.adminGuilds;
 		if (!raw) {
@@ -138,6 +166,7 @@
 			guildsPending = true;
 			raw.then((guilds) => {
 				adminGuilds = guilds ?? [];
+				writeGuildCache(user?.id, adminGuilds);
 			})
 				.catch(() => {
 					adminGuilds = [];
@@ -149,16 +178,28 @@
 			// Already resolved array (dev bypass, first-ever visit, or non-admin page)
 			adminGuilds = raw;
 			guildsPending = false;
+			if (raw.length) writeGuildCache(user?.id, raw);
 		}
+	});
+
+	// False during SSR and hydration, true once mounted: the home page reserves the
+	// selector's space until then so the nav doesn't shift.
+	let mounted = $state(false);
+	$effect(() => {
+		mounted = true;
 	});
 
 	// Show the server-selector skeleton only while the streamed guild list is in flight
 	// on an admin (non-superadmin) route — a real loading state, not a permanent fallback.
 	const showSelectorSkeleton = $derived(
-		guildsPending &&
-			adminGuilds.length === 0 &&
-			page.url.pathname.startsWith('/admin') &&
-			!page.url.pathname.startsWith('/admin/superadmin')
+		adminGuilds.length === 0 &&
+			(page.url.pathname === '/'
+				? // Home streams guilds: reserve the space during SSR/hydration too,
+					// so the nav doesn't shift when the selector appears.
+					isLoggedIn && (!mounted || guildsPending)
+				: guildsPending &&
+					page.url.pathname.startsWith('/admin') &&
+					!page.url.pathname.startsWith('/admin/superadmin'))
 	);
 
 	// Only show login button after initialization to prevent flash
@@ -256,7 +297,7 @@
 				>
 			</button>
 			<nav class="nav">
-				{#if page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin') && selectorGuilds.length > 0}
+				{#if (page.url.pathname === '/' || (page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin'))) && selectorGuilds.length > 0}
 					<ServerSelector guilds={selectorGuilds} {selectedGuildId} />
 				{:else if showSelectorSkeleton}
 					<Skeleton width="11rem" height="2.25rem" radius="var(--radius-full)" />
