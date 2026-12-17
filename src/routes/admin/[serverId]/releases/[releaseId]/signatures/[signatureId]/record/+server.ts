@@ -40,7 +40,7 @@ export async function GET(event: any) {
 		now: nowSeconds(),
 	});
 	if (made)
-		return new Response(made.bytes, {
+		return new Response(made.bytes as unknown as BodyInit, {
 			headers: {
 				'Content-Type': 'application/pdf',
 				'Content-Disposition': `attachment; filename="${recordFileName(made.input, 'pdf')}"`,

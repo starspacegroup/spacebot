@@ -50,7 +50,7 @@ export async function GET(event: any) {
 			serverName,
 			event.url.origin
 		);
-		return new Response(bytes, {
+		return new Response(bytes as unknown as BodyInit, {
 			headers: {
 				'Content-Type': 'application/pdf',
 				'Content-Disposition': `attachment; filename="${recordFileName(input, 'pdf')}"`,

@@ -98,7 +98,7 @@ export async function GET(event: any) {
 		detail: `zip of ${rows.length}${status ? ` (${status})` : ''} from ${offset}`,
 		now: nowSeconds(),
 	});
-	return new Response(buildZip(files), {
+	return new Response(buildZip(files) as unknown as BodyInit, {
 		headers: {
 			'Content-Type': 'application/zip',
 			'Content-Disposition': `attachment; filename="release-${release.id}-records${offset ? `-from-${offset}` : ''}.zip"`,
