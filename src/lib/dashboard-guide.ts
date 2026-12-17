@@ -271,6 +271,12 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 				'podcast release consent signature waiver recording green room screening guest',
 		});
 		community.push({
+			id: 'contracts',
+			icon: '✍️',
+			href: `${base}/contracts`,
+			keywords: 'contract agreement sign signature nda esign document sponsor',
+		});
+		community.push({
 			id: 'listing',
 			icon: '🪐',
 			href: `${base}/listing`,

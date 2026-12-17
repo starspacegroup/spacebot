@@ -20,6 +20,8 @@ const OUTSIDE_ADMIN: Record<string, string> = {
 	'sign/[guildId]/[releaseId]/+page.server.ts':
 		'a member signs for themselves: the action needs a signed-in account and reads their roles from Discord',
 	'ideas/+page.server.ts': 'the public idea box: any signed-in member may post, rate limited',
+	'contract/[token]/+page.server.ts':
+		'a signer signs with their secret link (256 random bits, only its hash is stored); a login-bound signer must also be that Discord account',
 	'verify/+page.server.ts':
 		'the hash form only redirects to /verify/<hash>: it reads and changes nothing',
 };

@@ -20,6 +20,7 @@ import { processAnniversaryTimelines } from '$lib/db/anniversary-timeline.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepVoteDisconnects } from '$lib/server/vote-disconnect.js';
+import { sweepContracts } from '$lib/server/contract-service.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
 import { drainRenames } from '$lib/automation/channel-rename.js';
 import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
@@ -587,6 +588,13 @@ export async function POST({ request, cookies, platform }) {
 				(err: any) => ({ error: String(err?.message ?? err) })
 			);
 			result = { ...result, voteDisconnect: votes };
+			// Likewise: a contract sweep failing must not hold up the others.
+			const contracts = await sweepContracts({
+				db,
+				rest: createDiscordRestClient(botToken),
+				origin: new URL(request.url).origin,
+			}).catch((err: any) => ({ error: String(err?.message ?? err) }));
+			result = { ...result, contracts };
 		} else if (jobName === 'sweep_timebox') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');

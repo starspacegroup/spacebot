@@ -457,13 +457,20 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       cost plus 20% under a monthly cap the owner sets (nothing charges yet). Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
-- [~] **Release evidence** (built 2026-12-13 on `feat/esign-evidence`, migration 0130, `docs/release-evidence.md`) —
-  a signature keeps who signed, the exact text shown and its hash, how they agreed to sign
-  electronically (a required box on the web, a notice on Discord), and optionally the IP
-  address and browser. The signer gets a DM link to their own copy (view, text download,
-  print to PDF, withdraw consent); the owner sets the other party and governing law, sees a
-  diff between versions and can export each record. Not built: a server-made PDF, a second
-  login factor.
+- [x] **Release evidence** (built 2026-12-13, merged 2026-12-17, migration 0130, `docs/release-evidence.md`) —
+      a signature keeps who signed, the exact text shown and its hash, how they agreed to sign
+      electronically (a required box on the web, a notice on Discord), and optionally the IP
+      address and browser. The signer gets a DM link to their own copy (view, text download,
+      PDF, withdraw consent); the owner sets the other party and governing law, sees a diff
+      between versions, and exports each record as a PDF certificate, or all of them as a ZIP
+      or CSV. `/verify/<hash>` confirms a signature exists, with no personal data. Not built: a
+      second login factor.
+- [x] **Contracts** (built 2026-12-17, migration 0131, `docs/contracts.md`) — a general
+      signing flow: send an agreement to named signers (in order or all at once), each with a
+      secret link (only its hash is stored), questions to answer, a typed signature and an
+      electronic-consent tick. Deadlines, reminders, decline, withdraw, templates, copies, a
+      completion certificate (PDF), a signers CSV, and `/verify`. Not built: drawn signatures,
+      uploaded PDFs, email delivery.
 - [x] **Pricing rebased on usage** (2026-12-13) — no plans, subscriptions or base fees.
       Everything that costs SpaceBot about nothing is free for every server, with one set of
       anti-abuse ceilings (200 commands, 200 automations, 50 API keys, 100 + 100 webhooks, 365
