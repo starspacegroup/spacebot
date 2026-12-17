@@ -412,8 +412,10 @@ export async function listFields(db: any, contractId: number): Promise<Field[]> 
 
 export async function getSignerByTokenHash(db: any, tokenHash: string): Promise<Signer | null> {
 	const r = await db
-		.prepare('SELECT * FROM contract_signers WHERE token_hash = ? OR prev_token_hash = ?')
-		.bind(tokenHash, tokenHash)
+		.prepare(
+			'SELECT * FROM contract_signers WHERE token_hash = ? OR prev_token_hash = ? OR first_token_hash = ?'
+		)
+		.bind(tokenHash, tokenHash, tokenHash)
 		.first();
 	return r ? rowToSigner(r) : null;
 }
@@ -431,8 +433,10 @@ export async function setSignerToken(
 	await db
 		.prepare(
 			keepPrevious
-				? 'UPDATE contract_signers SET prev_token_hash = token_hash, token_hash = ? WHERE id = ?'
-				: 'UPDATE contract_signers SET prev_token_hash = NULL, token_hash = ? WHERE id = ?'
+				? `UPDATE contract_signers SET first_token_hash = COALESCE(first_token_hash, token_hash),
+				     prev_token_hash = CASE WHEN token_hash = COALESCE(first_token_hash, token_hash) THEN prev_token_hash ELSE token_hash END,
+				     token_hash = ? WHERE id = ?`
+				: 'UPDATE contract_signers SET first_token_hash = NULL, prev_token_hash = NULL, token_hash = ? WHERE id = ?'
 		)
 		.bind(tokenHash, signerId)
 		.run();
@@ -487,7 +491,7 @@ export async function recordSigned(
 		.prepare(
 			`UPDATE contract_signers SET status = 'signed', signed_at = ?, signed_name = ?, values_json = ?, rendered_text = ?,
 			   rendered_hash = ?, econsent = ?, ip = ?, user_agent = ?, login_user_id = ?
-			 WHERE id = ? AND status IN ('pending', 'viewed')`
+			 WHERE id = ? AND status IN ('pending', 'viewed') AND EXISTS (SELECT 1 FROM contracts c WHERE c.id = contract_id AND c.status = 'sent')`
 		)
 		.bind(
 			at,
@@ -513,7 +517,7 @@ export async function recordDeclined(
 ): Promise<boolean> {
 	const res = await db
 		.prepare(
-			`UPDATE contract_signers SET status = 'declined', declined_at = ?, decline_reason = ? WHERE id = ? AND status IN ('pending', 'viewed')`
+			`UPDATE contract_signers SET status = 'declined', declined_at = ?, decline_reason = ? WHERE id = ? AND status IN ('pending', 'viewed') AND EXISTS (SELECT 1 FROM contracts c WHERE c.id = contract_id AND c.status = 'sent')`
 		)
 		.bind(at, reason, signerId)
 		.run();
@@ -577,12 +581,18 @@ export async function listEvents(db: any, contractId: number): Promise<ContractE
 
 /** Sent contracts that could need attention: past their expiry, or with reminders switched on. */
 export async function sweepCandidates(db: any, at: number, limit = 100): Promise<Contract[]> {
+	// Only contracts with something to do: past their deadline, or a signer whose reminder is due.
 	const { results } = await db
 		.prepare(
-			`SELECT * FROM contracts WHERE status = 'sent' AND ((expires_at IS NOT NULL AND expires_at <= ?) OR reminder_days > 0)
-			 ORDER BY id LIMIT ?`
+			`SELECT * FROM contracts c WHERE c.status = 'sent' AND (
+			   (c.expires_at IS NOT NULL AND c.expires_at <= ?1)
+			   OR (c.reminder_days > 0 AND EXISTS (
+			     SELECT 1 FROM contract_signers x WHERE x.contract_id = c.id AND x.status IN ('pending', 'viewed')
+			       AND x.notified_at IS NOT NULL AND x.discord_user_id IS NOT NULL AND x.reminders < ?2
+			       AND COALESCE(x.last_reminded_at, x.notified_at) + c.reminder_days * 86400 <= ?1)))
+			 ORDER BY c.id LIMIT ?3`
 		)
-		.bind(at, limit)
+		.bind(at, 3, limit)
 		.all();
 	return (results || []).map(rowToContract);
 }
@@ -594,6 +604,19 @@ export async function sweepCandidates(db: any, at: number, limit = 100): Promise
 /** A contract signature found by the hash of the text that signer was shown. */
 export async function findContractSignaturesByHash(db: any, hash: string) {
 	if (!/^[0-9a-f]{64}$/.test(hash)) return [];
+	const text = await db
+		.prepare(
+			`SELECT id, guild_id, title, status, COALESCE(completed_at, sent_at) AS at FROM contracts WHERE body_hash = ? AND status != 'draft' ORDER BY id DESC LIMIT 20`
+		)
+		.bind(hash)
+		.all();
+	const byText = (text.results || []).map((r: any) => ({
+		signedAt: Number(r.at),
+		title: String(r.title),
+		guildId: String(r.guild_id),
+		contractStatus: String(r.status),
+		contractId: Number(r.id),
+	}));
 	const { results } = await db
 		.prepare(
 			`SELECT x.signed_at, x.position, c.title, c.guild_id, c.status, c.id AS contract_id
@@ -602,13 +625,16 @@ export async function findContractSignaturesByHash(db: any, hash: string) {
 		)
 		.bind(hash)
 		.all();
-	return (results || []).map((r: any) => ({
-		signedAt: Number(r.signed_at),
-		title: String(r.title),
-		guildId: String(r.guild_id),
-		contractStatus: String(r.status),
-		contractId: Number(r.contract_id),
-	}));
+	return [
+		...byText,
+		...(results || []).map((r: any) => ({
+			signedAt: Number(r.signed_at),
+			title: String(r.title),
+			guildId: String(r.guild_id),
+			contractStatus: String(r.status),
+			contractId: Number(r.contract_id),
+		})),
+	];
 }
 
 // ---------------------------------------------------------------------------

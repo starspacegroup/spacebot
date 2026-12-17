@@ -16,6 +16,13 @@ export async function GET(event: any) {
 	if (!db || !TOKEN_SHAPE.test(token)) throw error(404, 'Not found');
 	const signer = await getSignerByTokenHash(db, await hashToken(token));
 	if (!signer || signer.status !== 'signed') throw error(404, 'Not found');
+	// A signer bound to a Discord login needs that login for the copy too.
+	if (
+		signer.requireLogin &&
+		signer.discordUserId &&
+		event.cookies.get('discord_user_id') !== signer.discordUserId
+	)
+		throw error(404, 'Not found');
 	const contract = await getContractById(db, signer.contractId);
 	if (!contract) throw error(404, 'Not found');
 	const all = await listSigners(db, contract.id);

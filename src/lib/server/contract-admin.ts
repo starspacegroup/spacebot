@@ -88,3 +88,45 @@ export function serverNamer(event: any) {
 		return name;
 	};
 }
+
+/**
+ * A contract may only point at this server's own channel, and only message people who are in
+ * this server. Returns the problems, empty when fine. The channel and people come from a form,
+ * so they are checked here and not trusted.
+ */
+export async function checkTargets(
+	ctx: Ctx,
+	guildId: string,
+	input: {
+		notifyChannelId: string | null;
+		signers: { name: string; discordUserId: string | null }[];
+	}
+): Promise<string[]> {
+	const problems: string[] = [];
+	if (input.notifyChannelId) {
+		const ok = (await textChannels(ctx.db, guildId)).some(
+			(c: any) => c.id === input.notifyChannelId
+		);
+		if (!ok) problems.push('The notify channel is not a text channel of this server.');
+	}
+	const ids = [...new Set(input.signers.map((s) => s.discordUserId).filter(Boolean) as string[])];
+	if (ids.length) {
+		const known = new Set((await memberOptions(ctx.db, guildId)).map((m: any) => m.id));
+		for (const id of ids) {
+			if (known.has(id)) continue;
+			let member = false;
+			try {
+				member = !!(await ctx.rest?.members.fetch(guildId, id));
+			} catch {
+				member = false;
+			}
+			if (!member) {
+				const who = input.signers.find((s) => s.discordUserId === id)?.name ?? id;
+				problems.push(
+					`${who} is not a member of this server, so the bot will not message them. Clear the Discord ID and send the link yourself.`
+				);
+			}
+		}
+	}
+	return problems;
+}

@@ -215,6 +215,10 @@ export async function resend(
 	if (!signer?.discordUserId) return false;
 	const may = new Set(mayNowSign(c.order, signers));
 	if (!may.has(signer.id)) return false;
+	// At most one message an hour, and no more than the reminder cap in all.
+	const nowS = Math.floor(Date.now() / 1000);
+	if (signer.lastRemindedAt && nowS - signer.lastRemindedAt < 3600) return false;
+	if (signer.reminders >= LIMITS.maxReminders + 3) return false;
 	const link = await newLink(ctx, c, signerId, actorId, true);
 	if (!link) return false;
 	const ok = await dm(
@@ -323,11 +327,18 @@ export async function openLink(
 		signerName: signer.name,
 		signerRole: signer.roleLabel,
 		serverName: await serverNameFor(contract.guildId),
-		date: stamp(at),
+		date: stamp(contract.sentAt ?? at),
 		title: contract.title,
 		counterparty: contract.counterparty,
 	});
-	return { ok: true, contract, signer, fields, signers, text };
+	return {
+		ok: true,
+		contract,
+		signer,
+		fields,
+		signers,
+		text: signer.status === 'signed' && signer.renderedText ? signer.renderedText : text,
+	};
 }
 
 export interface SignInput {
@@ -359,7 +370,7 @@ export async function signContract(ctx: Ctx, token: string, input: SignInput): P
 		signerName: signer.name,
 		signerRole: signer.roleLabel,
 		serverName: await input.serverNameFor(contract.guildId),
-		date: stamp(at),
+		date: stamp(contract.sentAt ?? at),
 		title: contract.title,
 		counterparty: contract.counterparty,
 	});

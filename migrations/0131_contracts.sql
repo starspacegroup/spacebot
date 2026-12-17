@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS contract_signers (
     token_hash TEXT,
     -- the link before this one: a reminder issues a new link without killing the one already sent
     prev_token_hash TEXT,
+    -- the link first issued: reminders add newer ones, and this one keeps working
+    first_token_hash TEXT,
     -- pending | viewed | signed | declined
     status TEXT NOT NULL DEFAULT 'pending',
     notified_at INTEGER,
@@ -68,6 +70,7 @@ CREATE TABLE IF NOT EXISTS contract_signers (
     login_user_id TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_contract_signers_token ON contract_signers(token_hash) WHERE token_hash IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_contract_signers_first_token ON contract_signers(first_token_hash) WHERE first_token_hash IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_contract_signers_prev_token ON contract_signers(prev_token_hash) WHERE prev_token_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_contract_signers_contract ON contract_signers(contract_id, position);
 CREATE INDEX IF NOT EXISTS idx_contract_signers_hash ON contract_signers(rendered_hash) WHERE rendered_hash IS NOT NULL;

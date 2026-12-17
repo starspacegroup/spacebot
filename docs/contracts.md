@@ -26,6 +26,15 @@ Per signer: the text exactly as they saw it, the typed name, every answer, the c
 
 The minute cron (the `sweep_quorum` job) expires contracts past their deadline and sends reminders: every N days since the last message, at most 3, only to a Discord signer whose turn it is. A reminder carries a new link; the one already sent keeps working. A failure here never stops the other sweeps.
 
+## Safeguards
+
+- The notify channel must be a text channel of this server, and a Discord signer must be a member of it; both are checked on save and send.
+- "Message again" is limited to once an hour per signer.
+- The first link sent keeps working through reminders (plus the one before the newest); "New link" kills all older ones.
+- A contract withdrawn, declined or expired cannot be signed, even by a request already in flight.
+- The date in the text is the day it was sent, so what a signer saw is what is stored.
+- A certificate's Verify link takes the hash of the contract text; a signer's own hash is on their copy.
+
 ## Rules in code
 
 `src/lib/contracts/engine.ts` holds every rule as pure functions with property tests (`src/tests/contracts-engine.test.ts`); `src/lib/server/contract-service.ts` applies them (`contracts-service.test.ts`, `contracts-routes.test.ts`). Tables are in `migrations/0131_contracts.sql`.

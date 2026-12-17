@@ -13,6 +13,7 @@ import {
 } from '$lib/db/contracts.js';
 import {
 	contractAdminGuard,
+	checkTargets,
 	contractCtx,
 	memberOptions,
 	readContractForm,
@@ -90,6 +91,8 @@ export const actions = {
 			});
 		const checked: any = readContractForm(await event.request.formData());
 		if (!checked.ok) return fail(400, { success: false, message: checked.errors.join(' ') });
+		const bad = await checkTargets(g.ctx, event.params.serverId, checked.value);
+		if (bad.length) return fail(400, { success: false, message: bad.join(' ') });
 		if (!(await updateDraft(g.ctx.db, event.params.serverId, g.contract.id, checked.value)))
 			return fail(400, { success: false, message: 'That contract was already sent.' });
 		return { success: true, message: 'Saved.' };
@@ -101,6 +104,8 @@ export const actions = {
 		// Send what is on the form, not what was last saved: one press saves and sends.
 		const checked: any = readContractForm(await event.request.formData());
 		if (!checked.ok) return fail(400, { success: false, message: checked.errors.join(' ') });
+		const bad = await checkTargets(g.ctx, event.params.serverId, checked.value);
+		if (bad.length) return fail(400, { success: false, message: bad.join(' ') });
 		const missing = readyToSend(checked.value);
 		if (missing.length) return fail(400, { success: false, message: missing.join(' ') });
 		if (!(await updateDraft(g.ctx.db, event.params.serverId, g.contract.id, checked.value)))

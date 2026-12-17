@@ -363,3 +363,75 @@ describe('the rest', () => {
 		expect(signer.length).toBeLessThan(owner.length);
 	});
 });
+
+describe('review fixes', () => {
+	it('the link first sent keeps working through several reminders', async () => {
+		const { ctx } = world();
+		const c = await draft(ctx, {
+			reminderDays: 1,
+			signers: [{ name: 'Jo', discordUserId: JO }],
+			fields: [],
+		});
+		const r: any = await sendContract(ctx, c, OWNER);
+		const t0 = Math.floor(Date.now() / 1000);
+		for (let d = 1; d <= 3; d++) await sweepContracts(ctx, t0 + d * 86400 + d);
+		expect((await openLink(ctx, tokenFrom(r.links, 0), null, names)).ok).toBe(true);
+	});
+
+	it('a contract voided before the write cannot be signed', async () => {
+		const { ctx, db } = world();
+		const c = await draft(ctx, { signers: [{ name: 'Jo' }], fields: [] });
+		await sendContract(ctx, c, OWNER);
+		await voidContract(ctx, (await getContract(db, G, c.id))!, '', OWNER);
+		const s = (await listSigners(db, c.id))[0];
+		const { recordSigned } = await import('../lib/db/contracts.js');
+		expect(
+			await recordSigned(db, s.id, 1, {
+				signedName: 'x',
+				values: {},
+				renderedText: 't',
+				renderedHash: 'h',
+				econsent: 'checkbox',
+				ip: null,
+				userAgent: null,
+				loginUserId: null,
+			})
+		).toBe(false);
+	});
+
+	it('the sweep is not starved by contracts with nothing due', async () => {
+		const { ctx, db } = world();
+		for (let i = 0; i < 105; i++)
+			await sendContract(
+				ctx,
+				await draft(ctx, { signers: [{ name: 'A' }], fields: [] }),
+				OWNER
+			);
+		const due = await draft(ctx, {
+			reminderDays: 1,
+			signers: [{ name: 'Jo', discordUserId: JO }],
+			fields: [],
+		});
+		await sendContract(ctx, due, OWNER);
+		const { sweepCandidates } = await import('../lib/db/contracts.js');
+		const found = await sweepCandidates(db, Math.floor(Date.now() / 1000) + 2 * 86400);
+		expect(found.map((x) => x.id)).toEqual([due.id]);
+	});
+
+	it('a contract’s text hash verifies', async () => {
+		const { ctx, db } = world();
+		const c = await draft(ctx);
+		await sendContract(ctx, c, OWNER);
+		const hash = (await getContract(db, G, c.id))!.bodyHash!;
+		expect(await findContractSignaturesByHash(db, hash)).toMatchObject([{ title: 'NDA' }]);
+	});
+
+	it('the date in the text stays the sent date', async () => {
+		const { ctx, db } = world();
+		const c = await draft(ctx, { body: 'On {date}.', signers: [{ name: 'Jo' }], fields: [] });
+		const r: any = await sendContract(ctx, c, OWNER);
+		const opened: any = await openLink(ctx, tokenFrom(r.links, 0), null, names);
+		const sentAt = (await getContract(db, G, c.id))!.sentAt!;
+		expect(opened.text).toBe(`On ${new Date(sentAt * 1000).toISOString().slice(0, 10)}.`);
+	});
+});
