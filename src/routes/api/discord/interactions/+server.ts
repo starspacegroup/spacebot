@@ -55,6 +55,10 @@ import {
 } from '$lib/server/stock-command.js';
 import { handlePersonalityCommand } from '$lib/server/personality-command.js';
 import { handleOldestCommand } from '$lib/server/oldest.js';
+import {
+	handleVoteDisconnectCommand,
+	handleVoteDisconnectComponent,
+} from '$lib/server/vote-disconnect.js';
 import { handleWordCommand, isWordCommand } from '$lib/server/word-commands.js';
 import { handleIdeaCommand } from '$lib/server/idea-command.js';
 import { handleAboutCommand } from '$lib/server/member-content.js';
@@ -501,6 +505,11 @@ export async function POST({ request, platform: rawPlatform }) {
 			return json(await handlePersonalityCommand(body, db));
 		}
 
+		// `/votedisconnect`: voice channel members vote to disconnect one of them (off until turned on).
+		if (data.name === 'votedisconnect' && guildId) {
+			return json(await handleVoteDisconnectCommand(body, db));
+		}
+
 		// `/oldest`: a read over the member cache, answered at once.
 		if (data.name === 'oldest' && guildId) {
 			return json(await handleOldestCommand(body, db));
@@ -678,6 +687,16 @@ export async function POST({ request, platform: rawPlatform }) {
 						else
 							work.catch((err) => log.error('[Stock] after-reply work failed:', err));
 					}
+				)
+			);
+		}
+		if (String(body.data?.custom_id || '').startsWith('votedc:')) {
+			const token = getEnv(platform, 'DISCORD_BOT_TOKEN');
+			return json(
+				await handleVoteDisconnectComponent(
+					body,
+					db,
+					token ? createDiscordRestClient(token) : null
 				)
 			);
 		}

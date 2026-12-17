@@ -102,6 +102,10 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Announcement channel — a per-server channel, set on the Settings page, where SpaceBot posts
       global changes and important alerts; nothing posts to it yet (`docs/announcements.md`,
       migration 0089)
+- [x] Vote to disconnect — `/votedisconnect user:`: people in a voice channel vote to
+      disconnect one of them; a strict majority of the others (at least two) passes it, two minute
+      window, cooldowns, never the owner or an Administrator. Off until a server turns it on
+      (`docs/vote-disconnect.md`, migration 0128)
 - [x] Command sync — slash commands reach Discord by themselves: a minute sweep rebuilds each
       server's command list, hashes it, and re-registers the server when it changed, so a
       deploy never needs `register-commands` (`docs/command-sync.md`, migration 0074)
