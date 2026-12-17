@@ -121,11 +121,11 @@ export const es: Record<string, string> = {
 	// --- Landing / home page ---
 	'home.meta.title': 'SpaceBot – Plataforma de bots para Discord',
 	'home.meta.description':
-		'Una potente plataforma de bots para Discord con comandos personalizados, automatizaciones, asistente de IA, analíticas de servidor e integraciones. Gratis para servidores de hasta 9000 miembros.',
+		'Una plataforma de bots de Discord con comandos personalizados, automatizaciones, asistente de IA, analíticas, autorizaciones y contratos firmados, votaciones, juegos y moderación. Código abierto y gratis hoy.',
 
 	'home.hero.tagline': 'La potente plataforma de bots para Discord que tú controlas',
 	'home.hero.description':
-		'Comandos personalizados, automatizaciones basadas en eventos, un asistente de IA, analíticas de servidor, webhooks, integraciones y una API REST completa — todo desde un panel elegante.',
+		'Comandos personalizados, automatizaciones, un asistente de IA, analíticas, autorizaciones y contratos firmados, votaciones, juegos y moderación, con una API REST completa: todo desde un solo panel.',
 	'home.hero.openSource': '100 % de código abierto.',
 	'home.hero.viewOnGitHub': 'Ver en GitHub',
 	'home.hero.logoAlt': 'Logotipo de SpaceBot',
@@ -160,6 +160,33 @@ export const es: Record<string, string> = {
 	'home.features.openSource.pre': 'Totalmente de código abierto en',
 	'home.features.openSource.post':
 		'. Desplegado en la red edge de Cloudflare para tiempos de respuesta ultrarrápidos y sin arranques en frío.',
+	'home.community.heading': 'Dirige toda la comunidad, no solo el chat',
+	'home.community.lede':
+		'Consigue autorizaciones firmadas, acuerdos cerrados, decisiones tomadas y normas cumplidas, todo dentro de Discord. Cada herramienta está apagada hasta que la activas y todas se pueden usar gratis hoy.',
+	'home.community.releaseRooms.title': 'Salas con autorización',
+	'home.community.releaseRooms.body':
+		'Nadie entra a la grabación sin haber firmado. Los invitados firman la autorización, esperan en una sala de espera y cada firma se guarda con el texto exacto, lista para exportar como certificado PDF.',
+	'home.community.contracts.title': 'Contratos',
+	'home.community.contracts.body':
+		'Cierra un acuerdo sin salir de Discord. Envíalo a personas concretas, en orden o a la vez. Firman con su nombre escrito y un consentimiento claro, y recibes recordatorios, plazos y un certificado cuando todos han firmado.',
+	'home.community.votes.title': 'Votaciones y quórum',
+	'home.community.votes.body':
+		'Resuélvelo votando. Una pregunta de sí o no se cierra sola en su fecha límite y avisa si votaron muy pocos. Los miembros de voz también pueden votar para desconectar a alguien.',
+	'home.community.games.title': 'Juegos',
+	'home.community.games.body':
+		'Dale a tu canal de voz algo que jugar: una cadena de palabras, un juego de adivinar una palabra secreta con pista en cada intento y una ronda de agente oculto.',
+	'home.community.tokens.title': 'Fichas',
+	'home.community.tokens.body':
+		'Premia a quienes participan. Ponle nombre a tu propia ficha y reparte por mensajes y tiempo en voz, con saldos y clasificación.',
+	'home.community.moderation.title': 'Moderación',
+	'home.community.moderation.body':
+		'Resuelve los problemas rápido. Advierte, silencia, expulsa o veta desde un comando o desde la ficha de un miembro, con lista de vetos e historial de advertencias. Las comprobaciones de rango impiden moderar por encima de uno mismo.',
+	'home.community.community.title': 'Extras de comunidad',
+	'home.community.community.body':
+		'Detalles que hacen que un servidor se sienta vivo: un buzón de ideas, enlaces a tests de personalidad, un día histórico publicado minuto a minuto, sesiones Timebox y salas de voz creadas por miembros.',
+	'home.community.mcp.title': 'Pregunta a tu IA por tu servidor',
+	'home.community.mcp.body':
+		'Conecta una herramienta de IA a los registros, automatizaciones, comandos y estadísticas de tu servidor mediante el servidor MCP integrado. Solo lee, salvo que actives la escritura.',
 	'home.pricing.heading': 'Paga solo lo que nos cuesta',
 	'home.pricing.subtitle':
 		'SpaceBot no tiene planes, ni suscripciones, ni cuota base. Casi todo nos cuesta prácticamente nada, así que es gratis para todos los servidores.',
@@ -173,6 +200,7 @@ export const es: Record<string, string> = {
 	'home.pricing.free.f4': 'Herramientas de voz, registros de eventos y eventos programados',
 	'home.pricing.free.f5':
 		'Release Rooms con tu propio agente de grabación: grabación, transcripción local, vídeo y subida a YouTube',
+	'home.pricing.free.f7': 'Contratos, votaciones, juegos, fichas y herramientas de moderación',
 	'home.pricing.free.f6': 'El asistente de IA, mientras medimos lo que nos cuesta',
 	'home.pricing.free.cta': 'Empezar',
 	'home.pricing.metered.badge': 'Servicios medidos',
@@ -257,7 +285,7 @@ export const es: Record<string, string> = {
 	'home.how.runner.tunnelActive': 'Túnel activo',
 
 	'home.cta.heading': '¿List@ para potenciar tu servidor de Discord?',
-	'home.cta.body': 'Empieza en minutos — gratis para siempre, sin tarjeta de crédito.',
+	'home.cta.body': 'Empieza en minutos. Sin tarjeta de crédito.',
 	'home.cta.login': 'Iniciar sesión con Discord',
 
 	// --- Login page ---
@@ -993,6 +1021,7 @@ export const es: Record<string, string> = {
 	'releases.jumpText': 'Texto',
 	'sign.textLabel': 'Texto a firmar',
 	'sign.signing': 'Firmando…',
+	'commands.toggleFailed': 'No se pudo cambiar ese comando. Vuelve a como estaba.',
 	'adash.links.contracts': 'Contratos',
 	'adash.links.contractsDesc':
 		'Envía un acuerdo a personas concretas, recoge firmas escritas y guarda un certificado de quién firmó qué.',

@@ -216,6 +216,62 @@
 		</div>
 	</section>
 
+	<!-- Community, signing and safety -->
+	<section id="community" class="features">
+		<h2>{tr('home.community.heading')}</h2>
+		<p class="section-lede">{tr('home.community.lede')}</p>
+
+		<div class="feature-grid">
+			<div class="feature-card">
+				<span class="feature-icon">🎙️</span>
+				<h3>{tr('home.community.releaseRooms.title')}</h3>
+				<p>{tr('home.community.releaseRooms.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">✍️</span>
+				<h3>{tr('home.community.contracts.title')}</h3>
+				<p>{tr('home.community.contracts.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🗳️</span>
+				<h3>{tr('home.community.votes.title')}</h3>
+				<p>{tr('home.community.votes.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🎮</span>
+				<h3>{tr('home.community.games.title')}</h3>
+				<p>{tr('home.community.games.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🪙</span>
+				<h3>{tr('home.community.tokens.title')}</h3>
+				<p>{tr('home.community.tokens.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🛡️</span>
+				<h3>{tr('home.community.moderation.title')}</h3>
+				<p>{tr('home.community.moderation.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🌱</span>
+				<h3>{tr('home.community.community.title')}</h3>
+				<p>{tr('home.community.community.body')}</p>
+			</div>
+
+			<div class="feature-card">
+				<span class="feature-icon">🧰</span>
+				<h3>{tr('home.community.mcp.title')}</h3>
+				<p>{tr('home.community.mcp.body')}</p>
+			</div>
+		</div>
+	</section>
+
 	<!-- Pricing Section -->
 	<section id="pricing" class="pricing">
 		<h2>{tr('home.pricing.heading')}</h2>
@@ -237,6 +293,7 @@
 					<li><span class="check">✓</span> {tr('home.pricing.free.f4')}</li>
 					<li><span class="check">✓</span> {tr('home.pricing.free.f5')}</li>
 					<li><span class="check">✓</span> {tr('home.pricing.free.f6')}</li>
+					<li><span class="check">✓</span> {tr('home.pricing.free.f7')}</li>
 				</ul>
 				{#if data.isLoggedIn}
 					<a href={adminUrl} class="btn btn-primary btn-block dash-btn"
@@ -318,6 +375,13 @@
 </div>
 
 <style>
+	.section-lede {
+		text-align: center;
+		color: var(--color-text-muted);
+		max-width: 42rem;
+		margin: 0 auto var(--space-8);
+	}
+
 	.landing {
 		max-width: 1200px;
 		margin: 0 auto;

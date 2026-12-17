@@ -13,6 +13,12 @@
 	let showLogs = $state(false);
 	let syncing = $state(false);
 	let processingId = $state(null);
+	// What the switch should show right now, per command id, while a save is in flight: the
+	// switch moves at once and the track pulses until the server has answered.
+	let optimistic = $state<Record<string, boolean>>({});
+	const isOn = (c: { id: string | number; enabled: any }) =>
+		String(c.id) in optimistic ? optimistic[String(c.id)] : !!c.enabled;
+	const isPending = (c: { id: string | number }) => String(c.id) in optimistic;
 	// Built-ins a server cannot turn off. The server refuses the write too; this
 	// is so the dashboard does not offer a toggle that springs back.
 	const alwaysEnabled = ALWAYS_ENABLED_BUILT_INS;
@@ -320,7 +326,7 @@
 			<div class="command-grid">
 				{#each data.commands as command}
 					{@const actionInfo = getActionInfo(command.action_type)}
-					<div class="command-card {command.enabled ? '' : 'disabled'}">
+					<div class="command-card {isOn(command) ? '' : 'disabled'}">
 						<div class="command-header">
 							<div class="command-name-row">
 								<span class="command-slash">/</span>
@@ -331,13 +337,18 @@
 								action="?/toggle"
 								use:enhance={() => {
 									processingId = command.id;
+									optimistic[String(command.id)] = !isOn(command);
 									return async ({ result }) => {
-										processingId = null;
 										if (result.type === 'success') {
 											await invalidateAll();
 										} else if (result.type === 'failure') {
 											form = result.data as any;
+										} else {
+											toast.error(tr('commands.toggleFailed'));
 										}
+										// Reload first (on success), then let go of the guess: it is never left showing a lie.
+										delete optimistic[String(command.id)];
+										processingId = null;
 									};
 								}}
 							>
@@ -346,8 +357,15 @@
 								<input type="hidden" name="enabled" value={!command.enabled} />
 								<button
 									type="submit"
-									class="toggle-btn {command.enabled ? 'enabled' : ''}"
-									title={command.enabled
+									class="toggle-btn {isOn(command) ? 'enabled' : ''} {isPending(
+										command
+									)
+										? 'pending'
+										: ''}"
+									role="switch"
+									aria-checked={isOn(command)}
+									aria-busy={isPending(command)}
+									title={isOn(command)
 										? tr('commands.disable')
 										: tr('commands.enable')}
 									disabled={processingId === command.id}
@@ -462,7 +480,7 @@
 			<div class="command-grid">
 				{#each data.builtInCommands as command}
 					{@const actionInfo = getActionInfo(command.action_type)}
-					<div class="command-card builtin {command.enabled ? '' : 'disabled'}">
+					<div class="command-card builtin {isOn(command) ? '' : 'disabled'}">
 						<div class="command-header">
 							<div class="command-name-row">
 								<span class="command-slash">/</span>
@@ -483,13 +501,18 @@
 										action="?/toggle"
 										use:enhance={() => {
 											processingId = command.id;
+											optimistic[String(command.id)] = !isOn(command);
 											return async ({ result }) => {
-												processingId = null;
 												if (result.type === 'success') {
 													await invalidateAll();
 												} else if (result.type === 'failure') {
 													form = result.data as any;
+												} else {
+													toast.error(tr('commands.toggleFailed'));
 												}
+												// Reload first (on success), then let go of the guess: it is never left showing a lie.
+												delete optimistic[String(command.id)];
+												processingId = null;
 											};
 										}}
 									>
@@ -507,8 +530,13 @@
 										/>
 										<button
 											type="submit"
-											class="toggle-btn {command.enabled ? 'enabled' : ''}"
-											title={command.enabled
+											class="toggle-btn {isOn(command)
+												? 'enabled'
+												: ''} {isPending(command) ? 'pending' : ''}"
+											role="switch"
+											aria-checked={isOn(command)}
+											aria-busy={isPending(command)}
+											title={isOn(command)
 												? tr('commands.disableForServer')
 												: tr('commands.enableForServer')}
 											disabled={processingId === command.id}
@@ -830,6 +858,27 @@
 		background: white;
 		border-radius: 50%;
 		transition: transform 0.2s;
+	}
+
+	.toggle-btn.pending .toggle-track {
+		animation: toggle-pulse 1s ease-in-out infinite;
+	}
+
+	.toggle-btn.pending {
+		cursor: progress;
+	}
+
+	@keyframes toggle-pulse {
+		50% {
+			opacity: 0.55;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toggle-btn.pending .toggle-track {
+			animation: none;
+			opacity: 0.6;
+		}
 	}
 
 	.toggle-btn.enabled .toggle-thumb {

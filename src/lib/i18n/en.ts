@@ -122,11 +122,11 @@ export const en: Record<string, string> = {
 	// --- Landing / home page ---
 	'home.meta.title': 'SpaceBot – Discord Bot Platform',
 	'home.meta.description':
-		'A powerful Discord bot platform with custom commands, automations, AI assistant, server analytics, and integrations. Free for servers up to 9,000 members.',
+		'A Discord bot platform with custom commands, automations, an AI assistant, server analytics, signed releases and contracts, votes, games and moderation. Open source and free to use today.',
 
 	'home.hero.tagline': 'The powerful Discord bot platform you control',
 	'home.hero.description':
-		'Custom commands, event-driven automations, an AI assistant, server analytics, webhooks, integrations, and a full REST API — all from a beautiful dashboard.',
+		'Custom commands, automations, an AI assistant, analytics, signed releases and contracts, votes, games and moderation, with a full REST API — all from one dashboard.',
 	'home.hero.openSource': '100% open source.',
 	'home.hero.viewOnGitHub': 'View on GitHub',
 	'home.hero.logoAlt': 'SpaceBot logo',
@@ -161,6 +161,33 @@ export const en: Record<string, string> = {
 	'home.features.openSource.pre': 'Fully open source on',
 	'home.features.openSource.post':
 		'. Deployed on Cloudflare’s edge network for lightning-fast response times with zero cold starts.',
+	'home.community.heading': 'Run the whole community, not just the chat',
+	'home.community.lede':
+		'Get releases signed, agreements agreed, decisions made and rules kept, all inside Discord. Each tool is off until you turn it on, and all of them are free to use today.',
+	'home.community.releaseRooms.title': 'Release Rooms',
+	'home.community.releaseRooms.body':
+		'Nobody joins the recording until they have signed. Guests sign the release, wait in a green room, and every signature is kept with the exact text, ready to export as a PDF certificate.',
+	'home.community.contracts.title': 'Contracts',
+	'home.community.contracts.body':
+		'Get an agreement signed without leaving Discord. Send it to named people, in order or all at once. They sign with a typed name and a clear consent, and you get reminders, deadlines and a certificate when everyone has signed.',
+	'home.community.votes.title': 'Votes and quorum',
+	'home.community.votes.body':
+		'Settle it with a vote. A yes/no question closes itself at its deadline and says so when too few people voted. Voice members can also vote to disconnect someone.',
+	'home.community.games.title': 'Games',
+	'home.community.games.body':
+		'Give your voice channel something to play: a word chain, a secret-word guessing game that hints on every guess, and a hidden-agent round.',
+	'home.community.tokens.title': 'Tokens',
+	'home.community.tokens.body':
+		'Reward the people who show up. Name your own token and award it for messages and time in voice, with balances and a leaderboard.',
+	'home.community.moderation.title': 'Moderation',
+	'home.community.moderation.body':
+		'Handle trouble fast. Warn, time out, kick or ban from a command or a member card, with a ban list and warning history. Rank checks stop anyone moderating above themselves.',
+	'home.community.community.title': 'Community extras',
+	'home.community.community.body':
+		'Small touches that make a server feel lived in: an idea box, personality-test links, a historical day posted minute by minute, Timebox sessions and member-made voice rooms.',
+	'home.community.mcp.title': 'Ask your AI about your server',
+	'home.community.mcp.body':
+		'Connect an AI tool to your server’s logs, automations, commands and stats through the built-in MCP server. It only reads unless you switch writing on.',
 	'home.pricing.heading': 'Pay only for what costs us',
 	'home.pricing.subtitle':
 		'SpaceBot has no plans, no subscriptions and no base fee. Almost everything costs us next to nothing, so it is free for every server.',
@@ -175,6 +202,7 @@ export const en: Record<string, string> = {
 	'home.pricing.free.f5':
 		'Release Rooms with your own recording agent: recording, local transcription, video and YouTube upload',
 	'home.pricing.free.f6': 'The AI assistant, while we measure what it costs us',
+	'home.pricing.free.f7': 'Contracts, votes, games, tokens and moderation tools',
 	'home.pricing.free.cta': 'Get started',
 	'home.pricing.metered.badge': 'Metered services',
 	'home.pricing.metered.description':
@@ -257,7 +285,7 @@ export const en: Record<string, string> = {
 	'home.how.runner.tunnelActive': 'Tunnel Active',
 
 	'home.cta.heading': 'Ready to supercharge your Discord server?',
-	'home.cta.body': 'Get started in minutes — free forever, no credit card required.',
+	'home.cta.body': 'Get started in minutes. No credit card needed.',
 	'home.cta.login': 'Login with Discord',
 
 	// --- Login page ---
@@ -977,6 +1005,7 @@ export const en: Record<string, string> = {
 	'releases.jumpText': 'Text',
 	'sign.textLabel': 'Text to sign',
 	'sign.signing': 'Signing…',
+	'commands.toggleFailed': 'Could not change that command. It is back to how it was.',
 	'adash.links.contracts': 'Contracts',
 	'adash.links.contractsDesc':
 		'Send an agreement to named people, collect typed signatures, and keep a certificate of who signed what.',
