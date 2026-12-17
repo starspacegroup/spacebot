@@ -56,7 +56,7 @@ const VC = '555555555555555555';
 const VC2 = '666666666666666666';
 
 const fresh = () =>
-	d1(['migrations/0127_release_rooms.sql'], {
+	d1(['migrations/0127_release_rooms.sql', 'migrations/0128_release_signature_evidence.sql'], {
 		'migrations/0127_release_rooms.sql': '-- /release, OFF until',
 	});
 

@@ -457,6 +457,13 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       cost plus 20% under a monthly cap the owner sets (nothing charges yet). Not built: scheduled admission, screening before
       signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
       untested against the live model. See `docs/release-rooms.md`.
+- [~] **Release evidence** (built 2026-12-13 on `feat/esign-evidence`, migration 0128, `docs/release-evidence.md`) —
+  a signature keeps who signed, the exact text shown and its hash, how they agreed to sign
+  electronically (a required box on the web, a notice on Discord), and optionally the IP
+  address and browser. The signer gets a DM link to their own copy (view, text download,
+  print to PDF, withdraw consent); the owner sets the other party and governing law, sees a
+  diff between versions and can export each record. Not built: a server-made PDF, a second
+  login factor.
 - [x] **Pricing rebased on usage** (2026-12-13) — no plans, subscriptions or base fees.
       Everything that costs SpaceBot about nothing is free for every server, with one set of
       anti-abuse ceilings (200 commands, 200 automations, 50 API keys, 100 + 100 webhooks, 365

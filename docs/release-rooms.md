@@ -17,6 +17,7 @@ The design record is in the workspace plan (`planning/RELEASE_ROOMS_PLAN.md`). T
 - Sessions: a host starts and ends the show. The main room can stay shut until a session is live.
 - A host channel that hears about signatures, revocations and waiting guests, with buttons to approve, admit or decline.
 - A signature list with CSV export, revoke, invites, and a history of what happened.
+- Signatures kept as evidence: who signed, the exact text shown, electronic-signature consent, a copy for the signer and the owner. See `docs/release-evidence.md`.
 
 ## How the gate works
 

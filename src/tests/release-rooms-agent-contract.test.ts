@@ -53,7 +53,11 @@ function stubFetch(db: any, env: Record<string, string> = {}) {
 
 async function world() {
 	const db = d1(
-		['migrations/0025_server_plans_and_users.sql', 'migrations/0127_release_rooms.sql'],
+		[
+			'migrations/0025_server_plans_and_users.sql',
+			'migrations/0127_release_rooms.sql',
+			'migrations/0128_release_signature_evidence.sql',
+		],
 		CUT
 	);
 	await saveSettings(db, { ...(await getSettings(db, G)), enabled: true });

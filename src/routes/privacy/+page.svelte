@@ -220,6 +220,18 @@
 				texto puede enviarse al servicio de IA de Cloudflare Workers AI para estimar su
 				prioridad. Puedes pedir que se elimine tu nombre de una idea.
 			</p>
+
+			<h3>3.9 Firmas de Release Rooms</h3>
+			<p>
+				Cuando firmas un documento de un servidor, guardamos tu ID, usuario y nombre visible
+				de Discord, el texto exacto que viste, la hora, cómo aceptaste firmar de forma
+				electrónica y, si firmas en la web y el propietario del servidor lo permite, tu
+				dirección IP y los datos de tu navegador. Esos datos sirven como prueba de quién
+				firmó. El propietario del servidor y tú pueden leerlos; puedes descargar tu copia y
+				retirar tu consentimiento a los registros electrónicos desde el enlace que te
+				enviamos por mensaje directo. Se conservan durante el plazo que el propietario haya
+				fijado para las firmas.
+			</p>
 		</section>
 
 		<section>
@@ -709,6 +721,17 @@
 				and the time. Only the owner of the service can read them. The text may be sent to
 				Cloudflare Workers AI to estimate its priority. You can ask us to remove your name
 				from an idea.
+			</p>
+
+			<h3>3.9 Release Rooms Signatures</h3>
+			<p>
+				When you sign a release in a server, we store your Discord ID, username and display
+				name, the exact text you were shown, the time, how you agreed to sign electronically
+				and, if you sign on the web and the server owner allows it, your IP address and
+				browser details. These serve as proof of who signed. The server owner and you can
+				read them; you can download your copy and withdraw your consent to electronic
+				records from the link we send you in a direct message. They are kept for the period
+				the owner set for signatures.
 			</p>
 		</section>
 

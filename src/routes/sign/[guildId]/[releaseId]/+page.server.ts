@@ -15,6 +15,7 @@ import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { getEnv } from '$lib/env.js';
 import { mayMemberSign, signRelease } from '$lib/server/release-service.js';
 import { signatureCounts } from '$lib/server/release-gate.js';
+import { ECONSENT_CHECKBOX } from '$lib/releases/record.js';
 
 async function context(event: any) {
 	const { params, cookies, platform, url } = event;
@@ -32,18 +33,30 @@ async function context(event: any) {
 	let roleIds: string[] = [];
 	let guildName = 'this server';
 	let displayName = 'you';
+	let username = '';
 	try {
 		const member: any = await rest.members.fetch(params.guildId, userId);
 		roleIds = (member?.roles ?? []).map(String);
 		displayName =
 			member?.nick || member?.user?.global_name || member?.user?.username || displayName;
+		username = String(member?.user?.username ?? '');
 		const g: any = await rest.guilds.fetch(params.guildId);
 		guildName = g?.name ?? guildName;
 	} catch (error: any) {
 		if (error?.status === 404) return { problem: 'notMember' as const };
 		return { problem: 'unavailable' as const };
 	}
-	return { db, release, userId, rest, roleIds, guildName, displayName, origin: url.origin };
+	return {
+		db,
+		release,
+		userId,
+		rest,
+		roleIds,
+		guildName,
+		displayName,
+		username,
+		origin: url.origin,
+	};
 }
 
 export async function load(event: any) {
@@ -87,6 +100,11 @@ export async function load(event: any) {
 		signed,
 		signedAt: sig?.signedAt ?? null,
 		recordingNotice: c.release.coversRecording ? c.release.recordingNotice : null,
+		counterparty: c.release.counterparty,
+		governingLaw: c.release.governingLaw,
+		captureNetwork: c.release.captureNetwork,
+		econsentText: ECONSENT_CHECKBOX,
+		recordUrl: `/sign/${c.release.guildId}/${c.release.id}/record`,
 	};
 }
 
@@ -97,6 +115,7 @@ export const actions = {
 		const fd = await event.request.formData();
 		const fields: Record<string, string> = {};
 		for (const f of c.release.fields) fields[f.key] = String(fd.get(`f_${f.key}`) ?? '');
+		const latest = await latestVersion(c.db, c.release.id);
 		const res = await signRelease(
 			c,
 			c.release,
@@ -104,7 +123,30 @@ export const actions = {
 			c.roleIds,
 			{ name: String(fd.get('name') ?? ''), fields, ticks: fd.getAll('tick').map(Number) },
 			'web',
-			Number(fd.get('versionId'))
+			Number(fd.get('versionId')),
+			latest
+				? {
+						renderedText: fillVariables(latest.text, {
+							'server.name': c.guildName,
+							'user.name': c.displayName,
+							date: new Date().toISOString().slice(0, 10),
+							'release.name': c.release.name,
+						}),
+						username: c.username || null,
+						displayName: c.displayName,
+						econsent: fd.get('econsent') === 'on' ? 'checkbox' : ('' as any),
+						ip:
+							event.request.headers.get('cf-connecting-ip') ??
+							(() => {
+								try {
+									return event.getClientAddress();
+								} catch {
+									return null;
+								}
+							})(),
+						userAgent: event.request.headers.get('user-agent'),
+					}
+				: undefined
 		);
 		if (!res.ok)
 			return fail(400, { success: false, message: (res as { error: string }).error });
