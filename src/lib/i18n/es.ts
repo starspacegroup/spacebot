@@ -983,9 +983,6 @@ export const es: Record<string, string> = {
 	'adash.group.safetyDesc': 'Mantén los chats ordenados y revisa lo ocurrido',
 	'adash.group.server': 'Servidor',
 	'adash.group.serverDesc': 'Ajustes, uso, estadísticas y el propio bot',
-	'adash.links.messageCommands': 'Comandos de mensaje',
-	'adash.links.messageCommandsDesc':
-		'Clic derecho en un mensaje para borrarlo o borrar todo lo de una persona',
 	'adash.links.webhooks': 'Webhooks entrantes',
 	'adash.links.webhooksDesc': 'Deja que otras herramientas publiquen en un canal',
 	'adash.links.tokens': 'Fichas',

@@ -162,12 +162,20 @@ export const checklistDone = (steps: ChecklistStep[]) => steps.filter((s) => s.d
 // ---------------------------------------------------------------------------------------------
 // Destinations
 
+const SVG_ATTRS =
+	'width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+
+/** A slash inside a rounded square, like Discord's slash-command picker. */
+const SLASH_ICON = `<svg ${SVG_ATTRS}><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="14.5" y1="7" x2="9.5" y2="17"/></svg>`;
+
 export type GroupId = 'automate' | 'community' | 'safety' | 'server';
 
 export interface Destination {
 	/** i18n keys are adash.links.<id> and adash.links.<id>Desc */
 	id: string;
 	icon: string;
+	/** Trusted, component-defined inline SVG drawn instead of the emoji (never user input). */
+	iconHtml?: string;
 	href: string;
 	/** Extra words the search matches besides the title and description. */
 	keywords?: string;
@@ -198,16 +206,11 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 	const automate: Destination[] = [
 		{
 			id: 'commands',
-			icon: '💬',
+			icon: '/',
+			iconHtml: SLASH_ICON,
 			href: `${base}/commands`,
 			usage: 'commands',
-			keywords: 'slash',
-		},
-		{
-			id: 'messageCommands',
-			icon: '🗑️',
-			href: `${base}/commands`,
-			keywords: 'apps menu right-click delete message moderator',
+			keywords: 'slash apps menu right-click delete message moderator',
 		},
 		{ id: 'automations', icon: '⚡', href: `${base}/automations`, usage: 'automations' },
 		{

@@ -243,10 +243,9 @@ describe('buildDestinationGroups', () => {
 		expect(all(make({ observances: true })).some((d) => d.id === 'observances')).toBe(true);
 	});
 
-	it('includes voice chat cleanup and message commands for a full administrator', () => {
+	it('includes voice chat cleanup for a full administrator', () => {
 		const found = all(make());
 		expect(found.find((d) => d.id === 'voiceChat')?.href).toBe(`/admin/${SID}/voice-chat`);
-		expect(found.some((d) => d.id === 'messageCommands')).toBe(true);
 	});
 
 	it('locks the AI assistant for anyone but a superadmin', () => {

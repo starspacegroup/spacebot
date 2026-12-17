@@ -967,9 +967,6 @@ export const en: Record<string, string> = {
 	'adash.group.safetyDesc': 'Keep chats tidy and see what happened',
 	'adash.group.server': 'Server',
 	'adash.group.serverDesc': 'Settings, usage, stats and the bot itself',
-	'adash.links.messageCommands': 'Message commands',
-	'adash.links.messageCommandsDesc':
-		'Right-click a message to delete it or all of a person’s posts',
 	'adash.links.webhooks': 'Incoming webhooks',
 	'adash.links.webhooksDesc': 'Let other tools post into a channel',
 	'adash.links.tokens': 'Tokens',
