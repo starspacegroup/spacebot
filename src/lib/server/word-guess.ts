@@ -28,6 +28,68 @@ export const GAME_HOURS = 24;
 const BOARD_ROWS = 15;
 
 // ---------------------------------------------------------------------------
+// Server settings: public or private guesses
+// ---------------------------------------------------------------------------
+
+export interface WordGuessSettings {
+	/** New games start with private guesses. */
+	defaultPrivate: boolean;
+	/** Whoever sets a word may pick public or private for that game. */
+	setterCanChoose: boolean;
+}
+export const SETTING_DEFAULTS: WordGuessSettings = {
+	defaultPrivate: false,
+	setterCanChoose: false,
+};
+
+export async function getWordGuessSettings(db: any, guildId: string): Promise<WordGuessSettings> {
+	try {
+		const row = (await db
+			.prepare(
+				'SELECT default_private, setter_can_choose FROM word_guess_settings WHERE guild_id = ?'
+			)
+			.bind(guildId)
+			.first()) as { default_private: number; setter_can_choose: number } | null;
+		return row
+			? { defaultPrivate: !!row.default_private, setterCanChoose: !!row.setter_can_choose }
+			: { ...SETTING_DEFAULTS };
+	} catch (err: any) {
+		log.error('[WordGuess] could not read settings:', err?.message || err);
+		return { ...SETTING_DEFAULTS };
+	}
+}
+
+export async function saveWordGuessSettings(db: any, guildId: string, s: WordGuessSettings) {
+	await db
+		.prepare(
+			`INSERT INTO word_guess_settings (guild_id, default_private, setter_can_choose)
+			 VALUES (?, ?, ?)
+			 ON CONFLICT(guild_id) DO UPDATE SET default_private = excluded.default_private,
+			   setter_can_choose = excluded.setter_can_choose, updated_at = datetime('now')`
+		)
+		.bind(guildId, s.defaultPrivate ? 1 : 0, s.setterCanChoose ? 1 : 0)
+		.run();
+}
+
+/**
+ * What the setter typed for "private guesses?". `yes`/`private` is private, `no`/`public` is
+ * public, blank or anything else is "use the server's default" (null).
+ */
+export function parseVisibility(input: unknown): boolean | null {
+	const v = String(input ?? '')
+		.trim()
+		.toLowerCase();
+	if (/^(y|yes|true|private|p)\b/.test(v)) return true;
+	if (/^(n|no|false|public|everyone|e)\b/.test(v)) return false;
+	return null;
+}
+
+/** Whether a new game is private: the setter's pick if the server allows one, else the default. */
+export function resolvePrivate(settings: WordGuessSettings, pick: boolean | null): boolean {
+	return settings.setterCanChoose && pick !== null ? pick : settings.defaultPrivate;
+}
+
+// ---------------------------------------------------------------------------
 // The rules, pure
 // ---------------------------------------------------------------------------
 
@@ -119,6 +181,7 @@ interface Game {
 	setter_id: string;
 	word: string;
 	clue: string | null;
+	private?: number;
 	status: string;
 	winner_id: string | null;
 	expires_at: string;
@@ -210,6 +273,7 @@ function intro(game: Game) {
 		`🔤 <@${game.setter_id}> set a secret word of **${game.word.length} letters**.${clue}\n` +
 		`\`${spaced('_'.repeat(game.word.length))}\`\n` +
 		`Guess with \`/wordguess guess\`. Every guess shows 🟩 right letter, right place · 🟨 in the word, elsewhere · ⬛ not in the word. ` +
+		(game.private ? `Guesses are **private**: only you see your own guesses and hints. ` : '') +
 		`${GUESSES_PER_PLAYER} guesses each, and the game ends in ${GAME_HOURS} hours.`
 	);
 }
@@ -252,6 +316,25 @@ export async function handleWordGuessCommand(body: any, db: any) {
 			return say(
 				'There is already a word being guessed in this channel. Use `/wordguess board`.'
 			);
+		const settings = await getWordGuessSettings(db, guildId);
+		const choice = settings.setterCanChoose
+			? [
+					{
+						type: 1,
+						components: [
+							{
+								type: 4,
+								custom_id: 'private',
+								label: 'Private guesses? (yes or no)',
+								placeholder: `Blank: ${settings.defaultPrivate ? 'private' : 'public'}, this server's default`,
+								style: 1,
+								max_length: 10,
+								required: false,
+							},
+						],
+					},
+				]
+			: [];
 		return {
 			type: RESPOND_MODAL,
 			data: {
@@ -285,6 +368,7 @@ export async function handleWordGuessCommand(body: any, db: any) {
 							},
 						],
 					},
+					...choice,
 				],
 			},
 		};
@@ -296,6 +380,17 @@ export async function handleWordGuessCommand(body: any, db: any) {
 		);
 
 	const guesses = await guessesOf(db, game.id);
+
+	if (sub.name === 'board' && game.private) {
+		const mine = guesses.filter((g) => g.user_id === userId);
+		const lines = mine.length
+			? [...boardLines(mine), '', ...knowledgeLines(game.word.length, mine)]
+			: ['You have not guessed yet.'];
+		const others = new Set(guesses.map((g) => g.user_id)).size;
+		return say(
+			`${intro(game)}\n\nYour guesses (${guesses.length} so far, from ${others} player${others === 1 ? '' : 's'}):\n${lines.join('\n')}`
+		);
+	}
 
 	if (sub.name === 'board') {
 		const lines = guesses.length
@@ -324,7 +419,10 @@ export async function handleWordGuessCommand(body: any, db: any) {
 		const mine = guesses.filter((g) => g.user_id === userId).length;
 		if (mine >= GUESSES_PER_PLAYER)
 			return say(`You’ve used your ${GUESSES_PER_PLAYER} guesses. Others can keep going.`);
-		const dup = guesses.find((g) => g.word === word);
+		// Private: a repeat only counts against the same person, so one player's guesses never leak.
+		const dup = guesses.find((g) => g.word === word && (!game.private || g.user_id === userId));
+		if (dup && game.private)
+			return say(`You already guessed \`${spaced(word)}\`: ${squares(dup.pattern)}`);
 		if (dup)
 			return say(
 				`\`${spaced(word)}\` was already guessed by <@${dup.user_id}>: ${squares(dup.pattern)}`
@@ -345,8 +443,16 @@ export async function handleWordGuessCommand(body: any, db: any) {
 			const players = new Set(all.map((g) => g.user_id)).size;
 			return announce(
 				`🎉 <@${userId}> got it: **${word.toUpperCase()}**, on guess ${mine + 1}!\n` +
-					`${boardLines(all).join('\n')}\n` +
+					// A private game keeps its guesses private after it ends too.
+					(game.private ? '' : `${boardLines(all).join('\n')}\n`) +
 					`${all.length} guesses from ${players} player${players === 1 ? '' : 's'}. Thanks <@${game.setter_id}> for the word.`
+			);
+		}
+		if (game.private) {
+			const own = all.filter((g) => g.user_id === userId);
+			return say(
+				`${squares(pattern)} \`${spaced(word)}\` (guess ${mine + 1} of ${GUESSES_PER_PLAYER}, only you can see this)\n` +
+					knowledgeLines(game.word.length, own).join('\n')
 			);
 		}
 		return announce(
@@ -376,6 +482,10 @@ export async function handleWordGuessModal(body: any, db: any) {
 			`The word must be ${MIN_LENGTH}-${MAX_LENGTH} letters, a-z only. Try \`/wordguess set\` again.`
 		);
 	const clue = values.clue?.trim().slice(0, 100) || null;
+	const isPrivate = resolvePrivate(
+		await getWordGuessSettings(db, guildId),
+		parseVisibility(values.private)
+	);
 
 	const { game } = await openGame(db, guildId, channelId);
 	if (game) return say('Someone started a word in this channel first. Use `/wordguess board`.');
@@ -384,10 +494,18 @@ export async function handleWordGuessModal(body: any, db: any) {
 	try {
 		const res = await db
 			.prepare(
-				`INSERT INTO word_guess_games (guild_id, channel_id, setter_id, word, clue, expires_at)
-				 VALUES (?, ?, ?, ?, ?, datetime('now', ?))`
+				`INSERT INTO word_guess_games (guild_id, channel_id, setter_id, word, clue, private, expires_at)
+				 VALUES (?, ?, ?, ?, ?, ?, datetime('now', ?))`
 			)
-			.bind(guildId, channelId, setterId, word, clue, `+${GAME_HOURS} hours`)
+			.bind(
+				guildId,
+				channelId,
+				setterId,
+				word,
+				clue,
+				isPrivate ? 1 : 0,
+				`+${GAME_HOURS} hours`
+			)
 			.run();
 		id = Number(res?.meta?.last_row_id);
 	} catch (err: any) {

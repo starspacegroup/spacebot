@@ -47,9 +47,9 @@ beforeEach(() => {
 });
 
 describe('the game registry', () => {
-	it('has no problems, and lists Hidden Agent and Shiritori', () => {
+	it('has no problems, and lists Hidden Agent, Shiritori and Word Guess', () => {
 		expect(registryProblems(GAMES)).toEqual([]);
-		expect(GAMES.map((g) => g.id)).toEqual(['agent', 'shiritori']);
+		expect(GAMES.map((g) => g.id)).toEqual(['agent', 'shiritori', 'wordguess']);
 	});
 
 	it('keeps the switches the page always used', () => {
@@ -70,7 +70,7 @@ describe('the game registry', () => {
 	});
 
 	it('knows which commands are game switches', () => {
-		expect([...gameCommands()]).toEqual(['game']);
+		expect([...gameCommands()]).toEqual(['game', 'wordguess']);
 		expect(gameCommands([])).toEqual(new Set());
 	});
 
@@ -106,6 +106,7 @@ describe('loadGameStates', () => {
 		expect(states).toEqual([
 			{ id: 'agent', enabled: true, blockedBy: null },
 			{ id: 'shiritori', enabled: true, blockedBy: null },
+			{ id: 'wordguess', enabled: false, blockedBy: null },
 		]);
 	});
 
@@ -125,6 +126,7 @@ describe('loadGameStates', () => {
 		expect(await loadGameStates(null, G, [], [...GAMES, planned])).toEqual([
 			{ id: 'agent', enabled: false, blockedBy: null },
 			{ id: 'shiritori', enabled: false, blockedBy: null },
+			{ id: 'wordguess', enabled: false, blockedBy: null },
 			{ id: 'soon', enabled: false, blockedBy: null },
 		]);
 	});

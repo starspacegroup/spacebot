@@ -105,7 +105,8 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Word guess — `/wordguess`: someone sets a secret word in a private form, the channel
       guesses it and gets Wordle-style hints on every guess (green, yellow, grey, and what the
       channel knows so far); six guesses each, one game per channel, 24 hours. Off until a
-      server turns it on (`docs/word-guess.md`, migration 0129)
+      server turns it on. A server can make guesses private by default, and let whoever sets the
+      word choose (`docs/word-guess.md`, migrations 0129 and 0132)
 - [x] Vote to disconnect — `/votedisconnect user:`: people in a voice channel vote to
       disconnect one of them; a strict majority of the others (at least two) passes it, two minute
       window, cooldowns, never the owner or an Administrator. Off until a server turns it on
