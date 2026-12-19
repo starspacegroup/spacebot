@@ -1836,7 +1836,9 @@ async function isVoiceChannel(db: Db, guildId: string, channelId: string) {
 export function rulesText(s: Settings, status = '') {
 	const dead = [...new Set(s.deadLetters.toUpperCase().split(''))].join(', ');
 	const start = s.hardMode ? 'the last **two** letters' : 'the last letter';
+	// The state of the chain goes first: it is what people come to the pinned message to see.
 	return (
+		(status ? `${status}\n\n` : '') +
 		'🔗 **Shiritori: the word chain**\n' +
 		`To play, mention me with one word: **@SpaceBot eagle**. Anything without the mention is just chat.\n\n` +
 		`• Each word starts with ${start} of the word before it.\n` +
@@ -1846,8 +1848,7 @@ export function rulesText(s: Settings, status = '') {
 		`• Each chain has a dead letter (one of ${dead}). A word that ends in it ends the chain.\n` +
 		'• A word on this server’s block list gets a ❌ and nothing else.\n' +
 		'• React ❓ to a word and I will post its definition. On a word that is not in the dictionary I will suggest what was meant.\n\n' +
-		`For a timed game with turns (${s.turnSeconds} seconds each), run **/game shiritori** in any other text channel.` +
-		(status ? `\n\n${status}` : '')
+		`For a timed game with turns (${s.turnSeconds} seconds each), run **/game shiritori** in any other text channel.`
 	);
 }
 

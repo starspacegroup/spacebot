@@ -1484,6 +1484,16 @@ describe('/play shiritori', () => {
 			expect(text).toContain('the last letter');
 		});
 
+		it('puts the state of the chain above the rules', () => {
+			const text = rulesText(DEFAULTS, '**Right now** (updated soon)\nChain: 3 words.');
+			expect(text.startsWith('**Right now**')).toBe(true);
+			expect(text.indexOf('Right now')).toBeLessThan(
+				text.indexOf('Shiritori: the word chain')
+			);
+			expect(text.match(/Right now/g)).toHaveLength(1);
+			expect(rulesText(DEFAULTS).startsWith('🔗')).toBe(true);
+		});
+
 		it('refuses a channel that is known to be a voice channel', async () => {
 			db.exec(`INSERT INTO guild_channels VALUES ('${GUILD}', '${CHAIN_CH}', 'vc', 2);`);
 			const out = await handleShiritoriCommand(
