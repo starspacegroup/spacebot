@@ -1022,6 +1022,9 @@ export const es: Record<string, string> = {
 	'sign.textLabel': 'Texto a firmar',
 	'sign.signing': 'Firmando…',
 	'commands.toggleFailed': 'No se pudo cambiar ese comando. Vuelve a como estaba.',
+	'commands.alwaysOnTitle': 'Siempre activos',
+	'commands.alwaysOnHint':
+		'Todos los servidores los mantienen activos. Así los miembros descubren qué puede hacer el bot.',
 	'adash.links.contracts': 'Contratos',
 	'adash.links.contractsDesc':
 		'Envía un acuerdo a personas concretas, recoge firmas escritas y guarda un certificado de quién firmó qué.',

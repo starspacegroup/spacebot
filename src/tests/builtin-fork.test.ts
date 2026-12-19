@@ -9,7 +9,9 @@ import {
 	deleteCommand,
 	forkBuiltInCommand,
 	getCommandByName,
+	getBuiltInCommandForGuild,
 	getForkOfBuiltIn,
+	setBuiltInCommandOverride,
 	updateCommand,
 } from '../lib/db/commands.js';
 
@@ -117,11 +119,23 @@ describe('editing a built-in for one server', () => {
 		expect(override?.enabled ?? null).toBeNull();
 	});
 
-	it('will not copy a command that must always be available', async () => {
+	it('/help is on by default, and a server can turn it off', async () => {
+		const db = realDb();
+		for (const name of ['help']) {
+			const id = await builtIn(db, name);
+			expect(((await getBuiltInCommandForGuild(db, A, id)) as any).enabled).toBeTruthy();
+			const set: any = await setBuiltInCommandOverride(db, A, id, { enabled: false });
+			expect(set.success).toBe(true);
+			expect(((await getBuiltInCommandForGuild(db, A, id)) as any).enabled).toBe(false);
+			// another server is unaffected
+			expect(((await getBuiltInCommandForGuild(db, B, id)) as any).enabled).toBeTruthy();
+		}
+	});
+
+	it('can copy /help for one server like any other built-in', async () => {
 		const db = realDb();
 		const result: any = await forkBuiltInCommand(db, A, await builtIn(db, 'help'));
-		expect(result.success).toBe(false);
-		expect(result.error).toMatch(/every server/);
+		expect(result.success).toBe(true);
 	});
 
 	it('still refuses a custom command named like a built-in', async () => {

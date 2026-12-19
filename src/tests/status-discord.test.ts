@@ -64,10 +64,10 @@ describe('/status embed', () => {
 });
 
 describe('/status command', () => {
-	it('is a built-in that works in DMs, and a server cannot turn it off', () => {
+	it('is a built-in that works in DMs, on by default, and a server can turn it off', () => {
 		const def = BUILT_IN_COMMAND_DEFAULTS.find((c) => c.name === 'status');
 		expect(def?.dm_permission).toBe(true);
-		expect(ALWAYS_ENABLED_BUILT_INS).toContain('status');
+		expect(ALWAYS_ENABLED_BUILT_INS).not.toContain('status');
 		expect(commands.some((c) => c.name === 'status')).toBe(true);
 	});
 });

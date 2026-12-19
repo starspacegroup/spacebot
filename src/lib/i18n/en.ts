@@ -1006,6 +1006,9 @@ export const en: Record<string, string> = {
 	'sign.textLabel': 'Text to sign',
 	'sign.signing': 'Signing…',
 	'commands.toggleFailed': 'Could not change that command. It is back to how it was.',
+	'commands.alwaysOnTitle': 'Always on',
+	'commands.alwaysOnHint':
+		'Every server keeps these on. They are how members find out what the bot can do.',
 	'adash.links.contracts': 'Contracts',
 	'adash.links.contractsDesc':
 		'Send an agreement to named people, collect typed signatures, and keep a certificate of who signed what.',

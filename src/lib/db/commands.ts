@@ -1098,14 +1098,12 @@ export async function getBuiltInCommand(db, id) {
 }
 
 /**
- * Built-in commands a guild may not turn off.
- *
- * `/help` is how a member finds out what this bot does in this server. A guild
- * that disabled it left its members with a bot and no way to ask it anything,
- * so the override is accepted and then ignored for these. `/status` is the same
- * for "is the bot down, or is it just me?": it reads the public status page.
+ * Built-in commands a guild may not turn off. None today: `/help` and `/status` used to be here,
+ * and are now on by default like every other built-in, which a server owner can switch off.
+ * The mechanism stays (the override is ignored, the write refused, the dashboard shows an
+ * "Always on" section) so a command can be added to this list again.
  */
-export const ALWAYS_ENABLED_BUILT_INS = ['help', 'status'];
+export const ALWAYS_ENABLED_BUILT_INS: string[] = [];
 
 /** Whether this built-in ignores a guild's attempt to disable it. */
 export function isAlwaysEnabledBuiltIn(command) {
