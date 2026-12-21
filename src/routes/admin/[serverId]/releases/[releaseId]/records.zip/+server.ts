@@ -17,7 +17,7 @@ import { recordPdf } from '$lib/releases/certificate.js';
 import { buildZip, type ZipFile } from '$lib/zip.js';
 
 /** Signatures per archive: a Worker has limited memory and time. */
-export const CAP = 100;
+const CAP = 100;
 const STATUSES = new Set(['active', 'revoked', 'expired']);
 
 export async function GET(event: any) {
