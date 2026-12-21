@@ -304,12 +304,16 @@ export async function load({ cookies, platform, url }) {
 				isSuperAdmin,
 				cookies
 			).catch(() => []);
+			// Typed as an array so child loaders (which only ever see an array: every
+			// other path awaits above) keep a plain `any[]`. The Promise reaches only
+			// the layout component, which awaits it.
+			const streamedGuilds = streamed as unknown as any[];
 			return {
 				isLoggedIn: true,
 				isAdmin: true,
 				isSuperAdmin,
 				user,
-				adminGuilds: streamed,
+				adminGuilds: streamedGuilds,
 				selectedGuildId,
 				locale,
 			};
