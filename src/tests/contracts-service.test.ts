@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { d1 } from './helpers/d1-sqlite.js';
 import { checkContract, type ContractInput } from '../lib/contracts/engine.js';
 import {

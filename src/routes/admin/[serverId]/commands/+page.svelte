@@ -15,7 +15,7 @@
 	let processingId = $state(null);
 	// What the switch should show right now, per command id, while a save is in flight: the
 	// switch moves at once and the track pulses until the server has answered.
-	let optimistic = $state<Record<string, boolean>>({});
+	const optimistic = $state<Record<string, boolean>>({});
 	const isOn = (c: { id: string | number; enabled: any; name?: string }) =>
 		// A command every server keeps is on, whatever its stored flag says.
 		alwaysEnabled.includes(String(c.name))
