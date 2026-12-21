@@ -45,8 +45,10 @@ game is `word_guess_games.private`.
 - One game per channel at a time.
 - Six guesses each. A word someone already guessed is refused (and shows who, and the result).
 - The setter cannot guess.
-- A game closes after 24 hours. It is checked when someone next uses the command, which says what
-  the word was.
+- A game closes after 24 hours. On the quarter hour (:00, :15, :30, :45) a sweep, run from the
+  minute cron job, posts "Time ran out… It was X" in the channel. If a sweep is missed, the next
+  use of the command closes the game and says what the word was. Whichever closes the game
+  first is the one that tells the channel, so the word is never posted twice.
 - Words are not checked against a dictionary, so names and invented words work. A guess must be the
   right length and letters only, nothing else.
 

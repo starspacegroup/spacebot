@@ -17,6 +17,7 @@ import {
 	parseVisibility,
 	resolvePrivate,
 	saveWordGuessSettings,
+	sweepWordGuess,
 	scoreGuess,
 	summarize,
 } from '../lib/server/word-guess.js';
@@ -364,5 +365,73 @@ describe('private guesses', () => {
 				}
 			)
 		);
+	});
+});
+
+describe('the timeout sweep', () => {
+	beforeEach(() => {
+		enabled.on = true;
+	});
+	const fake = () => {
+		const sent: any[] = [];
+		return {
+			sent,
+			channels: { send: async (ch: string, body: any) => void sent.push({ ch, body }) },
+		};
+	};
+	const at = (min: number) => new Date(Date.UTC(2026, 11, 21, 10, min, 0));
+
+	it('reveals the word of a game that ran out of time, once', async () => {
+		const { db } = await started();
+		await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const d = fake();
+		const first = await sweepWordGuess(db, d, { now: at(15) });
+		expect(first.closed).toBe(1);
+		expect(d.sent).toHaveLength(1);
+		expect(d.sent[0].ch).toBe(CH);
+		expect(d.sent[0].body.content).toContain('**CRANE**');
+		expect(d.sent[0].body.content).toContain('1 guess were');
+		expect(d.sent[0].body.allowed_mentions).toEqual({ parse: [] });
+		expect((await sweepWordGuess(db, d, { now: at(30) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(1);
+		// the channel is free for a new word
+		expect(text((await started('plane')).r)).toContain('5 letters');
+	});
+
+	it('only acts on the quarter hour, and leaves live games alone', async () => {
+		const { db } = await started();
+		const d = fake();
+		expect((await sweepWordGuess(db, d, { now: at(7) })).skipped).toBe(true);
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		await sweepWordGuess(db, d, { now: at(7) });
+		expect(d.sent).toHaveLength(0);
+		const live = (await started()).db;
+		expect((await sweepWordGuess(live, d, { now: at(0) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(0);
+	});
+
+	it('does not post for a game the command already closed and revealed', async () => {
+		const { db } = await started();
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const r: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(text(r)).toContain('timed out. It was **CRANE**');
+		const d = fake();
+		expect((await sweepWordGuess(db, d, { now: at(0) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(0);
+	});
+
+	it('still closes the game when the post fails', async () => {
+		const { db } = await started();
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const bad = {
+			channels: {
+				send: async () => {
+					throw new Error('403');
+				},
+			},
+		};
+		const out = await sweepWordGuess(db, bad, { now: at(45) });
+		expect(out).toMatchObject({ closed: 1, failed: 1 });
 	});
 });
