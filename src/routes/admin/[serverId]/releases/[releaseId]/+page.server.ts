@@ -38,7 +38,7 @@ import {
 	pickerData,
 	readReleaseForm,
 	releaseAdminGuard,
-	requireFullAdmin,
+	requireReleases,
 } from '$lib/server/release-admin.js';
 
 async function ctxFor(event: any) {
@@ -49,7 +49,7 @@ async function ctxFor(event: any) {
 }
 
 async function gate(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireReleases(event);
 	if (denied) return { error: fail(denied.status, { success: false, message: denied.message }) };
 	const db = event.platform?.env?.DB;
 	const release = await getRelease(db, event.params.serverId, Number(event.params.releaseId));

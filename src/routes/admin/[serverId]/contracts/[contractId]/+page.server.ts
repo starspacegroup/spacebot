@@ -17,7 +17,7 @@ import {
 	contractCtx,
 	memberOptions,
 	readContractForm,
-	requireFullAdmin,
+	requireContracts,
 	textChannels,
 } from '$lib/server/contract-admin.js';
 import {
@@ -70,7 +70,7 @@ export async function load(event: any) {
 }
 
 async function guard(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireContracts(event);
 	if (denied) return { fail: fail(denied.status, { success: false, message: denied.message }) };
 	const { contract } = await load_(event);
 	return {

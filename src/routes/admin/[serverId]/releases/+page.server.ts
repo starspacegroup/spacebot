@@ -18,7 +18,7 @@ import {
 	usageSummary,
 } from '$lib/db/usage.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
-import { pickerData, releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
+import { pickerData, releaseAdminGuard, requireReleases } from '$lib/server/release-admin.js';
 
 export async function load(event: any) {
 	const { db, guild } = await releaseAdminGuard(event);
@@ -72,7 +72,7 @@ export async function load(event: any) {
 
 export const actions = {
 	settings: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
@@ -106,7 +106,7 @@ export const actions = {
 	},
 
 	create: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
@@ -126,7 +126,7 @@ export const actions = {
 	},
 
 	agentCreate: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
@@ -147,7 +147,7 @@ export const actions = {
 	},
 
 	usageCap: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
@@ -161,7 +161,7 @@ export const actions = {
 	},
 	// Until servers can pay, only a superadmin can switch hosted services on for a server.
 	usageAccess: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		if (!checkIsSuperAdmin(event.cookies.get('discord_user_id'), event.platform))
 			return fail(403, {
@@ -174,7 +174,7 @@ export const actions = {
 		return { success: true, message: 'Saved.' };
 	},
 	agentRevoke: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();

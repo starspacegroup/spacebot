@@ -2,10 +2,10 @@
 import { error } from '@sveltejs/kit';
 import { getContract, listFields, listSigners } from '$lib/db/contracts.js';
 import { csvCell } from '$lib/server/release-admin.js';
-import { requireFullAdmin } from '$lib/server/contract-admin.js';
+import { requireContractRecords } from '$lib/server/contract-admin.js';
 
 export async function GET(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireContractRecords(event);
 	if (denied) throw error(denied.status, denied.message);
 	const db = event.platform?.env?.DB;
 	if (!db) throw error(503, 'Not available');

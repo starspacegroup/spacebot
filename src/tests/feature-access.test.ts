@@ -4,6 +4,9 @@ import fc from 'fast-check';
 vi.mock('$lib/discord/guilds.js', () => ({
 	verifyGuildAdmin: vi.fn(),
 	getUserGuilds: vi.fn(),
+	// the real rule: the owner, or the Administrator bit
+	hasFullAdminPermission: (g: any) =>
+		Boolean(g?.owner) || (BigInt(g?.permissions || 0) & (1n << 3n)) !== 0n,
 }));
 vi.mock('$lib/db/settings.js', () => ({ getGuildSettings: vi.fn() }));
 
@@ -16,6 +19,7 @@ import {
 	hasAnyRoleRule,
 	clearRoleCache,
 	FEATURES,
+	SENSITIVE_FEATURES,
 	NO_FEATURES,
 	ALL_FEATURES,
 	FEATURE_RULE_KEY,
@@ -29,6 +33,9 @@ const rules = fc.record({
 	viewLogs: fc.record({ roles: roleList }),
 	manageAutomations: fc.record({ roles: roleList }),
 	manageCommands: fc.record({ roles: roleList }),
+	manageReleases: fc.record({ roles: roleList }),
+	manageContracts: fc.record({ roles: roleList }),
+	downloadRecords: fc.record({ roles: roleList }),
 	manageSettings: fc.record({ roles: roleList }),
 });
 const noStanding = { superAdmin: false, owner: false, administrator: false, manageGuild: false };
@@ -40,11 +47,23 @@ const standing = fc.record({
 });
 
 describe('decideFeatures (properties)', () => {
-	it('members with full standing keep every feature, whatever the rules say', () => {
+	it('superadmins, owners and Administrators keep every feature, whatever the rules say', () => {
 		fc.assert(
 			fc.property(standing, roleList, rules, (s, roles, r) => {
-				fc.pre(s.superAdmin || s.owner || s.administrator || s.manageGuild);
+				fc.pre(s.superAdmin || s.owner || s.administrator);
 				expect(decideFeatures(s, roles, r)).toEqual(ALL_FEATURES);
+			})
+		);
+	});
+
+	it('Manage Server alone keeps the ordinary features, but the sensitive ones only through a role', () => {
+		fc.assert(
+			fc.property(roleList, rules, (roles, r) => {
+				const s = { ...noStanding, manageGuild: true };
+				const got = decideFeatures(s, roles, r);
+				const holds = (f: Feature) => roleIdsFor(r, f).some((x) => roles.includes(x));
+				expect(got.dashboard && got.logs && got.automations && got.commands).toBe(true);
+				for (const f of SENSITIVE_FEATURES) expect(got[f]).toBe(holds(f));
 			})
 		);
 	});
@@ -57,6 +76,9 @@ describe('decideFeatures (properties)', () => {
 				expect(got.logs).toBe(holds('logs'));
 				expect(got.automations).toBe(holds('automations'));
 				expect(got.commands).toBe(holds('commands'));
+				expect(got.releases).toBe(holds('releases'));
+				expect(got.contracts).toBe(holds('contracts'));
+				expect(got.records).toBe(holds('records'));
 				expect(got.dashboard).toBe(FEATURES.some(holds));
 			})
 		);
@@ -87,7 +109,8 @@ describe('decideFeatures (properties)', () => {
 		fc.assert(
 			fc.property(standing, roleList, rules, (s, roles, r) => {
 				const got = decideFeatures(s, roles, r);
-				if (got.logs || got.automations || got.commands) expect(got.dashboard).toBe(true);
+				if (FEATURES.some((f) => f !== 'dashboard' && got[f]))
+					expect(got.dashboard).toBe(true);
 			})
 		);
 	});
@@ -143,6 +166,9 @@ describe('resolveFeatures', () => {
 			logs: true,
 			automations: false,
 			commands: false,
+			releases: false,
+			contracts: false,
+			records: false,
 		});
 	});
 
@@ -153,10 +179,62 @@ describe('resolveFeatures', () => {
 		expect((init.headers as Record<string, string>).Authorization).toBe('Bot bot');
 	});
 
-	it('Manage Server holders answer without any role lookup', async () => {
-		vi.mocked(verifyGuildAdmin).mockResolvedValue({ authorized: true } as never);
-		expect(await resolveFeatures(ctx())).toEqual(ALL_FEATURES);
+	it('Administrators and the owner answer without any role lookup', async () => {
+		for (const guild of [
+			{ permissions: String(1n << 3n) },
+			{ permissions: '0', owner: true },
+		]) {
+			vi.mocked(verifyGuildAdmin).mockResolvedValue({ authorized: true, guild } as never);
+			expect(await resolveFeatures(ctx())).toEqual(ALL_FEATURES);
+		}
 		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('Manage Server alone is not enough for releases, contracts or signed records', async () => {
+		vi.mocked(verifyGuildAdmin).mockResolvedValue({
+			authorized: true,
+			guild: { permissions: String(1n << 5n) },
+		} as never);
+		// no role saved for a sensitive feature: no lookup, ordinary features only
+		expect(await resolveFeatures(ctx())).toEqual({
+			...NO_FEATURES,
+			dashboard: true,
+			logs: true,
+			automations: true,
+			commands: true,
+		});
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('a Manage Server member can still be given a sensitive feature by role', async () => {
+		vi.mocked(verifyGuildAdmin).mockResolvedValue({
+			authorized: true,
+			guild: { permissions: String(1n << 5n) },
+		} as never);
+		vi.mocked(getGuildSettings).mockResolvedValue({
+			permission_settings: { downloadRecords: { roles: [ROLE] } },
+		} as never);
+		const got = await resolveFeatures(ctx());
+		expect(got.records).toBe(true);
+		expect(got.releases).toBe(false);
+		expect(got.contracts).toBe(false);
+	});
+
+	it('gives each sensitive role its own feature and nothing else', async () => {
+		for (const [key, feature] of [
+			['manageReleases', 'releases'],
+			['manageContracts', 'contracts'],
+			['downloadRecords', 'records'],
+		] as const) {
+			vi.mocked(getGuildSettings).mockResolvedValue({
+				permission_settings: { [key]: { roles: [ROLE] } },
+			} as never);
+			clearRoleCache();
+			const got = await resolveFeatures(ctx());
+			expect(got.dashboard).toBe(true);
+			for (const f of FEATURES.filter((x) => x !== 'dashboard'))
+				expect(got[f], `${key} -> ${f}`).toBe(f === feature);
+		}
 	});
 
 	it('superadmins keep everything', async () => {
@@ -216,6 +294,9 @@ describe('resolveFeatures', () => {
 			logs: 'viewLogs',
 			automations: 'manageAutomations',
 			commands: 'manageCommands',
+			releases: 'manageReleases',
+			contracts: 'manageContracts',
+			records: 'downloadRecords',
 		});
 	});
 });

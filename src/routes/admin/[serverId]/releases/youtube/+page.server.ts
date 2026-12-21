@@ -21,7 +21,7 @@ import {
 	sniffImage,
 	updateUploadTexts,
 } from '$lib/db/youtube.js';
-import { releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
+import { requireFullAdmin, tokenAdminGuard as releaseAdminGuard } from '$lib/server/token-admin.js';
 import {
 	NeedsReconnect,
 	accessTokenFor,

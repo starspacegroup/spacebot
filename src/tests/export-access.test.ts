@@ -23,15 +23,43 @@ const PERMS: Record<string, Record<string, { permissions: string; owner?: boolea
 	'admin-a': { [A]: { permissions: ADMINISTRATOR } },
 	'manager-a': { [A]: { permissions: MANAGE_GUILD } },
 	'admin-b': { [B]: { permissions: ADMINISTRATOR } },
+	'manager-records': { [A]: { permissions: MANAGE_GUILD } },
 };
 vi.mock('$lib/discord/guilds.js', async (orig) => ({
 	...(await orig<any>()),
+	getUserGuilds: async () => [{ id: A }, { id: B }],
 	verifyGuildAdmin: async (serverId: string, token?: string) => {
 		const guild = token ? PERMS[token]?.[serverId] : undefined;
 		return guild ? { authorized: true, guild } : { authorized: false };
 	},
 }));
 vi.mock('$lib/server/superadmin-guard.js', () => ({ checkIsSuperAdmin: () => false }));
+
+// Roles the server picked on Settings, and the roles each member holds in Discord.
+const R_REL = '700000000000000001';
+const R_CON = '700000000000000002';
+const R_REC = '700000000000000003';
+const R_B = '700000000000000009';
+const SETTINGS: Record<string, any> = {
+	[A]: {
+		manageReleases: { roles: [R_REL] },
+		manageContracts: { roles: [R_CON] },
+		downloadRecords: { roles: [R_REC] },
+	},
+	[B]: { downloadRecords: { roles: [R_B] } },
+};
+const MEMBERS: Record<string, string[]> = {
+	'role-releases': [R_REL],
+	'role-contracts': [R_CON],
+	'role-records': [R_REC],
+	'role-of-b': [R_B],
+	'manager-a': [],
+	'manager-records': [R_REC],
+	plain: [],
+};
+vi.mock('$lib/db/settings.js', () => ({
+	getGuildSettings: async (_db: unknown, g: string) => ({ permission_settings: SETTINGS[g] }),
+}));
 vi.mock('$lib/env.js', () => ({ getEnv: () => undefined }));
 
 const MIGS = [
@@ -68,14 +96,34 @@ async function world() {
 	return { db, releases, contractId: made.id as number };
 }
 
-const ev = (db: any, serverId: string, id: number, key: string, token?: string, user = '1') => ({
+const USER_IDS: Record<string, string> = {};
+const userFor = (token: string) =>
+	(USER_IDS[token] ??= String(800000000000000000n + BigInt(Object.keys(USER_IDS).length + 1)));
+const ROLES_BY_USER = () =>
+	Object.fromEntries(Object.entries(MEMBERS).map(([t, r]) => [userFor(t), r]));
+
+vi.stubGlobal(
+	'fetch',
+	vi.fn(async (url: string) => {
+		const m = /\/members\/(\d+)$/.exec(String(url));
+		const roles = m ? (ROLES_BY_USER()[m[1]] ?? []) : [];
+		return new Response(JSON.stringify({ roles }), { status: 200 });
+	})
+);
+
+const ev = (db: any, serverId: string, id: number, key: string, token?: string) => ({
 	params: { serverId, releaseId: String(id), contractId: String(id) },
 	url: new URL('https://x.test/x'),
 	cookies: {
 		get: (n: string) =>
-			n === 'discord_user_id' ? (token === undefined ? undefined : user) : token,
+			n === 'discord_user_id' ? (token === undefined ? undefined : userFor(token)) : token,
+		set: () => {},
 	},
-	platform: { env: { DB: db } },
+	platform: { env: { DB: db, DISCORD_BOT_TOKEN: 'bot' } },
+	parent: async () => ({
+		adminGuilds: [],
+		memberGuilds: [{ id: A, name: 'A', features: {} }],
+	}),
 	_key: key,
 });
 
@@ -147,5 +195,81 @@ describe('signed-record downloads', () => {
 				ev(db, A, releases[B], 'release', 'admin-a')
 			)
 		).toBe(404);
+	});
+});
+
+describe('roles the server picked', () => {
+	it('open signed records only for the records role, and each editor only for its own role', async () => {
+		const { db, releases, contractId } = await world();
+		const rel = (who: string, path: string) =>
+			status(path, ev(db, A, releases[A], 'release', who));
+		const con = (who: string, path: string) =>
+			status(path, ev(db, A, contractId, 'contract', who));
+		// downloads: the records role only
+		for (const p of [
+			'releases/[releaseId]/records.zip',
+			'releases/[releaseId]/signatures.csv',
+		]) {
+			expect(await rel('role-records', p), p).toBe(200);
+			expect(await rel('role-releases', p), `${p} with the releases role`).toBe(403);
+			expect(await rel('role-contracts', p), `${p} with the contracts role`).toBe(403);
+			expect(await rel('plain', p), `${p} with no role`).toBe(403);
+		}
+		for (const p of [
+			'contracts/[contractId]/certificate.pdf',
+			'contracts/[contractId]/signers.csv',
+		]) {
+			expect(await con('role-records', p), p).toBe(200);
+			expect(await con('role-contracts', p), `${p} with the contracts role`).toBe(403);
+			expect(await con('role-releases', p), `${p} with the releases role`).toBe(403);
+		}
+	});
+
+	it('guards the release and contract pages by their own role', async () => {
+		const { db, releases, contractId } = await world();
+		const { releaseAdminGuard, requireReleases } =
+			await import('../lib/server/release-admin.js');
+		const { contractAdminGuard, requireContracts } =
+			await import('../lib/server/contract-admin.js');
+		const e = (who: string) => ev(db, A, releases[A], 'x', who) as any;
+		expect(await requireReleases(e('role-releases'))).toBeNull();
+		expect(await requireReleases(e('role-contracts'))).not.toBeNull();
+		expect(await requireReleases(e('role-records'))).not.toBeNull();
+		expect(await requireContracts(e('role-contracts'))).toBeNull();
+		expect(await requireContracts(e('role-releases'))).not.toBeNull();
+		expect((await releaseAdminGuard(e('role-releases'))).userId).toBeTruthy();
+		await expect(releaseAdminGuard(e('role-contracts'))).rejects.toMatchObject({ status: 302 });
+		expect((await contractAdminGuard(e('role-contracts'))).userId).toBeTruthy();
+		await expect(contractAdminGuard(e('plain'))).rejects.toMatchObject({ status: 302 });
+		void contractId;
+	});
+
+	it('does not carry over: a role saved for another server, or Manage Server alone, opens nothing', async () => {
+		const { db, releases, contractId } = await world();
+		const { requireReleases, requireRecords } = await import('../lib/server/release-admin.js');
+		const { requireContracts } = await import('../lib/server/contract-admin.js');
+		const e = (who: string) => ev(db, A, releases[A], 'x', who) as any;
+		for (const who of ['role-of-b', 'manager-a'])
+			for (const check of [requireReleases, requireContracts, requireRecords])
+				expect(await check(e(who)), who).not.toBeNull();
+		// Manage Server plus the records role does open records, and nothing else
+		expect(await requireRecords(e('manager-records'))).toBeNull();
+		expect(await requireReleases(e('manager-records'))).not.toBeNull();
+		expect(await requireContracts(e('manager-records'))).not.toBeNull();
+		void contractId;
+	});
+
+	it('keeps the server-level pages (brand, YouTube) for full administrators', async () => {
+		const { db, releases } = await world();
+		const { tokenAdminGuard } = await import('../lib/server/token-admin.js');
+		const e = (who: string) =>
+			({
+				...ev(db, A, releases[A], 'x', who),
+				parent: async () => ({ adminGuilds: [] }),
+			}) as any;
+		await expect(tokenAdminGuard(e('role-releases'))).rejects.toMatchObject({ status: 302 });
+		const { requireFullAdmin } = await import('../lib/server/token-admin.js');
+		expect(await requireFullAdmin(e('role-releases'))).not.toBeNull();
+		expect(await requireFullAdmin(e('role-records'))).not.toBeNull();
 	});
 });

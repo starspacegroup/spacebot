@@ -124,6 +124,10 @@ export async function load({ cookies, platform, parent, params }) {
 			permission: dbPermSettings.manageCommands?.permission || 'MANAGE_GUILD',
 			roles: dbPermSettings.manageCommands?.roles || [],
 		},
+		// Sensitive sections: roles only. Manage Server alone never opens these.
+		manageReleases: { roles: dbPermSettings.manageReleases?.roles || [] },
+		manageContracts: { roles: dbPermSettings.manageContracts?.roles || [] },
+		downloadRecords: { roles: dbPermSettings.downloadRecords?.roles || [] },
 		// Access server settings (this page) - always requires ADMINISTRATOR
 		manageSettings: {
 			permission: 'ADMINISTRATOR',
@@ -286,6 +290,9 @@ export const actions = {
 		const viewLogsRoles = rolesFor('viewLogs', 'viewLogsRoles');
 		const manageAutomationsRoles = rolesFor('manageAutomations', 'manageAutomationsRoles');
 		const manageCommandsRoles = rolesFor('manageCommands', 'manageCommandsRoles');
+		const manageReleasesRoles = rolesFor('manageReleases', 'manageReleasesRoles');
+		const manageContractsRoles = rolesFor('manageContracts', 'manageContractsRoles');
+		const downloadRecordsRoles = rolesFor('downloadRecords', 'downloadRecordsRoles');
 
 		try {
 			// saveGuildSettings catches their own errors and
@@ -306,6 +313,9 @@ export const actions = {
 						roles: manageAutomationsRoles,
 					},
 					manageCommands: { permission: manageCommandsPerm, roles: manageCommandsRoles },
+					manageReleases: { roles: manageReleasesRoles },
+					manageContracts: { roles: manageContractsRoles },
+					downloadRecords: { roles: downloadRecordsRoles },
 					manageSettings: { permission: 'ADMINISTRATOR', roles: [] },
 					localRunnerAssist: {
 						enabled: localRunnerEnabled,

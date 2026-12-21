@@ -23,7 +23,7 @@ import {
 	validateAssetUpload,
 	type AssetError,
 } from '$lib/releases/brand.js';
-import { releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
+import { requireFullAdmin, tokenAdminGuard as releaseAdminGuard } from '$lib/server/token-admin.js';
 import { discordFor } from '$lib/server/shiritori-api.js';
 
 export async function load(event: any) {

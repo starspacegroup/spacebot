@@ -6,7 +6,9 @@
  * it: who the member is, what Discord says they hold, and which roles the server picked on
  * Settings. It never decides anything itself.
  *
- *  - Administrator, Manage Server, the owner and SpaceBot superadmins keep every feature.
+ *  - Administrator, Manage Server, the owner and SpaceBot superadmins keep every feature, except
+ *    the three sensitive ones (releases, contracts, records): those need Administrator, the owner
+ *    or a superadmin, or a role the server picked. Manage Server alone does not reach them.
  *  - A role picked for a row grants that row's feature and the dashboard door. Nothing here
  *    reaches Settings, billing, API keys or any other page.
  *  - The permission level dropdowns on Settings are NOT read here. Two live servers have levels
@@ -17,16 +19,28 @@
 
 import { FeatureAccessCore } from './generated/feature-access-core.js';
 import { getGuildSettings } from '$lib/db/settings.js';
-import { getUserGuilds, verifyGuildAdmin } from '$lib/discord/guilds.js';
+import { getUserGuilds, hasFullAdminPermission, verifyGuildAdmin } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from './superadmin-guard.js';
 import { log } from '$lib/db/logger.js';
 
 const core = FeatureAccessCore.__default;
 
-export type Feature = 'dashboard' | 'logs' | 'automations' | 'commands';
+export type Feature =
+	'dashboard' | 'logs' | 'automations' | 'commands' | 'releases' | 'contracts' | 'records';
 export type FeatureSet = Record<Feature, boolean>;
 
-export const FEATURES: Feature[] = ['dashboard', 'logs', 'automations', 'commands'];
+export const FEATURES: Feature[] = [
+	'dashboard',
+	'logs',
+	'automations',
+	'commands',
+	'releases',
+	'contracts',
+	'records',
+];
+
+/** Features that carry personal data or signed text: Manage Server alone does not open them. */
+export const SENSITIVE_FEATURES: Feature[] = ['releases', 'contracts', 'records'];
 
 /** The Settings row each feature is saved under. */
 export const FEATURE_RULE_KEY: Record<Feature, string> = {
@@ -34,6 +48,9 @@ export const FEATURE_RULE_KEY: Record<Feature, string> = {
 	logs: 'viewLogs',
 	automations: 'manageAutomations',
 	commands: 'manageCommands',
+	releases: 'manageReleases',
+	contracts: 'manageContracts',
+	records: 'downloadRecords',
 };
 
 type Rules = Record<string, { roles?: unknown } | undefined> | null | undefined;
@@ -43,6 +60,9 @@ export const NO_FEATURES: FeatureSet = {
 	logs: false,
 	automations: false,
 	commands: false,
+	releases: false,
+	contracts: false,
+	records: false,
 };
 
 export const ALL_FEATURES: FeatureSet = {
@@ -50,6 +70,9 @@ export const ALL_FEATURES: FeatureSet = {
 	logs: true,
 	automations: true,
 	commands: true,
+	releases: true,
+	contracts: true,
+	records: true,
 };
 
 /** The role ids saved for one feature. Anything that is not a plain id string is dropped. */
@@ -60,7 +83,7 @@ export function roleIdsFor(rules: Rules, feature: Feature): string[] {
 		: [];
 }
 
-/** Whether any of the four rows has a role saved. Cheap test before asking Discord anything. */
+/** Whether any row has a role saved. Cheap test before asking Discord anything. */
 export function hasAnyRoleRule(rules: Rules): boolean {
 	return FEATURES.some((f) => roleIdsFor(rules, f).length > 0);
 }
@@ -86,15 +109,22 @@ export function decideFeatures(
 		standing.administrator,
 		standing.manageGuild
 	);
+	const strong = core.Strong(standing.superAdmin, standing.owner, standing.administrator);
 	const rd = holds('dashboard');
 	const rl = holds('logs');
 	const ra = holds('automations');
 	const rc = holds('commands');
+	const rr = holds('releases');
+	const rt = holds('contracts');
+	const rk = holds('records');
 	return {
-		dashboard: core.MayDashboard(full, rd, rl, ra, rc),
+		dashboard: core.MayDashboard(full, rd, rl, ra, rc, rr, rt, rk),
 		logs: core.MayLogs(full, rl),
 		automations: core.MayAutomations(full, ra),
 		commands: core.MayCommands(full, rc),
+		releases: core.MayReleases(strong, rr),
+		contracts: core.MayContracts(strong, rt),
+		records: core.MayRecords(strong, rk),
 	};
 }
 
@@ -172,26 +202,50 @@ export async function resolveFeatures({ guildId, cookies, platform }: Ctx): Prom
 	if (checkIsSuperAdmin(userId, platform)) return ALL_FEATURES;
 
 	const admin = await verifyGuildAdmin(guildId, accessToken, cookies);
-	if (admin?.authorized) return ALL_FEATURES;
+	// Administrator or owner: everything. Manage Server alone: everything but the sensitive
+	// features, which then follow the roles the server picked, like any other member.
+	if (admin?.authorized && hasFullAdminPermission(admin.guild)) return ALL_FEATURES;
+	const manageOnly = Boolean(admin?.authorized);
 
 	const db = (platform as { env?: { DB?: unknown } })?.env?.DB;
-	if (!db) return NO_FEATURES;
+	const base: FeatureSet = manageOnly
+		? {
+				...NO_FEATURES,
+				dashboard: true,
+				logs: true,
+				automations: true,
+				commands: true,
+			}
+		: NO_FEATURES;
+	if (!db) return base;
 
-	const guilds = await getUserGuilds(accessToken, cookies);
-	if (!guilds.some((g: { id: string }) => g.id === guildId)) return NO_FEATURES;
+	if (!manageOnly) {
+		const guilds = await getUserGuilds(accessToken, cookies);
+		if (!guilds.some((g: { id: string }) => g.id === guildId)) return NO_FEATURES;
+	}
 
 	const settings = await getGuildSettings(db, guildId);
 	const rules = settings?.permission_settings;
-	if (!hasAnyRoleRule(rules)) return NO_FEATURES;
+	// A Manage Server member only needs the lookup for the sensitive features.
+	const needed = manageOnly
+		? SENSITIVE_FEATURES.some((f) => roleIdsFor(rules, f).length > 0)
+		: hasAnyRoleRule(rules);
+	if (!needed) return base;
 
 	const roles = await fetchMemberRoles(envOf(platform, 'DISCORD_BOT_TOKEN'), guildId, userId);
-	if (!roles) return NO_FEATURES;
+	if (!roles) return base;
 
-	return decideFeatures(
-		{ superAdmin: false, owner: false, administrator: false, manageGuild: false },
+	const decided = decideFeatures(
+		{
+			superAdmin: false,
+			owner: false,
+			administrator: false,
+			manageGuild: manageOnly,
+		},
 		roles,
 		rules
 	);
+	return decided;
 }
 
 /** True when this request's member may use `feature` in the guild. */
@@ -310,9 +364,11 @@ export async function verifyGuildFeature(
 	platform: unknown,
 	feature: Feature | Feature[]
 ): Promise<{ authorized: boolean; error?: string; guild?: unknown }> {
+	const wanted = [feature].flat();
 	const admin = await verifyGuildAdmin(guildId, accessToken, cookies);
-	if (admin?.authorized) return admin;
+	// Manage Server is enough for the ordinary features. The sensitive ones ask the full rule.
+	if (admin?.authorized && !wanted.some((f) => SENSITIVE_FEATURES.includes(f))) return admin;
 	const have = await resolveFeatures({ guildId, cookies, platform });
-	if ([feature].flat().some((f) => have[f])) return { authorized: true };
+	if (wanted.some((f) => have[f])) return admin?.authorized ? admin : { authorized: true };
 	return admin ?? { authorized: false, error: 'Unauthorized' };
 }

@@ -1644,6 +1644,16 @@ export const es: Record<string, string> = {
 	'settings.manageCommands': 'Gestionar comandos',
 	'settings.manageCommandsDesc': 'Crear y configurar comandos de barra personalizados',
 	'settings.alsoRoles': 'Permitir también estos roles',
+	'settings.onlyRoles': 'Permitir estos roles',
+	'settings.sensitiveNote':
+		'Estos tres contienen nombres, direcciones IP y texto firmado. Los administradores y el propietario del servidor siempre los tienen. Gestionar servidor por sí solo no basta. Elige roles para compartir cada uno.',
+	'settings.manageReleases': 'Salas de lanzamiento',
+	'settings.manageReleasesDesc': 'Escribir reglas, ver quién firmó, revocar firmas',
+	'settings.manageContracts': 'Contratos',
+	'settings.manageContractsDesc': 'Redactar, enviar y anular contratos, y ver quién firmó',
+	'settings.downloadRecords': 'Descargar registros firmados',
+	'settings.downloadRecordsDesc':
+		'ZIP, CSV y certificados PDF de firmas de lanzamientos y contratos',
 	'settings.serverSettingsPermDesc': 'Acceder a esta página de ajustes (no se puede cambiar)',
 	'settings.adminOnlyLocked': 'Solo administradores',
 	'settings.localRunner': 'Asistencia de Local Runner',

@@ -55,9 +55,24 @@ belong to one server.
 
 ## Roles on the Settings page
 
-Settings, Permissions, has four rows: View dashboard, View event logs, Manage automations and
-Manage commands. Each has a role picker. A member who holds a picked role can open that part of
-the dashboard without Manage Server.
+Settings, Permissions, has four ordinary rows (View dashboard, View event logs, Manage automations
+and Manage commands) and three sensitive rows (Release Rooms, Contracts, Download signed records).
+Each has a role picker. A member who holds a picked role can open that part of the dashboard
+without Manage Server.
+
+**The sensitive rows.** Release Rooms, Contracts and signed-record downloads carry names, IP
+addresses and signed text. They are not open to Manage Server alone: the server owner,
+Administrators and SpaceBot superadmins have them, and anyone else only through a role the server
+picked. Settings itself needs Administrator, so only an owner or an administrator can grant them.
+
+- **Release Rooms** opens the release list and editor and their actions (revoke, edit rules).
+- **Contracts** opens the contract list and editor (draft, send, void, resend).
+- **Download signed records** opens the downloads: a release's ZIP, CSV and a signature's record
+  PDF, and a contract's certificate PDF and signer CSV. It is its own role on purpose: a role
+  that manages releases cannot export the signatures unless the server also picks it here.
+- Release Rooms branding, the YouTube link, tokens and billing stay with full administrators.
+  A role never opens them.
+- A member who holds a role for any row also gets the dashboard door and the "Your access" page.
 
 - A role opens its own section and nothing else. A role on Event logs opens the logs page and
   the logs API. It does not open Automations, Commands, Settings, billing, API keys, integrations,
@@ -78,6 +93,10 @@ How it works: the rule is `dafny/FeatureAccess.dfy`, proved and compiled to
 `src/lib/server/generated/feature-access-core.js` (`bun run dafny:build`, needs `dafny` 4.11).
 `src/lib/server/feature-access.ts` reads the member, their roles and the saved rules and asks it.
 Form actions are guarded centrally in `src/lib/server/action-guard.ts` (only the logs, automations
-and commands sections accept a role). Pages and APIs call `mayUseFeature` or `verifyGuildFeature`.
+and commands sections accept a role). Pages and APIs call `mayUseFeature` or `verifyGuildFeature`. The release and contract pages use
+`releaseAdminGuard` and `contractAdminGuard` (`src/lib/server/feature-guard.ts`), and their actions
+and downloads use `requireReleases`, `requireContracts` and `requireRecords`. The Dafny rule keeps
+`strong` (superadmin, owner, Administrator) apart from `full` (also Manage Server), and proves that
+Manage Server alone never reaches a sensitive feature and that a role reaches only its own.
 Role-only members are never put in the layout's `adminGuilds`, which many pages read as "is an
 admin"; they get a separate `memberGuilds` list, so any page not changed stays closed.

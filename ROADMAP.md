@@ -150,7 +150,7 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Dashboard access by role — the four dashboard rows on Settings take roles: a role opens
       Event logs, Automations or Commands (and a short "Your access" page) without Manage
       Server; everything else stays admin. Proved Dafny rule, central guard on form actions
-      (`docs/command-access.md`). Open: roles for Settings, topics and the other pages; deny
+      (`docs/command-access.md`). Open: roles for Settings, topics and the other pages (Release Rooms, Contracts and signed-record downloads now take roles, owner and Administrators always); deny
       roles; enforcing the permission-level dropdowns
 - [x] Oldest (#58) — `/oldest` ranks the top ten oldest Discord accounts in a server, read
       from the account's creation time inside its id; `show:` switches to the newest

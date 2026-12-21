@@ -8,7 +8,7 @@ import {
 	listTemplates,
 	statusCounts,
 } from '$lib/db/contracts.js';
-import { contractAdminGuard, contractCtx, requireFullAdmin } from '$lib/server/contract-admin.js';
+import { contractAdminGuard, contractCtx, requireContracts } from '$lib/server/contract-admin.js';
 import { createDraft } from '$lib/server/contract-service.js';
 
 const PAGE = 25;
@@ -61,7 +61,7 @@ export async function load(event: any) {
 
 export const actions = {
 	create: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireContracts(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const ctx = contractCtx(event);
 		const fd = await event.request.formData();
@@ -94,7 +94,7 @@ export const actions = {
 	},
 
 	deleteTemplate: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireContracts(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();
