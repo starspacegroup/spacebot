@@ -64,6 +64,7 @@ without Manage Server.
 addresses and signed text. They are not open to Manage Server alone: the server owner,
 Administrators and SpaceBot superadmins have them, and anyone else only through a role the server
 picked. Settings itself needs Administrator, so only an owner or an administrator can grant them.
+A Manage Server member who also holds one of these roles sees its link on the server dashboard.
 
 - **Release Rooms** opens the release list and editor and their actions (revoke, edit rules).
 - **Contracts** opens the contract list and editor (draft, send, void, resend).
