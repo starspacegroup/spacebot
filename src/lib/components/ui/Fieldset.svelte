@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/** A titled group of related controls, with an optional explanation. */
-	let {
+	const {
 		title,
 		hint = '',
 		children,
