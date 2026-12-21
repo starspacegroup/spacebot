@@ -32,6 +32,8 @@ export default ts.config(
 			'test-results/',
 			'**/*.timestamp-*',
 			'orchestrator-worker/node_modules/',
+			// Compiled Dafny output (see dafny/): machine-written, never hand-edited.
+			'src/lib/server/generated/',
 		],
 	},
 
