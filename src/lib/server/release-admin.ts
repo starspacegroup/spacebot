@@ -11,6 +11,20 @@ export { requireFullAdmin } from './token-admin.js';
 export const releaseAdminGuard = (event: any) => featurePageGuard(event, 'releases');
 /** An action on a release: the same rule. */
 export const requireReleases = (event: any) => requireFeature(event, 'releases');
+/**
+ * A signature as a member without the records role may see it: who signed, when and its status,
+ * but not the IP, browser, typed name, answers or the text they were shown.
+ */
+export function redactSignature<T extends Record<string, any>>(s: T): T {
+	return {
+		...s,
+		ip: null,
+		userAgent: null,
+		signedName: null,
+		fieldValues: {},
+		renderedText: null,
+	};
+}
 /** Signed-record downloads (ZIP, CSV, a signature's record): their own switch. */
 export const requireRecords = (event: any) => requireFeature(event, 'records');
 

@@ -273,3 +273,59 @@ describe('roles the server picked', () => {
 		expect(await requireFullAdmin(e('role-records'))).not.toBeNull();
 	});
 });
+
+describe('what a role may see and change', () => {
+	const R = (p: string) => `../routes/admin/[serverId]/${p}`;
+
+	it('keeps signer IPs, typed names and answers for the records role, in both editors', async () => {
+		const { db, releases, contractId } = await world();
+		db.raw.exec(
+			`INSERT INTO release_signatures (release_id, guild_id, user_id, version_id, version, text_hash, signed_at, method, signed_name, field_values, ip)
+			 VALUES (${releases[A]}, '${A}', '800000000000000099', 1, 1, 'h', 1, 'typed', 'Jane Q Public', '{"email":"j@x.test"}', '203.0.113.50')`
+		);
+		db.raw.exec(`UPDATE contract_signers SET ip = '203.0.113.60', signed_name = 'Jo Typed'`);
+		const rel = await import('../routes/admin/[serverId]/releases/[releaseId]/+page.server.js');
+		const con =
+			await import('../routes/admin/[serverId]/contracts/[contractId]/+page.server.js');
+		// the same member holds the records role and the releases role
+		MEMBERS['both'] = [R_REL, R_REC, R_CON];
+		for (const [who, sees] of [
+			['role-releases', false],
+			['both', true],
+		] as const) {
+			const r: any = await rel.load(ev(db, A, releases[A], 'release', who));
+			expect(r.signatures).toHaveLength(1);
+			expect(r.signatures[0].ip, who).toBe(sees ? '203.0.113.50' : null);
+			expect(r.signatures[0].signedName, who).toBe(sees ? 'Jane Q Public' : null);
+			expect(r.signatures[0].fieldValues, who).toEqual(sees ? { email: 'j@x.test' } : {});
+			expect(r.signatures[0].status, who).toBe('active');
+		}
+		for (const [who, sees] of [
+			['role-contracts', false],
+			['both', true],
+		] as const) {
+			const c: any = await con.load(ev(db, A, contractId, 'contract', who));
+			expect(c.signers[0].ip, who).toBe(sees ? '203.0.113.60' : null);
+			expect(c.signers[0].tokenHash, who).toBeUndefined();
+		}
+	});
+
+	it('keeps server-level actions with full administrators: agent tokens, settings, billing cap, delete', async () => {
+		const { db, releases } = await world();
+		const list = await import(R('releases/+page.server.js'));
+		const one = await import(R('releases/[releaseId]/+page.server.js'));
+		const asRole = (extra: object = {}) =>
+			({
+				...ev(db, A, releases[A], 'release', 'role-releases'),
+				request: { formData: async () => new FormData() },
+				...extra,
+			}) as any;
+		const status = async (fn: any) => (await fn(asRole()))?.status;
+		for (const name of ['settings', 'agentCreate', 'usageCap', 'usageAccess', 'agentRevoke'])
+			expect(await status(list.actions[name]), name).toBe(403);
+		expect(await status(one.actions.delete), 'delete a release').toBe(403);
+		// a full administrator still passes the same check
+		const admin = { ...asRole(), cookies: ev(db, A, 1, 'x', 'admin-a').cookies };
+		expect((await list.actions.agentRevoke(admin))?.status).not.toBe(403);
+	});
+});

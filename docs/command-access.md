@@ -70,8 +70,12 @@ picked. Settings itself needs Administrator, so only an owner or an administrato
 - **Download signed records** opens the downloads: a release's ZIP, CSV and a signature's record
   PDF, and a contract's certificate PDF and signer CSV. It is its own role on purpose: a role
   that manages releases cannot export the signatures unless the server also picks it here.
-- Release Rooms branding, the YouTube link, tokens and billing stay with full administrators.
-  A role never opens them.
+- Without the records role, the release and contract editors still list who signed, when and the
+  status, but leave out each signer's IP address, browser, typed name, answers and the text they
+  were shown. These are the signed records, so they follow the records role, not the editor role.
+- Release Rooms branding, the YouTube link, recorder agent tokens, the feature switch and its
+  retention, the monthly cost cap, deleting a release, tokens and billing stay with full
+  administrators. A role never opens or changes them.
 - A member who holds a role for any row also gets the dashboard door and the "Your access" page.
 
 - A role opens its own section and nothing else. A role on Event logs opens the logs page and
