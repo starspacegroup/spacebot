@@ -103,7 +103,7 @@
 	}
 	.run-filters input,
 	.run-filters select {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
@@ -112,19 +112,19 @@
 	.run-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-height: 2rem;
 	}
 	.run-row {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: none;
 		color: inherit;
-		padding: 0.5rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		cursor: pointer;
 		text-align: left;
 		font-size: 0.85rem;
@@ -136,7 +136,7 @@
 		font-size: 0.68rem;
 		font-weight: 700;
 		text-transform: uppercase;
-		padding: 0.12rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 	}
@@ -180,7 +180,7 @@
 		border-top: 1px solid var(--color-border);
 	}
 	.page-btn {
-		padding: 0.3rem 0.75rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.8rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);

@@ -1,20 +1,11 @@
-import { redirect } from "@sveltejs/kit";
+import { redirect } from '@sveltejs/kit';
 
-/** @type {import('./$types').PageServerLoad} */
-export async function load({ cookies, parent, url }) {
-	const userId = cookies.get("discord_user_id");
-
-	if (!userId) {
-		// Not logged in — redirect to login with return_to back here
-		const returnTo = `/admin/upgrade?interval=${url.searchParams.get("interval") || "monthly"}`;
-		throw redirect(302, `/login?return_to=${encodeURIComponent(returnTo)}`);
-	}
-
-	const parentData = await parent();
-	const adminGuilds = parentData.adminGuilds || [];
-
-	return {
-		adminGuilds,
-		interval: url.searchParams.get("interval") || "monthly",
-	};
+/**
+ * There is nothing to upgrade to: SpaceBot has no plans or subscriptions. Old links land on the
+ * selected server's "Usage and billing" page, or the server list.
+ */
+export async function load({ cookies }: any) {
+	const selected = cookies.get('last_viewed_guild');
+	if (selected && /^\d{17,20}$/.test(selected)) throw redirect(301, `/admin/${selected}/billing`);
+	throw redirect(302, '/admin');
 }

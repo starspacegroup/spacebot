@@ -1,3 +1,4 @@
+import { resolveLimits } from '../lib/db/server-plans.js';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import fc from 'fast-check';
 
@@ -7,7 +8,7 @@ const OTHER = '200000000000000002';
 // ---- in-memory stand-in for the inbound_webhooks table ----
 type Row = Record<string, any>;
 let rows: Row[] = [];
-let plan: Row = { plan: 'free' };
+let plan: Row = resolveLimits(null, '1');
 const logEvent = vi.fn(async () => ({ success: true }));
 const processAutomations = vi.fn(async () => ({ executed: 2, errors: 0 }));
 
@@ -139,7 +140,7 @@ vi.mock('../lib/api-auth.js', () => ({
 beforeEach(() => {
 	rows = [];
 	nextId = 1;
-	plan = { plan: 'free' };
+	plan = resolveLimits(null, '1');
 	scopes = [];
 	vi.clearAllMocks();
 });
@@ -252,14 +253,28 @@ describe('payload variables', () => {
 		).not.toThrow();
 	});
 
+	it('drops an object key that holds a mention (found by a property run)', () => {
+		const vars = buildWebhookVariables('n', '{}', { '<@0': 0, '@everyone': 1, ok: 2 });
+		expect(Object.keys(vars).sort()).toEqual(['body', 'name', 'ok']);
+	});
+
+	// A "<@" not followed by a zero-width space (U+200B).
+	const LIVE_MENTION_OPENER = new RegExp('<@(?!\\u200b)');
+
 	it('property: arbitrary strings keep no live mention', () => {
 		fc.assert(
 			fc.property(fc.string(), (s) => {
 				const out = defuseMentions(s);
 				expect(out).not.toMatch(/@everyone|@here/i);
-				expect(out).not.toMatch(/<@/);
+				// defuseMentions keeps the "<@" text but breaks it with a zero-width space,
+				// so no "<@" is left that Discord could read as a mention.
+				expect(out).not.toMatch(LIVE_MENTION_OPENER);
 			})
 		);
+	});
+
+	it('defuses a bare "<@" with no id after it', () => {
+		expect(defuseMentions('<@')).not.toMatch(LIVE_MENTION_OPENER);
 	});
 
 	const render = (tpl: string, body: unknown, raw = JSON.stringify(body)) =>
@@ -313,14 +328,16 @@ describe('hook management', () => {
 		expect(id).toBe(1);
 	});
 
-	it('allows several, refuses a duplicate name, and enforces the plan limit', async () => {
+	it('allows several, refuses a duplicate name, and enforces the safety ceiling', async () => {
+		// A superadmin override of 3 for this server (the ceiling for everyone is 100).
+		plan = resolveLimits({ plan: 'custom', max_inbound_webhooks: 3 }, GUILD);
 		await makeHook('a');
 		await makeHook('b');
 		await makeHook('c');
 		expect(
 			((await createInboundWebhook(db, GUILD, { name: 'D', created_by: 'u' })) as any).status
 		).toBe(403);
-		plan = { plan: 'pro' };
+		plan = resolveLimits(null, GUILD);
 		expect(
 			((await createInboundWebhook(db, GUILD, { name: 'A', created_by: 'u' })) as any).status
 		).toBe(409);

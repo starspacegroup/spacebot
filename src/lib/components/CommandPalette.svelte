@@ -119,6 +119,22 @@
 				keywords: ['plugins', 'apps', 'connect', 'external', 'integraciones'],
 			},
 			{
+				label: tr('cmd.moderation.label'),
+				icon: '🛡️',
+				path: '/moderation',
+				desc: tr('cmd.moderation.desc'),
+				keywords: [
+					'ban',
+					'bans',
+					'warn',
+					'warnings',
+					'kick',
+					'timeout',
+					'unban',
+					'moderación',
+				],
+			},
+			{
 				label: tr('cmd.logs.label'),
 				icon: '📋',
 				path: '/logs',
@@ -145,6 +161,36 @@
 				path: '/api-keys',
 				desc: tr('cmd.apiKeys.desc'),
 				keywords: ['api', 'tokens', 'keys', 'rest', 'access', 'claves'],
+			},
+			{
+				label: 'Stock charts',
+				icon: '📈',
+				path: '/stock',
+				desc: 'Style the /chart command: colors, defaults and server branding',
+				keywords: ['stock', 'chart', 'finance', 'ticker', 'colors', 'branding', 'theme'],
+			},
+			{
+				label: 'Voice chat cleanup',
+				icon: '🧹',
+				path: '/voice-chat',
+				desc: "Delete a person's messages in a voice channel chat when they leave",
+				keywords: ['voice', 'chat', 'cleanup', 'delete', 'messages', 'leave', 'privacy'],
+			},
+			{
+				label: 'Bot name and image',
+				icon: '🪪',
+				path: '/bot-identity',
+				desc: 'Give the bot its own name and picture on this server',
+				keywords: [
+					'bot',
+					'name',
+					'nickname',
+					'avatar',
+					'image',
+					'icon',
+					'picture',
+					'identity',
+				],
 			},
 			{
 				label: 'Incoming webhooks',
@@ -183,7 +229,7 @@
 				icon: '💳',
 				path: '/account',
 				desc: tr('cmd.account.desc'),
-				keywords: ['billing', 'plan', 'subscription', 'payment', 'upgrade', 'cuenta'],
+				keywords: ['account', 'usage', 'billing', 'profile', 'cuenta'],
 			},
 		];
 
@@ -282,16 +328,7 @@
 			icon: '💰',
 			group: tr('cmd.group.navigation'),
 			action: () => goto('/#pricing'),
-			keywords: [
-				'pricing',
-				'plans',
-				'cost',
-				'free',
-				'pro',
-				'subscription',
-				'upgrade',
-				'precios',
-			],
+			keywords: ['pricing', 'cost', 'free', 'usage', 'billing', 'precios'],
 		});
 
 		commands.push({
@@ -673,7 +710,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.875rem 1rem;
+		padding: 1rem 1rem;
 		border-bottom: 1px solid var(--color-border);
 	}
 
@@ -729,7 +766,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border-radius: var(--radius-md);
 		cursor: pointer;
 		transition: background var(--transition-fast);
@@ -774,13 +811,13 @@
 	.item-label-row {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		min-width: 0;
 	}
 
 	.item-badge {
 		flex-shrink: 0;
-		padding: 0.125rem 0.375rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.62rem;
 		font-weight: 700;
@@ -811,7 +848,7 @@
 
 	.item-hint {
 		flex-shrink: 0;
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
@@ -846,13 +883,13 @@
 	.footer-hint {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		font-size: 0.7rem;
 		color: var(--color-text-muted);
 	}
 
 	.footer-hint kbd {
-		padding: 0.0625rem 0.375rem;
+		padding: 0.0625rem 0.5rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);

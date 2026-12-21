@@ -223,7 +223,7 @@
 
 	.search-input {
 		width: 100%;
-		padding: 0.625rem 0.875rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid var(--border-color, #5a4a3f);
 		border-radius: 0.5rem;
 		background: var(--bg-input, rgba(0, 0, 0, 0.12));
@@ -242,8 +242,8 @@
 	.selected-tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		padding: 0.375rem 0.5rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--border-color, #5a4a3f);
 		border-radius: 0.5rem;
 		background: var(--bg-input, rgba(0, 0, 0, 0.12));
@@ -253,8 +253,8 @@
 	.repo-tag {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.15rem 0.45rem;
+		gap: 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 0.35rem;
 		background: var(--btn-bg, #d8a679);
 		color: var(--btn-text, #2c1f16);
@@ -291,7 +291,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.55rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: none;
 		background: transparent;
 		color: var(--text-primary, #f5f5f5);
@@ -325,7 +325,7 @@
 	}
 
 	.dropdown-empty {
-		padding: 0.65rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		font-size: 0.85rem;
 		color: var(--text-muted, #d7c1ae);
 	}

@@ -16,6 +16,8 @@ export type MemberCard = {
 	boosting_since: string | null;
 	owner: boolean;
 	roles: { name: string; color: string | null }[];
+	/** Warnings on record. Added by the /members endpoint, not by buildCard. */
+	warnings?: { count: number; recent: { reason: string; at: string; by: string | null }[] };
 };
 
 /** The server's own record of each member, by user id. Empty when the cache has none. */

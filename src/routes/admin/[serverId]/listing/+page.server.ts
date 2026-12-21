@@ -16,6 +16,7 @@ import {
 } from '$lib/db/server-listings.js';
 import { hasFullAdminPermission, verifyGuildAdmin } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
+import { notifyDirectoryListed } from '$lib/server/superadmin-notifications.js';
 
 /**
  * The public listing editor.
@@ -143,10 +144,22 @@ export const actions = {
 			});
 		}
 
+		const before = await getGuildListing(db, serverId);
 		const saved = await saveGuildListing(db, serverId, validation.value, userId);
 		if (saved && saved.success === false) {
 			log.error(`[Listing] Failed to save listing for ${serverId}: ${saved.error}`);
 			return fail(500, { success: false, message: 'Could not save the listing.' });
+		}
+
+		// Only the moment a server goes public is news; later edits are not.
+		if (validation.value.listed && !before?.listed) {
+			const meta = await getGuildMetadata(db, serverId);
+			const work = notifyDirectoryListed(
+				platform,
+				{ id: serverId, name: meta?.name },
+				validation.value
+			).catch(() => {});
+			(platform as any)?.context?.waitUntil?.(work);
 		}
 
 		return { success: true, message: 'Saved.', savedAt: Date.now() };

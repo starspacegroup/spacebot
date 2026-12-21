@@ -44,10 +44,12 @@ A missing path renders empty. Objects render empty. Strings, numbers and boolean
 caller cannot ping anyone. (An address like `a@here.com` also gets one, invisibly.) The log keeps the
 hook name, size and top-level key names, not the payload.
 
-## Plan limits
+## Safety limit
 
-`max_inbound_webhooks`: Starter 3, Pro 25, Ultimate 25 (limits only; nothing charges). A stored
-`server_plans.max_inbound_webhooks` overrides the tier default.
+Every server may have up to 100 incoming webhooks (`CEILINGS.max_inbound_webhooks` in
+`src/lib/db/server-plans.ts`). There are no plans: the limit stops abuse and is the same for every
+server. A superadmin can override it for one server (`server_plans.max_inbound_webhooks` on a
+`custom` row). At the limit, creating one answers 403 and says to ask SpaceBot support.
 
 ## For API keys and MCP
 

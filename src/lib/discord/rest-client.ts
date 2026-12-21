@@ -99,7 +99,8 @@ async function discordFetch(botToken, path, options: Record<string, any> = {}) {
 	if (!formData) {
 		headers['Content-Type'] = 'application/json';
 	}
-	if (reason) headers['X-Audit-Log-Reason'] = reason;
+	// Discord wants the reason URL-encoded; raw emoji or accents make fetch throw before sending.
+	if (reason) headers['X-Audit-Log-Reason'] = encodeURIComponent(String(reason).slice(0, 512));
 
 	const key = bucketKey(method, path);
 	let waited = 0;
@@ -491,6 +492,17 @@ export function createDiscordRestClient(botToken) {
 			permissions(channelId) {
 				return buildPermissionOverwrites(botToken, channelId);
 			},
+			/**
+			 * Set a voice channel's status (the line shown under its name). The bot needs Set Voice
+			 * Channel Status. Discord allows 500 characters; an empty string clears it.
+			 */
+			async setVoiceStatus(channelId, status, reason?) {
+				return discordFetch(botToken, `/channels/${channelId}/voice-status`, {
+					method: 'PUT',
+					body: { status: String(status ?? '').slice(0, 500) },
+					reason,
+				});
+			},
 			/** Post a message by channel id, without the GET that `fetch().send()` costs. */
 			async send(channelId, payload) {
 				const body = typeof payload === 'string' ? { content: payload } : payload;
@@ -575,6 +587,34 @@ export function createDiscordRestClient(botToken) {
 					reason,
 				});
 			},
+			/** A member's live voice state (channel_id, deaf, mute). A 404 means they are not in voice. */
+			/** Move a member to another voice channel, or disconnect them with null. Needs Move Members. */
+			async setVoiceChannel(guildId, userId, channelId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
+					method: 'PATCH',
+					body: { channel_id: channelId ?? null },
+					reason,
+				});
+			},
+			async voiceState(guildId, userId) {
+				return discordFetch(botToken, `/guilds/${guildId}/voice-states/${userId}`);
+			},
+			/** Give a member a role by id, without fetching the member first. */
+			async addRole(guildId, userId, roleId, reason?) {
+				return discordFetch(
+					botToken,
+					`/guilds/${guildId}/members/${userId}/roles/${roleId}`,
+					{ method: 'PUT', reason }
+				);
+			},
+			/** Take a role off a member by id. */
+			async removeRole(guildId, userId, roleId, reason?) {
+				return discordFetch(
+					botToken,
+					`/guilds/${guildId}/members/${userId}/roles/${roleId}`,
+					{ method: 'DELETE', reason }
+				);
+			},
 			/** Server-deafen or undeafen a member. Discord only allows it while they are in voice. */
 			async setDeaf(guildId, userId, deaf, reason?) {
 				return discordFetch(botToken, `/guilds/${guildId}/members/${userId}`, {
@@ -584,7 +624,28 @@ export function createDiscordRestClient(botToken) {
 				});
 			},
 		},
+		roles: {
+			/** Create a role. Needs Manage Roles. */
+			async create(guildId, body: Record<string, any>, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/roles`, {
+					method: 'POST',
+					body,
+					reason,
+				});
+			},
+			/** Delete a role. Needs Manage Roles. A 404 means it is already gone. */
+			async delete(guildId, roleId, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/roles/${roleId}`, {
+					method: 'DELETE',
+					reason,
+				});
+			},
+		},
 		bans: {
+			/** The server's bans, newest first by id, up to Discord's limit of 1000 per call. */
+			async list(guildId, limit = 1000) {
+				return discordFetch(botToken, `/guilds/${guildId}/bans?limit=${limit}`);
+			},
 			async add(guildId, userId, { reason, deleteMessageSeconds }: Record<string, any> = {}) {
 				return discordFetch(botToken, `/guilds/${guildId}/bans/${userId}`, {
 					method: 'PUT',
@@ -600,6 +661,17 @@ export function createDiscordRestClient(botToken) {
 			},
 		},
 		guilds: {
+			/**
+			 * Change the bot's own profile in one server (Modify Current Member): nick, avatar (a
+			 * data URI), or null to restore the default. The bot needs Change Nickname for `nick`.
+			 */
+			async editBotMember(guildId, patch, reason?) {
+				return discordFetch(botToken, `/guilds/${guildId}/members/@me`, {
+					method: 'PATCH',
+					body: patch,
+					reason,
+				});
+			},
 			async fetch(guildId) {
 				const data = await discordFetch(botToken, `/guilds/${guildId}`);
 				return {

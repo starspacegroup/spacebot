@@ -218,7 +218,7 @@
 	.client-head {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -231,7 +231,7 @@
 	.badge {
 		font-size: 0.7rem;
 		text-transform: uppercase;
-		padding: 0.15rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		color: #f59e0b;
@@ -239,7 +239,7 @@
 
 	.uris {
 		margin: 0.5rem 0 0.75rem;
-		padding-left: 1.1rem;
+		padding-left: 1rem;
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
 	}
@@ -252,7 +252,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		margin-bottom: 1rem;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
@@ -260,7 +260,7 @@
 
 	.field input,
 	.field textarea {
-		padding: 0.55rem;
+		padding: 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);
@@ -291,19 +291,19 @@
 	.scopes legend {
 		font-size: 0.85rem;
 		color: var(--color-text);
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 	}
 
 	.scope-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.scope {
 		display: flex;
 		align-items: flex-start;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
 	}
@@ -317,14 +317,14 @@
 	}
 
 	.secret-banner h3 {
-		margin: 0 0 0.35rem 0;
+		margin: 0 0 0.25rem 0;
 		color: var(--color-text);
 	}
 
 	.secret {
 		display: block;
 		margin-top: 0.75rem;
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -333,7 +333,7 @@
 	}
 
 	.notice {
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -348,7 +348,7 @@
 
 	code {
 		background: var(--color-surface-elevated);
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 		border-radius: 4px;
 		font-size: 0.85em;
 	}

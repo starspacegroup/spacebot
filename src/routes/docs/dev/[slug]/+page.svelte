@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getTranslator } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import SocialMeta from '$lib/components/SocialMeta.svelte';
 
 	const { data } = $props();
 	const doc = $derived(data.doc);
@@ -10,10 +11,15 @@
 <svelte:head>
 	<title>{doc.title} – SpaceBot Docs</title>
 	<meta name="description" content={doc.description} />
-	<meta property="og:title" content="{doc.title} – SpaceBot Docs" />
-	<meta property="og:description" content={doc.description} />
-	<meta property="og:url" content="https://spacebot.starspace.group/docs/dev/{doc.slug}" />
 </svelte:head>
+
+<SocialMeta
+	title="{doc.title} – SpaceBot Docs"
+	description={doc.description}
+	path="/docs/dev/{doc.slug}"
+	card="devdocs"
+	describe={false}
+/>
 
 <div class="doc-layout">
 	<aside class="doc-nav" aria-label={tr('docs.dev.navAria')}>
@@ -105,7 +111,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
 		color: var(--color-text-muted);
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.doc-nav ul {
@@ -116,8 +122,8 @@
 
 	.nav-link {
 		display: block;
-		padding: 0.25rem 0.6rem;
-		margin-left: -0.6rem;
+		padding: 0.25rem 0.5rem;
+		margin-left: -0.5rem;
 		border-radius: var(--radius-sm);
 		color: var(--color-text-secondary);
 		text-decoration: none;
@@ -184,7 +190,7 @@
 	}
 
 	.doc-article :global(li) {
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.doc-article :global(a) {
@@ -207,7 +213,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 	}
 
 	.doc-article :global(pre) {
@@ -231,7 +237,7 @@
 	.doc-article :global(blockquote) {
 		border-left: 3px solid var(--color-primary);
 		margin: 0 0 1.25rem;
-		padding: 0.25rem 0 0.25rem 1.1rem;
+		padding: 0.25rem 0 0.25rem 1rem;
 		color: var(--color-text-muted);
 	}
 
@@ -298,7 +304,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
 		color: var(--color-text-muted);
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.doc-toc ul {
@@ -309,7 +315,7 @@
 	}
 
 	.doc-toc li {
-		padding: 0.2rem 0;
+		padding: 0.25rem 0;
 	}
 
 	.doc-toc li.sub {

@@ -6,7 +6,7 @@ vi.mock('$lib/db/server-plans.js', () => ({
 	getServerPlan: vi.fn(async () => ({ plan: 'free' })),
 	upsertServerPlan: (...a: unknown[]) => (upsert as any)(...a),
 	deleteServerPlan: vi.fn(),
-	PLAN_TIERS: {},
+	LIMIT_KEYS: ['max_commands'],
 }));
 vi.mock('$lib/db/guild-metadata.js', () => ({ getGuildMetadata: vi.fn() }));
 vi.mock('$lib/db/billing-history.js', () => ({
@@ -40,7 +40,7 @@ describe('/api/superadmin/servers/:guildId request body', () => {
 
 	it('PATCH passes an object body on', async () => {
 		upsert.mockClear();
-		const res = await PATCH(event('{"plan":"pro"}'));
+		const res = await PATCH(event('{"max_commands":500}'));
 		expect(res.status).toBe(500);
 		expect(upsert).toHaveBeenCalledOnce();
 	});

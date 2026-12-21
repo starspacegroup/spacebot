@@ -6,6 +6,7 @@
 	 */
 	import { enhance } from '$app/forms';
 	import type { GameSettingsProps } from './game-settings.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, keepValues }: GameSettingsProps = $props();
 
@@ -27,8 +28,9 @@
 	</p>
 {/if}
 <p class="sb-note">
-	Pick a Chain channel for an always-on chain. A word that ends in the dead letter ends the chain,
-	or puts a player out of a round.
+	Pick a Chain channel for an always-on chain, or run <code>/game shiritori channel:#name</code>
+	in Discord (managers only; <code>off:True</code> turns it off). A word that ends in the dead letter
+	ends the chain, or puts a player out of a round.
 </p>
 <form method="POST" action="?/saveShiritori" use:enhance={keepValues} class="sb-settings-form">
 	<label class="wide">
@@ -40,8 +42,9 @@
 			{/each}
 		</select>
 		<span class="hint">
-			A valid word gets a ✅. A bad one gets a ❌ and breaks the chain. Anything that is not
-			one word is ignored, and a message that starts with <code>//</code> is too.
+			To play, mention the bot with the word: <code>@SpaceBot eagle</code>. A word that fits
+			gets a ✅, a bad one gets a ❌ and breaks the chain. Everything without the mention is
+			chat and is ignored.
 		</span>
 	</label>
 	<label>
@@ -66,13 +69,14 @@
 		/>
 		<span class="hint">One is drawn for each chain or round.</span>
 	</label>
-	<label class="check">
-		<input type="checkbox" name="hardMode" checked={data.shiritori.hardMode} />
-		<span class="check-text">
-			<span>Hard mode</span>
-			<span class="hint">The next word starts with the last two letters.</span>
-		</span>
-	</label>
+	<div class="switch-row">
+		<Switch
+			name="hardMode"
+			checked={data.shiritori.hardMode}
+			label="Hard mode"
+			description="The next word starts with the last two letters."
+		/>
+	</div>
 	<label class="wide">
 		Community words
 		<textarea name="allowWords" rows="3" value={data.shiritori.allowWords}></textarea>
@@ -144,7 +148,7 @@
 
 	.board th,
 	.board td {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 		color: var(--color-text);

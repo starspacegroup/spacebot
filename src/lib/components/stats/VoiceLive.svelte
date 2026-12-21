@@ -8,7 +8,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { parseUTCDate, formatChartDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import MemberName from '$lib/components/MemberName.svelte';
 
 	type LogFilters = {
@@ -517,7 +517,13 @@
 
 								<div class="vl-member-main">
 									<div class="vl-member-line">
-										<span class="vl-name">{member.displayName}</span>
+										<span class="vl-name"
+											><MemberName
+												{serverId}
+												id={member.userId}
+												name={member.displayName}
+											/></span
+										>
 										{#if member.userName && member.userName !== member.displayName}
 											<span class="vl-handle">@{member.userName}</span>
 										{/if}
@@ -659,18 +665,16 @@
 					<li class="vl-row">
 						{#if entry.actorId}
 							<img
-								src={getAvatarUrl(
-									entry.actorId,
-									entry.actorAvatar,
-									entry.actorDiscriminator,
-									32
-								)}
+								use:memberAvatar={{
+									serverId: serverId,
+									id: entry.actorId,
+									avatar: entry.actorAvatar,
+									discriminator: entry.actorDiscriminator,
+									size: 32,
+								}}
 								alt=""
 								class="vl-row-avatar"
 								loading="lazy"
-								onerror={(e) => {
-									(e.target as HTMLElement).style.visibility = 'hidden';
-								}}
 							/>
 						{:else}
 							<span class="vl-row-avatar"></span>
@@ -789,8 +793,8 @@
 	.vl-live {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		padding: 0.3rem 0.8rem;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -849,8 +853,8 @@
 	.vl-kpi {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
-		padding: 0.9rem 1rem;
+		gap: 0.125rem;
+		padding: 1rem 1rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
@@ -891,7 +895,7 @@
 
 	.vl-grid {
 		display: grid;
-		gap: 0.9rem;
+		gap: 1rem;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 	}
 
@@ -926,7 +930,7 @@
 	.vl-count {
 		flex: none;
 		min-width: 1.6rem;
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		background: var(--color-primary-soft);
 		color: var(--color-primary);
@@ -938,12 +942,12 @@
 	.vl-members {
 		list-style: none;
 		margin: 0;
-		padding: 0.35rem 0;
+		padding: 0.25rem 0;
 	}
 
 	.vl-member {
 		display: flex;
-		gap: 0.7rem;
+		gap: 0.75rem;
 		align-items: flex-start;
 		padding: 0.5rem 1rem;
 	}
@@ -974,7 +978,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.3rem 0.5rem;
+		gap: 0.25rem 0.5rem;
 	}
 
 	.vl-name {
@@ -989,7 +993,7 @@
 	}
 
 	.vl-chip {
-		padding: 0.05rem 0.45rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: var(--radius-full);
 		border: 1px solid transparent;
 		font-size: 0.68rem;
@@ -1018,10 +1022,10 @@
 	}
 
 	.vl-activities {
-		margin-top: 0.2rem;
+		margin-top: 0.25rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 		font-size: 0.78rem;
 		color: var(--color-text-secondary);
 	}
@@ -1069,9 +1073,9 @@
 	.vl-log {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 		margin-top: 0.5rem;
-		padding: 1.1rem;
+		padding: 1rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
@@ -1079,7 +1083,7 @@
 
 	.vl-filters {
 		display: grid;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 		align-items: end;
 	}
@@ -1108,7 +1112,7 @@
 	.vl-field input,
 	.vl-field select {
 		min-width: 0;
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		font: inherit;
 		font-size: 0.85rem;
 		text-transform: none;
@@ -1128,7 +1132,7 @@
 	}
 
 	.vl-reset {
-		padding: 0.45rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: transparent;
@@ -1144,7 +1148,7 @@
 	}
 
 	.vl-error-box {
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-danger-soft);
 		color: var(--color-danger);
@@ -1160,8 +1164,8 @@
 	.vl-row {
 		display: flex;
 		align-items: center;
-		gap: 0.7rem;
-		padding: 0.55rem 0.25rem;
+		gap: 0.75rem;
+		padding: 0.5rem 0.25rem;
 		border-bottom: 1px solid var(--color-border-light);
 		font-size: 0.88rem;
 	}
@@ -1183,7 +1187,7 @@
 		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 0.4rem;
+		gap: 0 0.5rem;
 		color: var(--color-text-secondary);
 	}
 
@@ -1214,7 +1218,7 @@
 	}
 
 	.vl-pager button {
-		padding: 0.35rem 0.8rem;
+		padding: 0.25rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background);
@@ -1237,6 +1241,6 @@
 	.vl-page {
 		font-size: 0.82rem;
 		color: var(--color-text-muted);
-		padding: 0 0.4rem;
+		padding: 0 0.5rem;
 	}
 </style>

@@ -69,16 +69,22 @@ class FakeBenchmarkDb {
 
 	execute(sql: string, args: any[], mode: ExecuteMode) {
 		if (sql.includes('SELECT id, heartbeat_latency_ms, status') && mode === 'first') {
-			return [...this.rows]
-				.sort((left, right) => {
-					const timeDelta = new Date(right.recorded_at).getTime() - new Date(left.recorded_at).getTime();
-					return timeDelta !== 0 ? timeDelta : right.id - left.id;
-				})
-				.at(0) ?? null;
+			return (
+				[...this.rows]
+					.sort((left, right) => {
+						const timeDelta =
+							new Date(right.recorded_at).getTime() -
+							new Date(left.recorded_at).getTime();
+						return timeDelta !== 0 ? timeDelta : right.id - left.id;
+					})
+					.at(0) ?? null
+			);
 		}
 
 		if (sql.includes('UPDATE gateway_benchmarks') && mode === 'run') {
-			const [heartbeatLatency, gatewayUrl, shardId, guildCount, uptimeSeconds, status, id] = args;
+			// The seven host figures sit between status and the row id.
+			const [heartbeatLatency, gatewayUrl, shardId, guildCount, uptimeSeconds, status] = args;
+			const id = args[args.length - 1];
 			const row = this.rows.find((entry) => entry.id === id);
 			if (!row) {
 				throw new Error(`Missing row ${id}`);
@@ -151,7 +157,11 @@ describe('recordGatewayBenchmark', () => {
 
 		expect(result).toMatchObject({ success: true, updated: true });
 		expect(db.rows).toHaveLength(1);
-		expect(db.rows[0]).toMatchObject({ heartbeat_latency_ms: null, status: 'disconnected', uptime_seconds: 180 });
+		expect(db.rows[0]).toMatchObject({
+			heartbeat_latency_ms: null,
+			status: 'disconnected',
+			uptime_seconds: 180,
+		});
 	});
 
 	it('starts a new unhealthy incident after a healthy snapshot', async () => {
@@ -176,6 +186,37 @@ describe('recordGatewayBenchmark', () => {
 
 		expect(result).toMatchObject({ success: true });
 		expect(db.rows).toHaveLength(3);
-		expect(db.rows.at(-1)).toMatchObject({ heartbeat_latency_ms: null, status: 'measuring', uptime_seconds: 240 });
+		expect(db.rows.at(-1)).toMatchObject({
+			heartbeat_latency_ms: null,
+			status: 'measuring',
+			uptime_seconds: 240,
+		});
+	});
+});
+describe('host stats', () => {
+	it('stores a figure the host could not read as null, never zero', async () => {
+		const db = new FakeBenchmarkDb();
+		const bound: any[][] = [];
+		const spy = {
+			prepare: (sql: string) => {
+				const statement = db.prepare(sql);
+				const bind = statement.bind.bind(statement);
+				statement.bind = (...args: any[]) => {
+					if (sql.includes('INSERT INTO')) bound.push(args);
+					return bind(...args);
+				};
+				return statement;
+			},
+		};
+
+		await recordGatewayBenchmark(spy, {
+			heartbeat_latency_ms: 20,
+			host_cpu_percent: 12.5,
+			host_mem_percent: Number.NaN,
+			host_disk_percent: 'lots',
+		});
+
+		const [args] = bound;
+		expect(args.slice(6)).toEqual([12.5, null, null, null, null, null, null]);
 	});
 });

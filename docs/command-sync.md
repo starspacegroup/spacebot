@@ -37,6 +37,17 @@ failed with "Unknown workflow operation" and nothing synced: `/play shiritori`
 `workflow-sweep-operations.test.ts` now fails if a preset names an operation the
 registry does not have. A failed run shows in Superadmin → Workflows → runs.
 
+## The skipped rename (bug found 2026-11-04)
+
+Migration 0083 renames the built-in `play` row to `game` only when no built-in
+`game` row exists. Production already had an old hidden-agent `game` row, so the
+rename was skipped: `game` kept `start`, `stop` and `status`, and a stale `play`
+row kept `shiritori`. The sync sends `/play` as a copy of `/game`, so Discord
+never received Shiritori, though the dashboard showed it on and the sweep
+reported every server current. Migration 0085 gives the `game` row the unified
+options, moves the stale row's per-server overrides onto it and drops the stale
+row. After a deploy the sweep sees a new payload hash and syncs the servers.
+
 ## After a deploy
 
 `.github/workflows/sync-commands-after-deploy.yml` runs on every push to
@@ -75,3 +86,7 @@ The global `commands` list in `src/lib/discord/commands.ts` and
 `bun run register-commands` are for first setup of a new bot application and
 for local development. The sweep syncs servers, not the global list. No game
 command is global.
+
+## Editing a built-in for one server
+
+A superadmin who edits a built-in command from a server's dashboard changes that server only, unless they pick **Every server**. The first server-only save copies the built-in into the server as an ordinary command (`commands.forked_from` holds the built-in's id) and switches the built-in off there with a `built_in_command_overrides` row, so Discord lists the name once. The dashboard then sends that server's edits of the built-in to its copy. Deleting the copy clears the override and the built-in comes back. `/help` and `/status` are always available, so they cannot be copied and can only be changed for every server. The global path is unchanged and still lives at `/api/commands/built-in/:id` and on the superadmin page.

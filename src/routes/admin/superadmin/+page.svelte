@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Switch from '$lib/components/Switch.svelte';
 	import { formatDate as tzFormatDate } from '$lib/timezone.js';
 
 	const { data } = $props();
@@ -43,9 +44,16 @@
 	});
 	const builtInCommands = $derived(data?.builtInCommands ?? []);
 	const responseTypes: Record<string, any> = $derived(data?.responseTypes ?? {});
-	let firstLoginDmEnabled = $state(false);
-	let firstLoginDmSaving = $state(false);
-	let firstLoginDmError = $state(null);
+	let dmAlerts = $state({});
+	let dmAlertSaving = $state(null);
+	let dmAlertError = $state(null);
+	const dmAlertCategories = $derived(data?.dmAlertCategories ?? []);
+	const dmAlertGroups = $derived(
+		[...new Set(dmAlertCategories.map((c) => c.group))].map((group) => ({
+			group,
+			items: dmAlertCategories.filter((c) => c.group === group),
+		}))
+	);
 
 	// Message purge (server-wide delete sweep) settings
 	let purgeMaxBatches = $state(33);
@@ -62,7 +70,7 @@
 	$effect(() => {
 		cronJobs = data?.cronJobs ?? [];
 		cronJobHistory = data?.cronJobHistory ?? [];
-		firstLoginDmEnabled = data?.firstLoginDmEnabled === true;
+		dmAlerts = { ...(data?.dmAlerts ?? {}) };
 		purgeMaxBatches = data?.messagePurgeSettings?.maxBatches ?? 33;
 		purgeCheckpointContinue = data?.messagePurgeSettings?.checkpointContinue === true;
 	});
@@ -154,31 +162,26 @@
 		}
 	}
 
-	async function updateFirstLoginDmSetting(enabled) {
-		firstLoginDmSaving = true;
-		firstLoginDmError = null;
+	async function setDmAlert(category, enabled) {
+		dmAlertSaving = category;
+		dmAlertError = null;
+		const previous = dmAlerts[category];
+		dmAlerts[category] = enabled;
 
 		try {
-			const response = await fetch('/api/superadmin/settings/first-login-dm', {
+			const response = await fetch('/api/superadmin/settings/dm-alerts', {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ enabled }),
+				body: JSON.stringify({ category, enabled }),
 			});
-			const result = await parseJsonResponse(
-				response,
-				'Failed to update first-login DM setting'
-			);
-
-			firstLoginDmEnabled = result.enabled === true;
+			const result = await parseJsonResponse(response, 'Failed to update DM alert');
+			dmAlerts = { ...result.alerts };
 		} catch (error) {
-			firstLoginDmError = error.message;
+			dmAlerts[category] = previous;
+			dmAlertError = error.message;
 		} finally {
-			firstLoginDmSaving = false;
+			dmAlertSaving = null;
 		}
-	}
-
-	function toggleFirstLoginDmSetting() {
-		return updateFirstLoginDmSetting(!firstLoginDmEnabled);
 	}
 
 	async function saveMessagePurgeSettings() {
@@ -635,44 +638,42 @@
 			<div class="superadmin-settings-header">
 				<h2 class="section-title">
 					<span class="section-icon">📬</span>
-					Superadmin Alerts
+					My DM Alerts
 				</h2>
-				<div class="superadmin-settings-actions">
-					<span
-						class:gateway-log-status={true}
-						class:enabled={firstLoginDmEnabled}
-						class:disabled={!firstLoginDmEnabled}
-					>
-						{firstLoginDmEnabled ? 'First-Login DMs On' : 'First-Login DMs Off'}
-					</span>
-					<button
-						class="btn btn-sm {firstLoginDmEnabled ? 'btn-danger' : 'btn-primary'}"
-						onclick={toggleFirstLoginDmSetting}
-						disabled={firstLoginDmSaving}
-					>
-						{#if firstLoginDmSaving}
-							Saving...
-						{:else if firstLoginDmEnabled}
-							Disable Alerts
-						{:else}
-							Enable Alerts
-						{/if}
-					</button>
-				</div>
 			</div>
 
 			<p class="gateway-logs-hint">
-				When enabled, any Discord OAuth user signing into SpaceBot for the first time
-				triggers a DM to every configured superadmin account.
+				SpaceBot can DM you when these things happen. The choices are yours alone; other
+				superadmins set their own.
 			</p>
 
-			{#if firstLoginDmError}
+			{#each dmAlertGroups as group (group.group)}
+				<fieldset class="dm-alert-group">
+					<legend>{group.group}</legend>
+					{#each group.items as item (item.key)}
+						<!-- Switch is a real checkbox, so its change event bubbles to here. -->
+						<div
+							class="dm-alert-row"
+							onchange={(event) =>
+								setDmAlert(item.key, (event.target as HTMLInputElement).checked)}
+						>
+							<Switch
+								name={`dm_alert_${item.key}`}
+								label={item.label}
+								description={item.description}
+								checked={dmAlerts[item.key] === true}
+								disabled={dmAlertSaving === item.key}
+							/>
+						</div>
+					{/each}
+				</fieldset>
+			{/each}
+
+			{#if dmAlertError}
 				<div class="cmd-toast cmd-toast-error">
 					<span>✗</span>
-					{firstLoginDmError}
-					<button class="cmd-toast-close" onclick={() => (firstLoginDmError = null)}
-						>✕</button
-					>
+					{dmAlertError}
+					<button class="cmd-toast-close" onclick={() => (dmAlertError = null)}>✕</button>
 				</div>
 			{/if}
 		</section>
@@ -704,13 +705,13 @@
 					/>
 				</label>
 
-				<label class="purge-checkbox">
-					<input type="checkbox" bind:checked={purgeCheckpointContinue} />
-					<span>
-						<strong>Checkpoint &amp; continue</strong> — when a run hits the batch cap, automatically
-						re-queue to keep going instead of stopping. Off = stop and let the user re-run.
-					</span>
-				</label>
+				<div class="purge-switch">
+					<Switch
+						bind:checked={purgeCheckpointContinue}
+						label="Checkpoint & continue"
+						description="When a run hits the batch cap, automatically re-queue to keep going instead of stopping. Off = stop and let the user re-run."
+					/>
+				</div>
 
 				<div class="purge-settings-actions">
 					<button
@@ -1014,13 +1015,10 @@
 									</div>
 								{/if}
 								<div class="form-row form-row-inline">
-									<label class="form-checkbox">
-										<input
-											type="checkbox"
-											bind:checked={editingCommand.ephemeral}
-										/>
-										<span>Ephemeral (only visible to user)</span>
-									</label>
+									<Switch
+										bind:checked={editingCommand.ephemeral}
+										label="Ephemeral (only visible to user)"
+									/>
 								</div>
 								<div class="form-actions">
 									<button
@@ -1173,10 +1171,10 @@
 							</div>
 						{/if}
 						<div class="form-row form-row-inline">
-							<label class="form-checkbox">
-								<input type="checkbox" bind:checked={newCommand.ephemeral} />
-								<span>Ephemeral (only visible to user)</span>
-							</label>
+							<Switch
+								bind:checked={newCommand.ephemeral}
+								label="Ephemeral (only visible to user)"
+							/>
 						</div>
 						<div class="form-actions">
 							<button
@@ -1565,7 +1563,7 @@
 	.gateway-log-status {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.35rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 700;
@@ -1597,7 +1595,7 @@
 	.purge-field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.purge-field-label {
@@ -1608,7 +1606,7 @@
 
 	.purge-number-input {
 		width: 7rem;
-		padding: 0.4rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 6px;
 		background: var(--color-surface-elevated);
@@ -1616,24 +1614,14 @@
 		font-size: 0.95rem;
 	}
 
-	.purge-checkbox {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
+	.purge-switch {
 		max-width: 32rem;
-		font-size: 0.9rem;
-		color: var(--color-text-muted);
-		line-height: 1.4;
-	}
-
-	.purge-checkbox input {
-		margin-top: 0.2rem;
 	}
 
 	.purge-settings-actions {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.purge-saved {
@@ -1811,8 +1799,8 @@
 	}
 
 	.listing-health-warn {
-		margin: 0.875rem 0 0;
-		padding: 0.75rem 0.875rem;
+		margin: 1rem 0 0;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-warning);
 		background: var(--color-warning-soft);
@@ -1851,7 +1839,7 @@
 
 	.servers-table th,
 	.servers-table td {
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		text-align: left;
 		border-bottom: 1px solid var(--color-border);
 	}
@@ -1859,7 +1847,7 @@
 	@media (min-width: 768px) {
 		.servers-table th,
 		.servers-table td {
-			padding: 0.875rem 1rem;
+			padding: 1rem 1rem;
 		}
 	}
 
@@ -1958,11 +1946,11 @@
 	.activity-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.375rem;
+		padding: 0.5rem;
 	}
 
 	@media (min-width: 640px) {
@@ -1976,7 +1964,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border-radius: var(--radius-md);
 		transition: background var(--transition-fast);
 		gap: 0.5rem;
@@ -2195,7 +2183,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.8rem;
 		color: var(--color-text);
 	}
@@ -2209,7 +2197,7 @@
 
 	.cron-value code {
 		background: var(--color-surface-elevated);
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		font-family: monospace;
 		font-size: 0.75rem;
@@ -2217,7 +2205,7 @@
 
 	@media (min-width: 640px) {
 		.cron-value code {
-			padding: 0.2rem 0.5rem;
+			padding: 0.25rem 0.5rem;
 			font-size: 0.85rem;
 		}
 	}
@@ -2236,7 +2224,7 @@
 	.status-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 600;
@@ -2259,8 +2247,8 @@
 	}
 
 	.force-cancel-btn {
-		margin-left: 0.4rem;
-		padding: 0.1rem 0.4rem;
+		margin-left: 0.5rem;
+		padding: 0.125rem 0.5rem;
 		font-size: 0.65rem;
 		vertical-align: middle;
 	}
@@ -2419,7 +2407,7 @@
 	.trigger-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 500;
@@ -2637,7 +2625,7 @@
 
 	.meta-tag {
 		font-size: 0.7rem;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
 		color: var(--color-text-muted);
@@ -2663,7 +2651,7 @@
 
 	.command-actions {
 		display: flex;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	/* Command Edit Form */
@@ -2738,21 +2726,6 @@
 		border-radius: 0 var(--radius-md) var(--radius-md) 0;
 	}
 
-	.form-checkbox {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-		cursor: pointer;
-	}
-
-	.form-checkbox input[type='checkbox'] {
-		width: 16px;
-		height: 16px;
-		accent-color: var(--color-primary);
-	}
-
 	.form-actions {
 		display: flex;
 		gap: 0.5rem;
@@ -2819,5 +2792,23 @@
 		height: 3rem;
 		width: auto;
 		border-radius: 8px;
+	}
+
+	.dm-alert-group {
+		margin: 0 0 1rem;
+		padding: 0.5rem 1rem 0.75rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+	}
+
+	.dm-alert-group legend {
+		padding: 0 0.25rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text);
+	}
+
+	.dm-alert-row {
+		padding: 0.5rem 0;
 	}
 </style>

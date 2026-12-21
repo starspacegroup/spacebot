@@ -45,7 +45,7 @@ export async function setAutomationEnabled(
 				return {
 					ok: false,
 					status: 403,
-					error: `Automation limit reached (${planCheck.current}/${planCheck.limit}). Upgrade your plan or disable another automation first.`,
+					error: `Automation safety limit reached (${planCheck.current}/${planCheck.limit}). Disable another automation first, or ask a SpaceBot admin in the support server to raise the limit.`,
 				};
 			}
 		} catch (err) {
@@ -93,7 +93,7 @@ export async function setCommandEnabled(
 				return {
 					ok: false,
 					status: 403,
-					error: `Command limit reached (${planCheck.current}/${planCheck.limit}). Upgrade your plan or disable another command first.`,
+					error: `Command safety limit reached (${planCheck.current}/${planCheck.limit}). Disable another command first, or ask a SpaceBot admin in the support server to raise the limit.`,
 				};
 			}
 		} catch (err) {

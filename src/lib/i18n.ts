@@ -51,7 +51,8 @@ export function t(locale: Locale, key: string, params?: Record<string, string | 
 	let value = catalogs[locale]?.[key] ?? catalogs[DEFAULT_LOCALE][key] ?? key;
 	if (params) {
 		for (const [name, replacement] of Object.entries(params)) {
-			value = value.replaceAll(`{${name}}`, String(replacement));
+			// A function, so `$&` or `$1` in a value stays plain text.
+			value = value.replaceAll(`{${name}}`, () => String(replacement));
 		}
 	}
 	return value;

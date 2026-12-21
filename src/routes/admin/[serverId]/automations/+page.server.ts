@@ -1,3 +1,4 @@
+import { mayUseFeature } from '$lib/server/feature-access.js';
 import { fail, redirect } from '@sveltejs/kit';
 import {
 	ACTION_TYPES,
@@ -6,6 +7,7 @@ import {
 	FILTER_TYPES,
 	getAutomationLogs,
 	getAutomations,
+	getLastRunsForAutomations,
 	TEMPLATE_VARIABLES,
 	updateAutomation,
 } from '$lib/db/automations.js';
@@ -15,7 +17,7 @@ import { checkPlanLimit } from '$lib/db/server-plans.js';
 import { intParam } from '$lib/server/query-params.js';
 
 /** @type {import('./$types').PageServerLoad} */
-export async function load({ platform, parent, url, params }) {
+export async function load({ cookies, platform, parent, url, params }) {
 	// Validate that serverId is a Discord snowflake (numeric string, 17-20 digits)
 	if (!/^\d{17,20}$/.test(params.serverId)) {
 		throw redirect(302, '/admin');
@@ -25,7 +27,11 @@ export async function load({ platform, parent, url, params }) {
 	const guildId = params.serverId;
 
 	// Require admin access - check that user has access to this guild
-	if (!parentData.adminGuilds?.some((g) => g.id === guildId) && !parentData.isSuperAdmin) {
+	if (
+		!parentData.adminGuilds?.some((g) => g.id === guildId) &&
+		!parentData.isSuperAdmin &&
+		!(await mayUseFeature({ guildId, cookies, platform }, 'automations'))
+	) {
 		throw redirect(302, '/admin');
 	}
 
@@ -41,6 +47,8 @@ export async function load({ platform, parent, url, params }) {
 	let automations = [];
 	let total = 0;
 	let recentLogs = [];
+	let lastRuns = {};
+	let counts = { total: 0, enabled: 0 };
 
 	log.info(`[Automations Page] Loading automations for guild: ${guildId}, db available: ${!!db}`);
 
@@ -61,6 +69,15 @@ export async function load({ platform, parent, url, params }) {
 			// Get recent automation logs
 			const logsResult = await getAutomationLogs(db, guildId, { limit: 10 });
 			recentLogs = logsResult.logs;
+
+			lastRuns = await getLastRunsForAutomations(
+				db,
+				guildId,
+				automations.map((a) => a.id)
+			);
+			const enabledResult = await getAutomations(db, guildId, { enabled: true, limit: 1 });
+			const allResult = await getAutomations(db, guildId, { limit: 1 });
+			counts = { total: allResult.total, enabled: enabledResult.total };
 		} catch (error) {
 			log.error('Failed to fetch automations:', error);
 		}
@@ -79,6 +96,8 @@ export async function load({ platform, parent, url, params }) {
 			hasPrev: page > 1,
 		},
 		recentLogs,
+		lastRuns,
+		counts,
 		// Meta info for the UI
 		actionTypes: ACTION_TYPES,
 		filterTypes: FILTER_TYPES,
@@ -141,7 +160,7 @@ export const actions = {
 		}
 
 		try {
-			// Check plan limits — if over quota, create as disabled
+			// Check the safety ceiling — if over it, create as disabled
 			const activeResult = await getAutomations(db, guildId, { enabled: true, limit: 1000 });
 			const activeCount = activeResult.automations?.length || 0;
 			const planCheck = await checkPlanLimit(db, guildId, 'automations', activeCount);
@@ -167,7 +186,7 @@ export const actions = {
 				success: true,
 				message: enabledByDefault
 					? 'Automation created successfully!'
-					: "Automation created but disabled — you've reached your plan's active limit. Upgrade or disable another automation to enable it.",
+					: 'Automation created but switched off: this server reached the safety limit for active automations. Disable another one to switch it on, or ask a SpaceBot admin in the support server to raise the limit.',
 				id: result.id,
 				createdDisabled: !enabledByDefault,
 			};

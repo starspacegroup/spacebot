@@ -29,13 +29,13 @@
 	.ui-button {
 		border: 1px solid transparent;
 		border-radius: var(--radius-md);
-		padding: 0.6rem 0.95rem;
+		padding: 0.5rem 1rem;
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;
 	}
 	.sm {
-		padding: 0.35rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.82rem;
 	}
 	.ui-button:focus-visible {

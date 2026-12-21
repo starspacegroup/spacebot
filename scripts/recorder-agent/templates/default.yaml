@@ -1,0 +1,52 @@
+# Default look for the captioned video. Copy this file to
+# ~/.config/spacebot-recorder/templates/<name>.yaml, change what you like and run
+# `spacebot-recorder render <dir> --template <name>`. Anything you leave out comes from here.
+name: default
+
+# Font family (resolved by fontconfig) or an explicit file. font_file wins when set.
+font: Sans
+font_file: null
+
+background: '#0D0F14'
+panel: '#161A23'
+panel_border: '#252B38'
+text: '#F2F4F8'
+muted: '#8A93A6'
+
+# One colour per speaker, in the order speakers first appear. Used for the speaking ring,
+# the waveform, the caption text and the avatar fallback.
+palette:
+    - '#FF6B6B'
+    - '#4ECDC4'
+    - '#FFD166'
+    - '#9B8CFF'
+    - '#6BCB77'
+    - '#FF9F68'
+    - '#5AB0FF'
+    - '#F78FB3'
+    - '#C3E88D'
+
+fps: 25
+
+# {title} and {date} are filled from the session.
+title:
+    text: '{title}'
+    subtitle: '{date}'
+    seconds: 3
+outro:
+    text: 'Recorded with SpaceBot'
+    seconds: 3
+
+captions:
+    # bubble: a text box in each speaker's own tile, filled word by word. band: one caption strip at the bottom.
+    style: bubble
+    karaoke: false
+    font_size_landscape: 54
+    font_size_portrait: 42
+
+waveform:
+    scale: sqrt
+    boost: 2.5
+
+ring:
+    width: 8

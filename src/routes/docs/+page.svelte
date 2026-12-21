@@ -8,13 +8,6 @@
 <svelte:head>
 	<title>{tr('docs.meta.title')}</title>
 	<meta name="description" content={tr('docs.meta.description')} />
-	<meta property="og:title" content={tr('docs.meta.title')} />
-	<meta property="og:description" content={tr('docs.meta.description')} />
-	<meta property="og:url" content="https://spacebot.starspace.group/docs" />
-	<meta property="og:image" content="https://spacebot.starspace.group/logo.jpg" />
-	<meta name="twitter:title" content={tr('docs.meta.title')} />
-	<meta name="twitter:description" content={tr('docs.meta.description')} />
-	<meta name="twitter:image" content="https://spacebot.starspace.group/logo.jpg" />
 </svelte:head>
 
 <div class="docs-page">
@@ -203,7 +196,7 @@
 		font-size: 1.75rem;
 		font-weight: 700;
 		color: var(--color-text);
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.docs-subtitle {
@@ -214,11 +207,11 @@
 	.dev-docs-callout {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 		border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
 		border-radius: var(--radius-lg);
-		padding: 0.9rem 1.25rem;
+		padding: 1rem 1.25rem;
 		margin-bottom: 2rem;
 		text-decoration: none;
 		transition: border-color 0.15s ease;
@@ -261,7 +254,7 @@
 	}
 
 	.docs-toc li {
-		padding: 0.2rem 0;
+		padding: 0.25rem 0;
 	}
 
 	.docs-toc a {
@@ -283,7 +276,7 @@
 		font-size: 1.3rem;
 		font-weight: 700;
 		color: var(--color-text);
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.5rem;
 		padding-top: 0.5rem;
 		border-top: 1px solid var(--color-border);
 		padding-top: 1.5rem;
@@ -299,7 +292,7 @@
 		font-weight: 600;
 		color: var(--color-text);
 		margin-top: 1rem;
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.docs-content p {
@@ -317,7 +310,7 @@
 	}
 
 	.docs-content li {
-		margin-bottom: 0.3rem;
+		margin-bottom: 0.25rem;
 	}
 
 	/* Links and keys live inside i18n strings rendered by TrustedHtml, so scoped
@@ -336,7 +329,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		font-size: 0.82rem;
 		font-family: inherit;
 		box-shadow: 0 1px 0 var(--color-border);
@@ -358,7 +351,7 @@
 			background: var(--color-surface);
 			border: 1px solid var(--color-border);
 			border-radius: var(--radius-lg);
-			padding: 1.1rem 1.25rem;
+			padding: 1rem 1.25rem;
 		}
 
 		.docs-toc ol {

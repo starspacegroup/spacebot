@@ -3,6 +3,7 @@
 	import { toast } from '$lib/toast.svelte.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const tr = getTranslator();
 	const dateLocale = getLocale() === 'es' ? 'es-ES' : 'en-US';
@@ -471,18 +472,13 @@
 		<p class="muted form-hint"><TrustedHtml html={tr('aiwf.modelChainHint')} /></p>
 
 		<div class="capability-row">
-			<label
-				><input type="checkbox" bind:checked={formRequireScreenshots} />
-				{tr('aiwf.requireScreenshots')}</label
-			>
-			<label
-				><input type="checkbox" bind:checked={formRequireVscode} />
-				{tr('aiwf.requireVscode')}</label
-			>
-			<label
-				><input type="checkbox" bind:checked={formRequireCopilot} />
-				{tr('aiwf.requireCopilot')}</label
-			>
+			<Switch
+				size="sm"
+				bind:checked={formRequireScreenshots}
+				label={tr('aiwf.requireScreenshots')}
+			/>
+			<Switch size="sm" bind:checked={formRequireVscode} label={tr('aiwf.requireVscode')} />
+			<Switch size="sm" bind:checked={formRequireCopilot} label={tr('aiwf.requireCopilot')} />
 		</div>
 
 		<button
@@ -511,17 +507,14 @@
 							</p>
 						</div>
 						<div class="workflow-actions">
-							<label>
-								<input
-									type="checkbox"
-									checked={Boolean(workflow.enabled)}
-									onchange={(event) =>
-										toggleWorkflow(workflow, event.currentTarget.checked)}
-								/>
-								{workflow.enabled
+							<Switch
+								size="sm"
+								checked={Boolean(workflow.enabled)}
+								label={workflow.enabled
 									? tr('aiwf.enabledLabel')
 									: tr('aiwf.disabledLabel')}
-							</label>
+								onchange={(checked) => toggleWorkflow(workflow, checked)}
+							/>
 							<button
 								class="btn btn-danger"
 								onclick={() => deleteWorkflow(workflow.id)}
@@ -691,7 +684,7 @@
 	}
 
 	.ops-header p {
-		margin: 0.35rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 	}
 
@@ -730,7 +723,7 @@
 
 	.stats-grid strong {
 		display: block;
-		margin-top: 0.35rem;
+		margin-top: 0.25rem;
 		font-size: 1.45rem;
 	}
 
@@ -742,7 +735,7 @@
 	.panel {
 		border: 1px solid var(--color-border, #333);
 		border-radius: 0.55rem;
-		padding: 0.9rem;
+		padding: 1rem;
 		background: color-mix(in oklab, var(--card-bg, #121019) 90%, #1e293b 10%);
 	}
 
@@ -756,16 +749,16 @@
 	}
 
 	.quickstart-grid {
-		margin-top: 0.65rem;
+		margin-top: 0.75rem;
 		display: grid;
-		gap: 0.55rem;
+		gap: 0.5rem;
 		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	}
 
 	.quickstart-card {
 		border: 1px solid var(--color-border, #333);
 		border-radius: 0.45rem;
-		padding: 0.65rem;
+		padding: 0.75rem;
 		text-decoration: none;
 		color: inherit;
 		display: grid;
@@ -784,33 +777,32 @@
 	}
 
 	.meta {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: 0.78rem;
 		color: var(--color-text-muted);
 	}
 
 	.form-grid,
 	.dispatch-grid {
-		margin-top: 0.7rem;
+		margin-top: 0.75rem;
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 		gap: 0.5rem;
 	}
 
 	.capability-row {
-		margin-top: 0.6rem;
+		margin-top: 0.5rem;
 		display: flex;
-		gap: 0.8rem;
+		gap: 0.75rem 1.25rem;
 		flex-wrap: wrap;
-		font-size: 0.82rem;
 	}
 
 	.form-hint {
-		margin-top: 0.45rem;
+		margin-top: 0.5rem;
 	}
 
 	.queue-toolbar {
-		margin-top: 0.65rem;
+		margin-top: 0.75rem;
 		display: grid;
 		grid-template-columns: 180px 220px minmax(240px, 1fr);
 		gap: 0.5rem;
@@ -820,7 +812,7 @@
 		width: 100%;
 		box-sizing: border-box;
 		min-height: 2rem;
-		padding: 0.45rem 0.55rem;
+		padding: 0.5rem 0.5rem;
 		background: var(--color-surface, #0f0f12);
 		border: 1px solid var(--color-border, #333);
 		border-radius: 0.4rem;
@@ -835,7 +827,7 @@
 		border-radius: 0.4rem;
 		background: transparent;
 		cursor: pointer;
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		font-size: 0.82rem;
 	}
 
@@ -850,7 +842,7 @@
 	}
 
 	.workflow-list {
-		margin-top: 0.7rem;
+		margin-top: 0.75rem;
 		display: grid;
 		gap: 0.5rem;
 	}
@@ -859,10 +851,10 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-start;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		border: 1px solid var(--color-border, #333);
 		border-radius: 0.45rem;
-		padding: 0.65rem;
+		padding: 0.75rem;
 	}
 
 	.workflow-card strong {
@@ -876,13 +868,13 @@
 	.workflow-actions {
 		display: flex;
 		align-items: center;
-		gap: 0.55rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 		font-size: 0.8rem;
 	}
 
 	.table-wrap {
-		margin-top: 0.6rem;
+		margin-top: 0.5rem;
 		overflow-x: auto;
 	}
 
@@ -894,7 +886,7 @@
 	th,
 	td {
 		text-align: left;
-		padding: 0.52rem;
+		padding: 0.5rem;
 		border-bottom: 1px solid var(--color-border, #333);
 		vertical-align: top;
 		font-size: 0.84rem;
@@ -904,7 +896,7 @@
 		display: inline-block;
 		border: 1px solid transparent;
 		border-radius: 999px;
-		padding: 0.13rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		font-size: 0.74rem;
 	}
 

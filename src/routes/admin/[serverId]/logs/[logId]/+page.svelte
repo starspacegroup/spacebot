@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { formatDateFull, formatRelativeTime as tzFormatRelative } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
 	import MemberName from '$lib/components/MemberName.svelte';
+	import { formatDateFull, formatRelativeTime as tzFormatRelative } from '$lib/timezone.js';
+	import { targetIsMember } from '$lib/members/target.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -86,17 +87,15 @@
 						{#if data.log.actor_id && data.log.actor_name}
 							<div class="actor-avatar-section">
 								<img
-									src={getAvatarUrl(
-										data.log.actor_id,
-										data.log.actor_avatar,
-										data.log.actor_discriminator,
-										64
-									)}
+									use:memberAvatar={{
+										serverId: data.serverId,
+										id: data.log.actor_id,
+										avatar: data.log.actor_avatar,
+										discriminator: data.log.actor_discriminator,
+										size: 64,
+									}}
 									alt="{data.log.actor_name}'s avatar"
 									class="detail-avatar"
-									onerror={(e) => {
-										(e.target as HTMLElement).style.display = 'none';
-									}}
 								/>
 								<div class="actor-text">
 									<span class="actor-name"
@@ -146,7 +145,13 @@
 						{#if data.log.target_name}
 							<div class="detail-row">
 								<span class="label">{tr('logDetail.name')}</span>
-								<span class="value">{data.log.target_name}</span>
+								<span class="value"
+									>{#if targetIsMember(data.log)}<MemberName
+											serverId={data.serverId}
+											id={data.log.target_id}
+											name={data.log.target_name}
+										/>{:else}{data.log.target_name}{/if}</span
+								>
 							</div>
 						{/if}
 						{#if data.log.target_id}
@@ -447,7 +452,7 @@
 	.actor-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.actor-name {
@@ -502,7 +507,7 @@
 		background: none;
 		border: none;
 		cursor: pointer;
-		padding: 0.15rem 0.25rem;
+		padding: 0.125rem 0.25rem;
 		font-size: 0.75rem;
 		opacity: 0.6;
 		transition: opacity 0.2s;

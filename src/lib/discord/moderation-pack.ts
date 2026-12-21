@@ -27,6 +27,21 @@ const reasonOption = {
 
 export const MODERATION_PACK = [
 	{
+		key: 'warn',
+		name: 'warn',
+		description: 'Record a warning against a member',
+		options: [
+			userOption('Who to warn'),
+			{ name: 'reason', description: 'What it is for', type: 3, required: true },
+		],
+		action_type: 'WARN_MEMBER',
+		action_config: { target_user: 'option:user', reason: '{option.reason}' },
+		response_content: 'Warning recorded for <@{option.user}>: {option.reason}',
+		default_member_permissions: MODERATE_MEMBERS,
+		// Said in the channel, so the member sees it. The others reply privately.
+		ephemeral: false,
+	},
+	{
 		key: 'kick',
 		name: 'kick',
 		description: 'Kick a member from the server',
@@ -135,7 +150,7 @@ export async function installModerationPack(db: any, guildId: string, userId: st
 			description: def.description,
 			enabled: false,
 			options: def.options,
-			ephemeral: true,
+			ephemeral: (def as any).ephemeral ?? true,
 			action_type: def.action_type,
 			action_config: def.action_config,
 			response_type: 'message',

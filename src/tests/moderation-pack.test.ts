@@ -54,7 +54,7 @@ describe('moderation pack', () => {
 	it('adds them switched off, and adding twice adds nothing new', async () => {
 		const db = fakeDb();
 		const first = await installModerationPack(db, '100000000000000001', '1');
-		expect(first.added).toEqual(['kick', 'ban', 'unban', 'timeout', 'untimeout']);
+		expect(first.added).toEqual(['warn', 'kick', 'ban', 'unban', 'timeout', 'untimeout']);
 		// enabled is the fourth bound value
 		for (const args of db.inserted) expect(args[3]).toBe(0);
 

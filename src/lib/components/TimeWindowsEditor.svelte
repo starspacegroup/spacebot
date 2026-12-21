@@ -14,9 +14,12 @@
 	const {
 		name,
 		value = null,
+		onchange = undefined,
 	}: {
 		name: string;
 		value?: unknown;
+		/** Called with the serialized JSON ('' while there are no windows) whenever it changes. */
+		onchange?: (serialized: string) => void;
 	} = $props();
 
 	// The saved value only seeds the editor; after that the editor owns the state.
@@ -42,6 +45,10 @@
 			? ''
 			: JSON.stringify({ mode, timezone: timezone.trim() || null, windows })
 	);
+
+	$effect(() => {
+		onchange?.(serialized);
+	});
 
 	function addWindow() {
 		windows.push({ days: [], start: '08:00', end: '22:00' });
@@ -107,7 +114,7 @@
 	.time-windows {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.row,
@@ -121,7 +128,7 @@
 	.row label {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.small,
@@ -163,6 +170,6 @@
 		border-radius: 6px;
 		color: var(--color-text);
 		cursor: pointer;
-		padding: 0.25rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 	}
 </style>

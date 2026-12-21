@@ -214,7 +214,7 @@
 		padding: 1rem 1.25rem 2rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 1rem;
 	}
 	.drawer-header {
 		display: flex;
@@ -240,14 +240,14 @@
 	.run-summary {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 	.status-badge {
 		align-self: flex-start;
 		font-size: 0.7rem;
 		font-weight: 700;
 		text-transform: uppercase;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 	}
@@ -285,7 +285,7 @@
 	.steps {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 	.step-row {
 		border: 1px solid var(--color-border);
@@ -299,7 +299,7 @@
 		background: none;
 		border: none;
 		color: inherit;
-		padding: 0.5rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		cursor: pointer;
 		text-align: left;
 		font-size: 0.85rem;
@@ -336,7 +336,7 @@
 		text-align: right;
 	}
 	.step-detail {
-		padding: 0 0.6rem 0.6rem;
+		padding: 0 0.5rem 0.5rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
@@ -357,7 +357,7 @@
 		cursor: pointer;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--color-border);
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.78rem;
 		background: var(--color-surface);
 		color: inherit;

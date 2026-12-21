@@ -1,3 +1,4 @@
+import { fetchRetry } from '$lib/fetch-retry.js';
 import type { MemberCard } from '$lib/server/member-cards.js';
 
 export type { MemberCard };
@@ -17,7 +18,7 @@ async function flush(serverId: string) {
 		const part = ids.slice(i, i + MAX_IDS);
 		let members: Record<string, MemberCard> = {};
 		try {
-			const res = await fetch(`/api/admin/${serverId}/members?ids=${part.join(',')}`);
+			const res = await fetchRetry(`/api/admin/${serverId}/members?ids=${part.join(',')}`);
 			if (res.ok) members = (await res.json()).members ?? {};
 			else part.forEach((id) => known.delete(`${serverId}:${id}`));
 		} catch {

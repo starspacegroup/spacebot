@@ -54,10 +54,6 @@
 		</div>
 	{/if}
 	<p class="schedule-preview">{scheduleLabel(draft)}</p>
-	<label class="toggle-inline">
-		<input type="checkbox" bind:checked={draft.enabled} />
-		Enabled
-	</label>
 </fieldset>
 
 <style>
@@ -72,12 +68,12 @@
 	.schedule-builder legend {
 		font-size: 0.85rem;
 		font-weight: 600;
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 	}
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 	}
 	.field span {
@@ -86,7 +82,7 @@
 	}
 	.field input,
 	.field select {
-		padding: 0.45rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
@@ -101,11 +97,5 @@
 		margin: 0;
 		font-size: 0.8rem;
 		color: var(--color-primary);
-	}
-	.toggle-inline {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
 	}
 </style>

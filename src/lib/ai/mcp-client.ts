@@ -7,6 +7,7 @@
  */
 
 import { log } from '../log.js';
+import { meterAI } from './meter.js';
 import { DISTINCT_GUILD_IDS_SQL } from '../db/distinct-guilds.js';
 import {
 	discordTimestamp,
@@ -2165,6 +2166,15 @@ No text or words in the image. High quality, 16:9 aspect ratio.`;
 				return null;
 			}
 
+			// Shadow metering. SDXL Lightning is published at $0.00 per step (2026-12-13), so this
+			// records a count at zero neurons; it is here so a priced model shows up when swapped in.
+			await meterAI(
+				env?.DB,
+				{ kind: 'ai_image', guildId: env?.__meterGuildId ?? null, ref: model },
+				0,
+				false
+			);
+
 			// The response is raw image bytes
 			const imageBuffer = await response.arrayBuffer();
 			const base64 = Buffer.from(imageBuffer).toString('base64');
@@ -2197,7 +2207,10 @@ No text or words in the image. High quality, 16:9 aspect ratio.`;
 		// Generate AI image if requested
 		let imageDataUri = eventData.image;
 		if (options.generateImage && !imageDataUri) {
-			imageDataUri = await this.generateEventImage(eventData.name, options.env);
+			imageDataUri = await this.generateEventImage(eventData.name, {
+				...(options.env || {}),
+				__meterGuildId: guildId,
+			});
 		}
 
 		// Infer entity type from provided data if not explicitly set

@@ -109,7 +109,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.625rem 1rem;
+		padding: 0.75rem 1rem;
 		border: 2px solid var(--color-border);
 		background: var(--color-surface);
 		color: var(--color-text);

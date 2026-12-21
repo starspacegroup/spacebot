@@ -211,7 +211,7 @@
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 0.85rem;
+		gap: 0.75rem;
 		flex-wrap: wrap;
 	}
 
@@ -229,7 +229,7 @@
 	.title {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 		flex: 1 1 10rem;
 		min-width: 0;
@@ -244,7 +244,7 @@
 
 	.pill {
 		display: inline-block;
-		padding: 0.15rem 0.6rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.85rem;
 		font-weight: 700;
@@ -291,7 +291,7 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		min-width: 0;
 	}
 
@@ -330,7 +330,7 @@
 	.name-actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.name-actions button {
@@ -375,11 +375,11 @@
 	.commands {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.commands code {
-		padding: 0.15rem 0.45rem;
+		padding: 0.125rem 0.5rem;
 		background: var(--color-code-bg);
 		border: 1px solid var(--color-border);
 		border-radius: 4px;
@@ -401,9 +401,9 @@
 	.settings summary {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-height: 2.75rem;
-		padding: 0 0.9rem;
+		padding: 0 1rem;
 		border: 1px solid var(--color-border-strong);
 		border-radius: var(--radius-md, 6px);
 		font-weight: 600;
@@ -442,7 +442,7 @@
 	@media (max-width: 479px) {
 		.meta div {
 			grid-template-columns: 1fr;
-			gap: 0.15rem;
+			gap: 0.125rem;
 		}
 	}
 
