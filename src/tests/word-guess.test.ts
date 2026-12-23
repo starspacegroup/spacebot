@@ -395,7 +395,7 @@ describe('the timeout sweep', () => {
 		expect(d.sent).toHaveLength(1);
 		expect(d.sent[0].ch).toBe(CH);
 		expect(d.sent[0].body.content).toContain('**CRANE**');
-		expect(d.sent[0].body.content).toContain('1 guess were');
+		expect(d.sent[0].body.content).toContain('1 guess was made.');
 		expect(d.sent[0].body.allowed_mentions).toEqual({ parse: [] });
 		expect((await sweepWordGuess(db, d, { now: at(30) })).closed).toBe(0);
 		expect(d.sent).toHaveLength(1);

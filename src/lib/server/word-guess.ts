@@ -315,7 +315,7 @@ export async function sweepWordGuess(
 		const count = (await guessesOf(db, game.id)).length;
 		try {
 			await discord?.channels.send(game.channel_id, {
-				content: `🔤 Time ran out on <@${game.setter_id}>’s word. It was **${game.word.toUpperCase()}**. ${count} guess${count === 1 ? '' : 'es'} were made.`,
+				content: `🔤 Time ran out on <@${game.setter_id}>’s word. It was **${game.word.toUpperCase()}**. ${count === 1 ? '1 guess was' : `${count} guesses were`} made.`,
 				allowed_mentions: NO_MENTIONS,
 			});
 		} catch (err: any) {
