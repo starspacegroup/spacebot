@@ -454,7 +454,7 @@ export async function handleWordGuessCommand(body: any, db: any) {
 			);
 		if (!(await close(db, game.id, 'ended', null))) return say('That game has already ended.');
 		return announce(
-			`🔤 Game over. The word was **${game.word.toUpperCase()}**. ${guesses.length} guess${guesses.length === 1 ? '' : 'es'} were made.`
+			`🔤 Game over. The word was **${game.word.toUpperCase()}**. ${guesses.length === 1 ? '1 guess was' : `${guesses.length} guesses were`} made.`
 		);
 	}
 
