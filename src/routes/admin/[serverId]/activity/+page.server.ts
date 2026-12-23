@@ -28,6 +28,7 @@ import { nameOf } from '$lib/server/game.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { GAMES, findGame, gameCommands } from '$lib/games/registry.js';
 import { loadGameStates, setGameEnabled } from '$lib/server/games-admin.js';
+import { getWordGuessSettings, saveWordGuessSettings } from '$lib/server/word-guess.js';
 import { getGameDisplays, saveGameDisplay } from '$lib/server/game-display.js';
 
 /** Bounds match what `/timebox settings` accepts, so the two never disagree. */
@@ -106,6 +107,9 @@ export async function load({ cookies, platform, parent, params }) {
 			: [],
 		shiritoriBoard: db ? await shiritoriBoard(db, serverId) : { rows: [], record: 0 },
 		shiritoriHealth: db ? await getShiritoriHealth(db, serverId) : null,
+		wordGuess: db
+			? await getWordGuessSettings(db, serverId)
+			: { defaultPrivate: false, setterCanChoose: false },
 	};
 }
 
@@ -427,6 +431,23 @@ export const actions = {
 			blockWords,
 		});
 		return { success: true, message: 'Shiritori settings saved.' };
+	},
+
+	saveWordGuess: async (event) => {
+		const { request, platform, params } = event;
+		const denied = await denyUnlessAdmin(event);
+		if (denied) return denied;
+		const db = (platform as any)?.env?.DB;
+		if (!db) return fail(500, { success: false, message: 'Database not available' });
+		const formData = await request.formData();
+		await saveWordGuessSettings(db, params.serverId, {
+			defaultPrivate: formData.get('defaultPrivate') === 'on',
+			setterCanChoose: formData.get('setterCanChoose') === 'on',
+		});
+		return {
+			success: true,
+			message: 'Word Guess settings saved. They apply to the next word.',
+		};
 	},
 
 	resetShiritoriChain: async (event) => {

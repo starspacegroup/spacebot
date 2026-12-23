@@ -1,11 +1,11 @@
 /** The signatures of one release as a CSV, for the owner's own records. Full administrators only. */
 import { error } from '@sveltejs/kit';
 import { getRelease, listSignatures } from '$lib/db/releases.js';
-import { requireFullAdmin, csvCell } from '$lib/server/release-admin.js';
+import { requireRecords, csvCell } from '$lib/server/release-admin.js';
 import { memberNames } from '$lib/server/token-admin.js';
 
 export async function GET(event) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireRecords(event);
 	if (denied) throw error(denied.status, denied.message);
 	const db = (event.platform as any)?.env?.DB;
 	if (!db) throw error(503, 'Not available');

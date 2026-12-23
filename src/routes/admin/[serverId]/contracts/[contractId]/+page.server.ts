@@ -17,7 +17,9 @@ import {
 	contractCtx,
 	memberOptions,
 	readContractForm,
-	requireFullAdmin,
+	redactSigner,
+	requireContractRecords,
+	requireContracts,
 	textChannels,
 } from '$lib/server/contract-admin.js';
 import {
@@ -38,6 +40,8 @@ async function load_(event: any) {
 export async function load(event: any) {
 	const { db, guild, contract } = await load_(event);
 	const serverId = event.params.serverId;
+	// Signer IPs, typed names and answers are the signed records: they need the records role.
+	const canRecords = (await requireContractRecords(event)) === null;
 	const [signers, fields, events, members, channels] = await Promise.all([
 		listSigners(db, contract.id),
 		listFields(db, contract.id),
@@ -50,7 +54,8 @@ export async function load(event: any) {
 		guild,
 		contract,
 		// A link's hash is not shown, and never leaves the server.
-		signers: signers.map(({ tokenHash: _t, ...s }) => s),
+		canRecords,
+		signers: signers.map(({ tokenHash: _t, ...s }) => (canRecords ? s : redactSigner(s))),
 		fields,
 		events,
 		members,
@@ -70,7 +75,7 @@ export async function load(event: any) {
 }
 
 async function guard(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireContracts(event);
 	if (denied) return { fail: fail(denied.status, { success: false, message: denied.message }) };
 	const { contract } = await load_(event);
 	return {

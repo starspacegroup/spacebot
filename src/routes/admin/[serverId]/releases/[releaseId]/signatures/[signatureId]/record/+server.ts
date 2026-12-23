@@ -3,12 +3,12 @@ import { error } from '@sveltejs/kit';
 import { audit, getRelease, getSignature, nowSeconds } from '$lib/db/releases.js';
 import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { getEnv } from '$lib/env.js';
-import { requireFullAdmin } from '$lib/server/release-admin.js';
+import { requireRecords } from '$lib/server/release-admin.js';
 import { signedRecordPdf, signedRecordText } from '$lib/server/release-record.js';
 import { recordFileName } from '$lib/releases/certificate.js';
 
 export async function GET(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireRecords(event);
 	if (denied) throw error(denied.status, denied.message);
 	const db = event.platform?.env?.DB;
 	if (!db) throw error(503, 'Not available');

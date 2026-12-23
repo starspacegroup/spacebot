@@ -3,7 +3,30 @@ import { checkRelease } from '$lib/releases/engine.js';
 import { getGuildChannels, CHANNEL_TYPES } from '$lib/db/guild-channels.js';
 import { getRolesFromCache } from '$lib/db/guild-cache.js';
 
-export { tokenAdminGuard as releaseAdminGuard, requireFullAdmin } from './token-admin.js';
+import { featurePageGuard, requireFeature } from './feature-guard.js';
+
+export { requireFullAdmin } from './token-admin.js';
+
+/** The release list and editor: Administrators, or a role the server picked for Release Rooms. */
+export const releaseAdminGuard = (event: any) => featurePageGuard(event, 'releases');
+/** An action on a release: the same rule. */
+export const requireReleases = (event: any) => requireFeature(event, 'releases');
+/**
+ * A signature as a member without the records role may see it: who signed, when and its status,
+ * but not the IP, browser, typed name, answers or the text they were shown.
+ */
+export function redactSignature<T extends Record<string, any>>(s: T): T {
+	return {
+		...s,
+		ip: null,
+		userAgent: null,
+		signedName: null,
+		fieldValues: {},
+		renderedText: null,
+	};
+}
+/** Signed-record downloads (ZIP, CSV, a signature's record): their own switch. */
+export const requireRecords = (event: any) => requireFeature(event, 'records');
 
 const num = (v: FormDataEntryValue | null) => {
 	const s = String(v ?? '').trim();

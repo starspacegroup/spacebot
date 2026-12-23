@@ -108,5 +108,5 @@ export async function requireFullAdmin({ cookies, platform, params }: any) {
 		cookies
 	);
 	if (check?.authorized && hasFullAdminPermission(check.guild)) return null;
-	return { status: 403, message: 'Only a server administrator can change tokens.' };
+	return { status: 403, message: 'Only a server administrator can do this.' };
 }

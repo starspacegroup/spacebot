@@ -15,6 +15,7 @@ import { signedRecordInput, signedRecordPdf } from '../lib/server/release-record
 
 vi.mock('$lib/server/release-admin.js', () => ({
 	requireFullAdmin: async (event: any) => (event.denied ? { status: 403, message: 'no' } : null),
+	requireRecords: async (event: any) => (event.denied ? { status: 403, message: 'no' } : null),
 	csvCell: (v: unknown) => String(v ?? ''),
 }));
 vi.mock('$lib/env.js', () => ({ getEnv: () => undefined }));

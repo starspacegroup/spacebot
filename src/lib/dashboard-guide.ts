@@ -197,6 +197,11 @@ export interface DestinationInput {
 	isSuperAdmin: boolean;
 	/** Result of observancesAvailable(serverId). */
 	observances: boolean;
+	/**
+	 * Sections a Manage Server member opens through a role saved on Settings. A full
+	 * administrator sees these anyway.
+	 */
+	roleFeatures?: { releases?: boolean; contracts?: boolean };
 }
 
 export function buildDestinationGroups(input: DestinationInput): DestinationGroup[] {
@@ -264,23 +269,28 @@ export function buildDestinationGroups(input: DestinationInput): DestinationGrou
 			keywords: 'points currency coins stars rewards leaderboard score',
 		});
 		community.push({
+			id: 'listing',
+			icon: '🪐',
+			href: `${base}/listing`,
+			keywords: 'directory browser discover',
+		});
+	}
+
+	if (full || input.roleFeatures?.releases) {
+		community.push({
 			id: 'releases',
 			icon: '🎙️',
 			href: `${base}/releases`,
 			keywords:
 				'podcast release consent signature waiver recording green room screening guest',
 		});
+	}
+	if (full || input.roleFeatures?.contracts) {
 		community.push({
 			id: 'contracts',
 			icon: '✍️',
 			href: `${base}/contracts`,
 			keywords: 'contract agreement sign signature nda esign document sponsor',
-		});
-		community.push({
-			id: 'listing',
-			icon: '🪐',
-			href: `${base}/listing`,
-			keywords: 'directory browser discover',
 		});
 	}
 

@@ -2,6 +2,7 @@ import { commands, registerCommands } from '$lib/discord/commands.js';
 import { fail, redirect } from '@sveltejs/kit';
 import { log } from '$lib/db/logger.js';
 import { hasFullAdminPermission } from '$lib/discord/guilds.js';
+import { resolveFeatures } from '$lib/server/feature-access.js';
 import { normalizeLocalRunnerAssistPolicy } from '$lib/db/settings.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { fallbackDisplayGuild } from '$lib/server/guild-display.js';
@@ -106,6 +107,15 @@ export async function load({ cookies, platform, parent, params }) {
 	// Two single-row-ish D1 reads for the "needs attention" list. They run together, never
 	// throw (a failed read is null, and the rule that needs it stays quiet), and skip the
 	// voice list for anyone who cannot open that page.
+	// A Manage Server member may hold a Release Rooms or Contracts role. Without this the
+	// dashboard would hide links to pages the server already lets them open.
+	const roleFeatures =
+		!hasFullAdminAccess && db && botInGuild
+			? await resolveFeatures({ guildId: serverId, cookies, platform })
+					.then((f) => ({ releases: f.releases, contracts: f.contracts }))
+					.catch(() => ({ releases: false, contracts: false }))
+			: { releases: false, contracts: false };
+
 	const [commandSync, voiceCleanupChannels] =
 		db && botInGuild
 			? await Promise.all([
@@ -220,6 +230,7 @@ export async function load({ cookies, platform, parent, params }) {
 		isAdmin,
 		isSuperAdmin,
 		hasFullAdminAccess,
+		roleFeatures,
 		uptime,
 		latency: Math.floor(Math.random() * 50) + 10, // Simulated latency
 		stats: {

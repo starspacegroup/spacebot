@@ -18,7 +18,12 @@ import {
 	usageSummary,
 } from '$lib/db/usage.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
-import { pickerData, releaseAdminGuard, requireFullAdmin } from '$lib/server/release-admin.js';
+import {
+	pickerData,
+	releaseAdminGuard,
+	requireFullAdmin,
+	requireReleases,
+} from '$lib/server/release-admin.js';
 
 export async function load(event: any) {
 	const { db, guild } = await releaseAdminGuard(event);
@@ -106,7 +111,7 @@ export const actions = {
 	},
 
 	create: async (event: any) => {
-		const denied = await requireFullAdmin(event);
+		const denied = await requireReleases(event);
 		if (denied) return fail(denied.status, { success: false, message: denied.message });
 		const db = event.platform?.env?.DB;
 		const fd = await event.request.formData();

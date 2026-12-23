@@ -165,6 +165,18 @@
 		(data.permissionSettings?.manageCommands?.roles || []).join(',')
 	);
 	// svelte-ignore state_referenced_locally
+	let manageReleasesRoles = $state(
+		(data.permissionSettings?.manageReleases?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
+	let manageContractsRoles = $state(
+		(data.permissionSettings?.manageContracts?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
+	let downloadRecordsRoles = $state(
+		(data.permissionSettings?.downloadRecords?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
 	let localRunnerEnabled = $state(Boolean(data.permissionSettings?.localRunnerAssist?.enabled));
 	// svelte-ignore state_referenced_locally
 	let localRunnerAllowedUsers = $state(
@@ -242,6 +254,9 @@
 			','
 		);
 		manageCommandsRoles = (data.permissionSettings?.manageCommands?.roles || []).join(',');
+		manageReleasesRoles = (data.permissionSettings?.manageReleases?.roles || []).join(',');
+		manageContractsRoles = (data.permissionSettings?.manageContracts?.roles || []).join(',');
+		downloadRecordsRoles = (data.permissionSettings?.downloadRecords?.roles || []).join(',');
 		localRunnerEnabled = Boolean(data.permissionSettings?.localRunnerAssist?.enabled);
 		localRunnerAllowedUsers = (
 			data.permissionSettings?.localRunnerAssist?.allowedUserIds || []
@@ -400,6 +415,60 @@
 								multiple={true}
 								bind:value={manageCommandsRoles}
 								placeholder={tr('settings.alsoRoles')}
+							/>
+						</div>
+					</div>
+				</div>
+
+				<!-- Sensitive sections: roles only. Administrators and the owner always have them. -->
+				<p class="permission-note">{tr('settings.sensitiveNote')}</p>
+				<div class="permission-row">
+					<div class="permission-info">
+						<span class="permission-label">🎫 {tr('settings.manageReleases')}</span>
+						<span class="permission-desc">{tr('settings.manageReleasesDesc')}</span>
+					</div>
+					<div class="permission-control">
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="manageReleasesRoles"
+								multiple={true}
+								bind:value={manageReleasesRoles}
+								placeholder={tr('settings.onlyRoles')}
+							/>
+						</div>
+					</div>
+				</div>
+				<div class="permission-row">
+					<div class="permission-info">
+						<span class="permission-label">✍️ {tr('settings.manageContracts')}</span>
+						<span class="permission-desc">{tr('settings.manageContractsDesc')}</span>
+					</div>
+					<div class="permission-control">
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="manageContractsRoles"
+								multiple={true}
+								bind:value={manageContractsRoles}
+								placeholder={tr('settings.onlyRoles')}
+							/>
+						</div>
+					</div>
+				</div>
+				<div class="permission-row">
+					<div class="permission-info">
+						<span class="permission-label">📥 {tr('settings.downloadRecords')}</span>
+						<span class="permission-desc">{tr('settings.downloadRecordsDesc')}</span>
+					</div>
+					<div class="permission-control">
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="downloadRecordsRoles"
+								multiple={true}
+								bind:value={downloadRecordsRoles}
+								placeholder={tr('settings.onlyRoles')}
 							/>
 						</div>
 					</div>
@@ -1163,6 +1232,12 @@
 		color: var(--color-primary);
 		border-radius: var(--radius-sm);
 		margin-left: auto;
+	}
+
+	.permission-note {
+		margin: var(--space-4) 0 var(--space-2);
+		color: var(--color-text-muted);
+		font-size: 0.9rem;
 	}
 
 	/* Permissions Section */

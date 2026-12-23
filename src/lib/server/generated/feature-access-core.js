@@ -1252,8 +1252,38 @@ let FeatureAccessCore = (function () {
 		static MayCommands(full, roleCommands) {
 			return full || roleCommands;
 		}
-		static MayDashboard(full, roleDashboard, roleLogs, roleAutomations, roleCommands) {
-			return full || roleDashboard || roleLogs || roleAutomations || roleCommands;
+		static Strong(superAdmin, owner, administrator) {
+			return superAdmin || owner || administrator;
+		}
+		static MayReleases(strong, roleReleases) {
+			return strong || roleReleases;
+		}
+		static MayContracts(strong, roleContracts) {
+			return strong || roleContracts;
+		}
+		static MayRecords(strong, roleRecords) {
+			return strong || roleRecords;
+		}
+		static MayDashboard(
+			full,
+			roleDashboard,
+			roleLogs,
+			roleAutomations,
+			roleCommands,
+			roleReleases,
+			roleContracts,
+			roleRecords
+		) {
+			return (
+				full ||
+				roleDashboard ||
+				roleLogs ||
+				roleAutomations ||
+				roleCommands ||
+				roleReleases ||
+				roleContracts ||
+				roleRecords
+			);
 		}
 	};
 	return $module;

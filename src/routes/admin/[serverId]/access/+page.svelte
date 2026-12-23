@@ -21,6 +21,18 @@
 				title: 'Commands',
 				desc: 'Create and configure slash commands.',
 			},
+			{
+				key: 'releases',
+				href: `/admin/${data.serverId}/releases`,
+				title: 'Release Rooms',
+				desc: 'Write rules and see who has signed.',
+			},
+			{
+				key: 'contracts',
+				href: `/admin/${data.serverId}/contracts`,
+				title: 'Contracts',
+				desc: 'Send contracts for signing and track them.',
+			},
 		].filter((s) => data.features[s.key])
 	);
 </script>
@@ -48,7 +60,7 @@
 	{:else}
 		<p class="empty">
 			Your role lets you view this dashboard, but this server has not given it any sections
-			yet. Ask an admin to pick a role for Event logs, Automations or Commands under Settings.
+			yet. Ask an admin to pick a role for a section under Settings, Permissions.
 		</p>
 	{/if}
 </main>

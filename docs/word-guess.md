@@ -21,13 +21,34 @@ may run it.
 `/wordguess board` shows the guesses so far. `/wordguess end` gives up and reveals the word: the
 setter can run it, or anyone with Manage Messages.
 
+## Public or private guesses
+
+By default every guess is **public**: the channel sees the guess, who made it, the squares, and
+what the channel knows so far, so people can guess as a team.
+
+A server can change this on the **Activity** admin page, in the Word Guess card:
+
+- **Private guesses by default.** A guess and its hints go only to the guesser (a reply only they
+  can see). The channel is told the game is private. Repeats count per player, so one player's
+  words never show to another. `/wordguess board` shows only your own guesses, plus how many
+  guesses and players there are. The winner and the word are still announced, without the board.
+- **Let whoever sets the word choose.** The form for a new word then asks "Private guesses? (yes
+  or no)". Blank uses the server default. Without this switch the form has no such question and
+  the server default always applies.
+
+A game keeps the choice it started with. Changing the settings affects the next word.
+Settings are in `word_guess_settings` (migration `0132_wordguess_private.sql`); the choice for a
+game is `word_guess_games.private`.
+
 ## Limits
 
 - One game per channel at a time.
 - Six guesses each. A word someone already guessed is refused (and shows who, and the result).
 - The setter cannot guess.
-- A game closes after 24 hours. It is checked when someone next uses the command, which says what
-  the word was.
+- A game closes after 24 hours. On the quarter hour (:00, :15, :30, :45) a sweep, run from the
+  minute cron job, posts "Time ran out… It was X" in the channel. If a sweep is missed, the next
+  use of the command closes the game and says what the word was. Whichever closes the game
+  first is the one that tells the channel, so the word is never posted twice.
 - Words are not checked against a dictionary, so names and invented words work. A guess must be the
   right length and letters only, nothing else.
 

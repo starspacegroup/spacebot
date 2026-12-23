@@ -5,7 +5,28 @@ import { getEnv } from '$lib/env.js';
 import { getGuildChannels, CHANNEL_TYPES } from '$lib/db/guild-channels.js';
 import type { Ctx } from '$lib/server/contract-service.js';
 
-export { tokenAdminGuard as contractAdminGuard, requireFullAdmin } from './token-admin.js';
+import { featurePageGuard, requireFeature } from './feature-guard.js';
+
+export { requireFullAdmin } from './token-admin.js';
+
+/** The contract list and editor: Administrators, or a role the server picked for contracts. */
+export const contractAdminGuard = (event: any) => featurePageGuard(event, 'contracts');
+/** An action on a contract: the same rule. */
+export const requireContracts = (event: any) => requireFeature(event, 'contracts');
+/** A signer as a member without the records role may see it: no IP, browser, name or answers. */
+export function redactSigner<T extends Record<string, any>>(s: T): T {
+	return {
+		...s,
+		ip: null,
+		userAgent: null,
+		signedName: null,
+		loginUserId: null,
+		values: {},
+		renderedText: null,
+	};
+}
+/** Signed-record downloads (certificate, signer list): their own switch. */
+export const requireContractRecords = (event: any) => requireFeature(event, 'records');
 
 /** The editor posts its signers and fields as one JSON `payload`, next to the plain inputs. */
 export function readContractForm(fd: FormData) {

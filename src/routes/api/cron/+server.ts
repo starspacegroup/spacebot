@@ -20,6 +20,7 @@ import { processAnniversaryTimelines } from '$lib/db/anniversary-timeline.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepVoteDisconnects } from '$lib/server/vote-disconnect.js';
+import { sweepWordGuess } from '$lib/server/word-guess.js';
 import { sweepContracts } from '$lib/server/contract-service.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
 import { drainRenames } from '$lib/automation/channel-rename.js';
@@ -136,7 +137,7 @@ function getCronJobDefinitions() {
 			name: 'sweep_quorum',
 			displayName: 'Sweep Quorum Votes',
 			description:
-				'Closes questions at their deadline and posts the result, sends "remind me" DMs, and nudges decision owners at the due date.',
+				'Closes questions at their deadline and posts the result, sends "remind me" DMs, and nudges decision owners at the due date. Also closes Vote to disconnect cards and contracts, and on the quarter hour reveals the word of a Word Guess game that timed out.',
 			cronPattern: '* * * * *',
 			schedule: 'Every minute',
 		},
@@ -595,6 +596,11 @@ export async function POST({ request, cookies, platform }) {
 				origin: new URL(request.url).origin,
 			}).catch((err: any) => ({ error: String(err?.message ?? err) }));
 			result = { ...result, contracts };
+			// Word Guess reveals the word of a game that timed out. It acts on the quarter hour only.
+			const wordGuess = await sweepWordGuess(db, createDiscordRestClient(botToken)).catch(
+				(err: any) => ({ error: String(err?.message ?? err) })
+			);
+			result = { ...result, wordGuess };
 		} else if (jobName === 'sweep_timebox') {
 			if (!botToken) {
 				throw new Error('Bot token not configured');

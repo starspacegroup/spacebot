@@ -10,9 +10,14 @@ vi.mock('../lib/db/commands.js', () => ({
 
 import {
 	GUESSES_PER_PLAYER,
+	getWordGuessSettings,
 	handleWordGuessCommand,
 	handleWordGuessModal,
 	normalizeWord,
+	parseVisibility,
+	resolvePrivate,
+	saveWordGuessSettings,
+	sweepWordGuess,
 	scoreGuess,
 	summarize,
 } from '../lib/server/word-guess.js';
@@ -109,11 +114,12 @@ describe('what the channel knows', () => {
 	});
 });
 
-const SCHEMA = readFileSync('migrations/0129_wordguess.sql', 'utf8').slice(
-	readFileSync('migrations/0129_wordguess.sql', 'utf8').indexOf(
-		'CREATE TABLE IF NOT EXISTS word_guess_games'
-	)
-);
+const SCHEMA =
+	readFileSync('migrations/0129_wordguess.sql', 'utf8').slice(
+		readFileSync('migrations/0129_wordguess.sql', 'utf8').indexOf(
+			'CREATE TABLE IF NOT EXISTS word_guess_games'
+		)
+	) + readFileSync('migrations/0132_wordguess_private.sql', 'utf8');
 const G = '100000000000000001';
 const CH = '200000000000000001';
 const user = (n: number) => `30000000000000000${n}`;
@@ -127,7 +133,7 @@ const slash = (who: number, sub: string, word?: string, extra: any = {}) => ({
 		options: [{ name: sub, ...(word ? { options: [{ name: 'word', value: word }] } : {}) }],
 	},
 });
-const form = (who: number, word: string, clue = '') => ({
+const form = (who: number, word: string, clue = '', priv?: string) => ({
 	guild_id: G,
 	channel_id: CH,
 	member: { user: { id: user(who) } },
@@ -136,6 +142,9 @@ const form = (who: number, word: string, clue = '') => ({
 		components: [
 			{ components: [{ custom_id: 'word', value: word }] },
 			{ components: [{ custom_id: 'clue', value: clue }] },
+			...(priv === undefined
+				? []
+				: [{ components: [{ custom_id: 'private', value: priv }] }]),
 		],
 	},
 });
@@ -245,5 +254,184 @@ describe('/wordguess', () => {
 		expect(text(await handleWordGuessModal(form(1, 'crane'), fresh))).toContain(
 			'not turned on'
 		);
+	});
+});
+
+describe('private guesses', () => {
+	beforeEach(() => {
+		enabled.on = true;
+	});
+	const PRIV = 64;
+
+	it('is public unless the server says otherwise, and the form has no choice by default', async () => {
+		const db = createSqliteD1(SCHEMA);
+		expect(await getWordGuessSettings(db, G)).toEqual({
+			defaultPrivate: false,
+			setterCanChoose: false,
+		});
+		const modal: any = await handleWordGuessCommand(slash(1, 'set'), db);
+		expect(modal.data.components).toHaveLength(2);
+		// a setter's "yes" is ignored when the server has not allowed a choice
+		const r: any = await handleWordGuessModal(form(1, 'crane', '', 'yes'), db);
+		expect(text(r)).not.toContain('private');
+		const g: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(g.data.flags).toBeUndefined();
+	});
+
+	it('keeps each guess and its hints to the guesser when the server default is private', async () => {
+		const db = createSqliteD1(SCHEMA);
+		await saveWordGuessSettings(db, G, { defaultPrivate: true, setterCanChoose: false });
+		const r: any = await handleWordGuessModal(form(1, 'crane'), db);
+		expect(text(r)).toContain('private');
+		const a: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(a.data.flags).toBe(PRIV);
+		expect(text(a)).toContain('⬛⬛🟩⬛🟩');
+		// the next player sees only their own hints, and may repeat the same word
+		const b: any = await handleWordGuessCommand(slash(3, 'guess', 'rocks'), db);
+		expect(b.data.flags).toBe(PRIV);
+		expect(text(b)).not.toContain('S L A T E');
+		expect(text(b)).not.toContain('<@' + user(2));
+		const dupOther: any = await handleWordGuessCommand(slash(3, 'guess', 'slate'), db);
+		expect(text(dupOther)).toContain('⬛⬛🟩⬛🟩');
+		const dupSelf: any = await handleWordGuessCommand(slash(3, 'guess', 'slate'), db);
+		expect(text(dupSelf)).toContain('You already guessed');
+	});
+
+	it('shows the board privately and only to its owner, and wins in public without the board', async () => {
+		const db = createSqliteD1(SCHEMA);
+		await saveWordGuessSettings(db, G, { defaultPrivate: true, setterCanChoose: false });
+		await handleWordGuessModal(form(1, 'crane'), db);
+		await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		await handleWordGuessCommand(slash(3, 'guess', 'rocks'), db);
+		const board: any = await handleWordGuessCommand(slash(3, 'board'), db);
+		expect(board.data.flags).toBe(PRIV);
+		expect(text(board)).toContain('R O C K S');
+		expect(text(board)).not.toContain('S L A T E');
+		expect(text(board)).toContain('2 so far, from 2 players');
+		const win: any = await handleWordGuessCommand(slash(2, 'guess', 'crane'), db);
+		expect(win.data.flags).toBeUndefined();
+		expect(text(win)).toContain('CRANE');
+		expect(text(win)).not.toContain('R O C K S');
+		expect(text(win)).not.toContain('🟩🟩🟩🟩🟩\n');
+	});
+
+	it('lets the setter pick when the server allows it, and the default applies when they leave it blank', async () => {
+		const db = createSqliteD1(SCHEMA);
+		await saveWordGuessSettings(db, G, { defaultPrivate: false, setterCanChoose: true });
+		const modal: any = await handleWordGuessCommand(slash(1, 'set'), db);
+		const ids = modal.data.components.map((r: any) => r.components[0].custom_id);
+		expect(ids).toEqual(['word', 'clue', 'private']);
+		const label = modal.data.components[2].components[0].label;
+		expect(label.length).toBeLessThanOrEqual(45);
+		const r: any = await handleWordGuessModal(form(1, 'crane', '', 'Yes'), db);
+		expect(text(r)).toContain('private');
+		const g: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(g.data.flags).toBe(PRIV);
+		await handleWordGuessCommand(slash(1, 'end'), db);
+		const r2: any = await handleWordGuessModal(form(1, 'plane', '', ''), db);
+		expect(text(r2)).not.toContain('private');
+		await handleWordGuessCommand(slash(1, 'end'), db);
+		// the server default can be the other way, and the setter can still pick public
+		await saveWordGuessSettings(db, G, { defaultPrivate: true, setterCanChoose: true });
+		const r3: any = await handleWordGuessModal(form(1, 'plane', '', 'no'), db);
+		expect(text(r3)).not.toContain('private');
+	});
+
+	it('does not change a game in progress when settings change', async () => {
+		const db = createSqliteD1(SCHEMA);
+		await handleWordGuessModal(form(1, 'crane'), db);
+		await saveWordGuessSettings(db, G, { defaultPrivate: true, setterCanChoose: true });
+		const g: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(g.data.flags).toBeUndefined();
+	});
+
+	it('reads what a setter typed, and resolves it against the server rules (property)', () => {
+		expect(parseVisibility('Yes')).toBe(true);
+		expect(parseVisibility(' private ')).toBe(true);
+		expect(parseVisibility('no')).toBe(false);
+		expect(parseVisibility('Public')).toBe(false);
+		expect(parseVisibility('')).toBeNull();
+		expect(parseVisibility('maybe')).toBeNull();
+		fc.assert(
+			fc.property(
+				fc.boolean(),
+				fc.boolean(),
+				fc.constantFrom(true, false, null),
+				(defaultPrivate, setterCanChoose, pick) => {
+					const out = resolvePrivate({ defaultPrivate, setterCanChoose }, pick);
+					// no choice allowed: always the default. Choice allowed: the pick wins when there is one.
+					if (!setterCanChoose || pick === null) expect(out).toBe(defaultPrivate);
+					else expect(out).toBe(pick);
+				}
+			)
+		);
+	});
+});
+
+describe('the timeout sweep', () => {
+	beforeEach(() => {
+		enabled.on = true;
+	});
+	const fake = () => {
+		const sent: any[] = [];
+		return {
+			sent,
+			channels: { send: async (ch: string, body: any) => void sent.push({ ch, body }) },
+		};
+	};
+	const at = (min: number) => new Date(Date.UTC(2026, 11, 21, 10, min, 0));
+
+	it('reveals the word of a game that ran out of time, once', async () => {
+		const { db } = await started();
+		await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const d = fake();
+		const first = await sweepWordGuess(db, d, { now: at(15) });
+		expect(first.closed).toBe(1);
+		expect(d.sent).toHaveLength(1);
+		expect(d.sent[0].ch).toBe(CH);
+		expect(d.sent[0].body.content).toContain('**CRANE**');
+		expect(d.sent[0].body.content).toContain('1 guess were');
+		expect(d.sent[0].body.allowed_mentions).toEqual({ parse: [] });
+		expect((await sweepWordGuess(db, d, { now: at(30) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(1);
+		// the channel is free for a new word
+		expect(text((await started('plane')).r)).toContain('5 letters');
+	});
+
+	it('only acts on the quarter hour, and leaves live games alone', async () => {
+		const { db } = await started();
+		const d = fake();
+		expect((await sweepWordGuess(db, d, { now: at(7) })).skipped).toBe(true);
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		await sweepWordGuess(db, d, { now: at(7) });
+		expect(d.sent).toHaveLength(0);
+		const live = (await started()).db;
+		expect((await sweepWordGuess(live, d, { now: at(0) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(0);
+	});
+
+	it('does not post for a game the command already closed and revealed', async () => {
+		const { db } = await started();
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const r: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
+		expect(text(r)).toContain('timed out. It was **CRANE**');
+		const d = fake();
+		expect((await sweepWordGuess(db, d, { now: at(0) })).closed).toBe(0);
+		expect(d.sent).toHaveLength(0);
+	});
+
+	it('still closes the game when the post fails', async () => {
+		const { db } = await started();
+		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		const bad = {
+			channels: {
+				send: async () => {
+					throw new Error('403');
+				},
+			},
+		};
+		const out = await sweepWordGuess(db, bad, { now: at(45) });
+		expect(out).toMatchObject({ closed: 1, failed: 1 });
 	});
 });

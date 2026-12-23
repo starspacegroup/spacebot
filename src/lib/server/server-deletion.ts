@@ -49,6 +49,7 @@ export const SERVER_TARGETS: Target[] = [
 	own('quorum_questions'),
 	own('vote_disconnects'),
 	own('word_guess_games'),
+	own('word_guess_settings'),
 	own('contract_events'),
 	own('contracts'),
 	own('contract_templates'),

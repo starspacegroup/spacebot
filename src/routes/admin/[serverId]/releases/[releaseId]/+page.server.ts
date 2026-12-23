@@ -39,6 +39,9 @@ import {
 	readReleaseForm,
 	releaseAdminGuard,
 	requireFullAdmin,
+	requireRecords,
+	redactSignature,
+	requireReleases,
 } from '$lib/server/release-admin.js';
 
 async function ctxFor(event: any) {
@@ -49,7 +52,7 @@ async function ctxFor(event: any) {
 }
 
 async function gate(event: any) {
-	const denied = await requireFullAdmin(event);
+	const denied = await requireReleases(event);
 	if (denied) return { error: fail(denied.status, { success: false, message: denied.message }) };
 	const db = event.platform?.env?.DB;
 	const release = await getRelease(db, event.params.serverId, Number(event.params.releaseId));
@@ -62,6 +65,8 @@ export async function load(event: any) {
 	const serverId = event.params.serverId;
 	const release = await getRelease(db, serverId, Number(event.params.releaseId));
 	if (!release) throw redirect(302, `/admin/${serverId}/releases`);
+	// Signer IPs, typed names and answers are the signed records: they need the records role.
+	const canRecords = (await requireRecords(event)) === null;
 	const [
 		settings,
 		versions,
@@ -104,7 +109,11 @@ export async function load(event: any) {
 			clauses: v.clauses,
 		})),
 		rooms,
-		signatures: signatures.map((s) => ({ ...s, name: names.get(s.userId) ?? s.userId })),
+		canRecords,
+		signatures: signatures.map((s) => ({
+			...(canRecords ? s : redactSignature(s)),
+			name: names.get(s.userId) ?? s.userId,
+		})),
 		totalSignatures: total,
 		invites: invites.map((i) => ({ ...i, name: names.get(i.userId) ?? i.userId })),
 		sessions,
@@ -259,6 +268,10 @@ export const actions = {
 	},
 
 	delete: async (event: any) => {
+		// Deleting a release deletes its signatures: that is the server's evidence, so a role
+		// that only manages releases cannot do it.
+		const full = await requireFullAdmin(event);
+		if (full) return fail(full.status, { success: false, message: full.message });
 		const g = await gate(event);
 		if (g.error) return g.error;
 		const ctx = await ctxFor(event);

@@ -342,7 +342,14 @@ describe('GET /api/releases/[guildId]/assets/[assetId] (the editor preview)', ()
 	const admin = (db: any, guild: string, id: string, user?: string) =>
 		adminAsset.GET({
 			params: { guildId: guild, assetId: id },
-			cookies: { get: (k: string) => (k === 'discord_user_id' ? user : undefined) },
+			cookies: {
+				get: (k: string) =>
+					k === 'discord_user_id'
+						? user
+						: k === 'discord_access_token' && user
+							? 't'
+							: undefined,
+			},
 			platform: { env: { DB: db, ADMIN_USER_IDS: ADMIN } },
 		} as any) as Promise<Response>;
 

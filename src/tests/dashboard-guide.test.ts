@@ -248,6 +248,23 @@ describe('buildDestinationGroups', () => {
 		expect(found.find((d) => d.id === 'voiceChat')?.href).toBe(`/admin/${SID}/voice-chat`);
 	});
 
+	it('shows Releases and Contracts to a Manage Server member only for the role they hold', () => {
+		const ids = (over = {}) => all(make({ isFullAdmin: false, ...over })).map((d) => d.id);
+		expect(ids()).not.toContain('releases');
+		expect(ids()).not.toContain('contracts');
+		expect(ids({ roleFeatures: { releases: true } })).toContain('releases');
+		expect(ids({ roleFeatures: { releases: true } })).not.toContain('contracts');
+		expect(ids({ roleFeatures: { contracts: true } })).toContain('contracts');
+		expect(ids({ roleFeatures: { contracts: true } })).not.toContain('releases');
+		// A role never opens the other full-admin pages.
+		expect(ids({ roleFeatures: { releases: true, contracts: true } })).not.toContain(
+			'settings'
+		);
+		expect(all(make()).map((d) => d.id)).toEqual(
+			expect.arrayContaining(['releases', 'contracts'])
+		);
+	});
+
 	it('locks the AI assistant for anyone but a superadmin', () => {
 		expect(all(make()).find((d) => d.id === 'ai')?.locked).toBe(true);
 		expect(all(make({ isSuperAdmin: true })).find((d) => d.id === 'ai')?.locked).toBe(false);

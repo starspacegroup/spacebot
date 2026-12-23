@@ -1619,6 +1619,16 @@ export const en: Record<string, string> = {
 	'settings.manageCommands': 'Manage Commands',
 	'settings.manageCommandsDesc': 'Create and configure custom slash commands',
 	'settings.alsoRoles': 'Also let these roles in',
+	'settings.onlyRoles': 'Let these roles in',
+	'settings.sensitiveNote':
+		'These three carry names, IP addresses and signed text. Administrators and the server owner always have them. Manage Server alone does not. Pick roles to share each one.',
+	'settings.manageReleases': 'Release Rooms',
+	'settings.manageReleasesDesc': 'Write rules, see who signed, revoke signatures',
+	'settings.manageContracts': 'Contracts',
+	'settings.manageContractsDesc': 'Draft, send and void contracts, and see who signed',
+	'settings.downloadRecords': 'Download signed records',
+	'settings.downloadRecordsDesc':
+		'Signature ZIP, CSV and PDF certificates for releases and contracts',
 	'settings.serverSettingsPermDesc': 'Access this settings page (cannot be changed)',
 	'settings.adminOnlyLocked': 'Administrator Only',
 	'settings.localRunner': 'Local Runner Assist',

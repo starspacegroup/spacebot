@@ -30,6 +30,10 @@ const ROLE_SECTIONS: Record<string, Feature> = {
 	logs: 'logs',
 	automations: 'automations',
 	commands: 'commands',
+	// Their pages and actions ask again (feature-guard.ts); the brand and YouTube pages under
+	// /releases ask for a full administrator and refuse a role.
+	releases: 'releases',
+	contracts: 'contracts',
 };
 const SECTION_PATH = /^\/admin\/\d{17,20}\/([a-z-]+)(?:\/|$)/;
 

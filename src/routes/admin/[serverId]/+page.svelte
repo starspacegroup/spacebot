@@ -189,6 +189,7 @@
 			isFullAdmin: !!data.hasFullAdminAccess,
 			isSuperAdmin: !!data.isSuperAdmin,
 			observances: observancesAvailable(data.serverId),
+			roleFeatures: data.roleFeatures,
 		})
 	);
 

@@ -105,7 +105,8 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Word guess — `/wordguess`: someone sets a secret word in a private form, the channel
       guesses it and gets Wordle-style hints on every guess (green, yellow, grey, and what the
       channel knows so far); six guesses each, one game per channel, 24 hours. Off until a
-      server turns it on (`docs/word-guess.md`, migration 0129)
+      server turns it on. A server can make guesses private by default, and let whoever sets the
+      word choose (`docs/word-guess.md`, migrations 0129 and 0132)
 - [x] Vote to disconnect — `/votedisconnect user:`: people in a voice channel vote to
       disconnect one of them; a strict majority of the others (at least two) passes it, two minute
       window, cooldowns, never the owner or an Administrator. Off until a server turns it on
@@ -149,7 +150,7 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Dashboard access by role — the four dashboard rows on Settings take roles: a role opens
       Event logs, Automations or Commands (and a short "Your access" page) without Manage
       Server; everything else stays admin. Proved Dafny rule, central guard on form actions
-      (`docs/command-access.md`). Open: roles for Settings, topics and the other pages; deny
+      (`docs/command-access.md`). Open: roles for Settings, topics and the other pages (Release Rooms, Contracts and signed-record downloads now take roles, owner and Administrators always); deny
       roles; enforcing the permission-level dropdowns
 - [x] Oldest (#58) — `/oldest` ranks the top ten oldest Discord accounts in a server, read
       from the account's creation time inside its id; `show:` switches to the newest
