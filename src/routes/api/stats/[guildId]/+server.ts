@@ -1,8 +1,8 @@
 /**
  * API endpoint for recording and retrieving server statistics
  *
- * GET /api/stats/[guildId] - Get server stats history
- * POST /api/stats/[guildId] - Record new stats snapshot (requires bot token or cron secret)
+ * GET /api/stats/[guildId] - Get server stats history (server admin session, cron secret or internal key)
+ * POST /api/stats/[guildId] - Record new stats snapshot (requires cron secret or internal key)
  */
 
 import { json } from '@sveltejs/kit';
@@ -14,6 +14,7 @@ import {
 	getLatestServerStats,
 	fetchGuildStatsFromDiscord,
 } from '$lib/db/server-stats.js';
+import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
 import { log } from '$lib/log.js';
 
 /**
@@ -38,11 +39,19 @@ function verifyAuth(request, platform) {
 }
 
 /** @type {import('./$types').RequestHandler} */
-export async function GET({ params, url, platform }) {
+export async function GET({ params, url, request, cookies, platform }) {
 	const { guildId } = params;
 
 	if (!guildId) {
 		return json({ error: 'Guild ID required' }, { status: 400 });
+	}
+
+	// A server ID is not a secret: only its admins or our own jobs may read its stats.
+	if (!verifyAuth(request, platform).authorized) {
+		const refused = await refuseUnlessGuildAdmin(guildId, cookies, platform);
+		if (refused) {
+			return json({ error: refused.error }, { status: refused.status });
+		}
 	}
 
 	const db = (platform as any)?.env?.DB;

@@ -65,6 +65,8 @@ The MCP endpoint (`POST /api/v1/mcp`) offers the same three as
 only to keys holding the write scope.
 
 - `GET /api/v1/integrations/status` reads integration status.
+- `GET /api/stats/:guildId` reads a server's current numbers and history. It needs a signed-in
+  admin of that server, or `Authorization: Bearer` with the cron secret or internal key.
 - `GET /api/stats/:guildId/export?format=json|csv` exports admin-authenticated report data.
 
 ## Integrations
