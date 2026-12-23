@@ -380,11 +380,15 @@ describe('the timeout sweep', () => {
 		};
 	};
 	const at = (min: number) => new Date(Date.UTC(2026, 11, 21, 10, min, 0));
+	const expiresAt = (db: any, min: number) =>
+		db.exec(
+			`UPDATE word_guess_games SET expires_at = '2026-12-21 10:${String(min).padStart(2, '0')}:00'`
+		);
 
 	it('reveals the word of a game that ran out of time, once', async () => {
 		const { db } = await started();
 		await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
-		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
+		expiresAt(db, 5);
 		const d = fake();
 		const first = await sweepWordGuess(db, d, { now: at(15) });
 		expect(first.closed).toBe(1);
@@ -399,16 +403,24 @@ describe('the timeout sweep', () => {
 		expect(text((await started('plane')).r)).toContain('5 letters');
 	});
 
-	it('only acts on the quarter hour, and leaves live games alone', async () => {
+	it('waits for the next quarter hour, and leaves live games alone', async () => {
 		const { db } = await started();
 		const d = fake();
-		expect((await sweepWordGuess(db, d, { now: at(7) })).skipped).toBe(true);
-		db.exec(`UPDATE word_guess_games SET expires_at = datetime('now', '-1 seconds')`);
-		await sweepWordGuess(db, d, { now: at(7) });
+		expiresAt(db, 5);
+		expect((await sweepWordGuess(db, d, { now: at(14) })).closed).toBe(0);
 		expect(d.sent).toHaveLength(0);
 		const live = (await started()).db;
-		expect((await sweepWordGuess(live, d, { now: at(0) })).closed).toBe(0);
+		expiresAt(live, 50);
+		expect((await sweepWordGuess(live, d, { now: at(30) })).closed).toBe(0);
 		expect(d.sent).toHaveLength(0);
+	});
+
+	it('still acts when the run arrives late, not on the quarter hour', async () => {
+		const { db } = await started();
+		expiresAt(db, 5);
+		const d = fake();
+		expect((await sweepWordGuess(db, d, { now: at(23) })).closed).toBe(1);
+		expect(d.sent).toHaveLength(1);
 	});
 
 	it('does not post for a game the command already closed and revealed', async () => {
@@ -417,7 +429,7 @@ describe('the timeout sweep', () => {
 		const r: any = await handleWordGuessCommand(slash(2, 'guess', 'slate'), db);
 		expect(text(r)).toContain('timed out. It was **CRANE**');
 		const d = fake();
-		expect((await sweepWordGuess(db, d, { now: at(0) })).closed).toBe(0);
+		expect((await sweepWordGuess(db, d, { force: true })).closed).toBe(0);
 		expect(d.sent).toHaveLength(0);
 	});
 
@@ -431,7 +443,7 @@ describe('the timeout sweep', () => {
 				},
 			},
 		};
-		const out = await sweepWordGuess(db, bad, { now: at(45) });
+		const out = await sweepWordGuess(db, bad, { force: true });
 		expect(out).toMatchObject({ closed: 1, failed: 1 });
 	});
 });

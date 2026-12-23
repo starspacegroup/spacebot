@@ -286,26 +286,28 @@ const SWEEP_BATCH = 25;
  * Close games that ran out of time and tell the channel the word. Nothing else posts when a game
  * times out, so without this the word stays hidden until someone next uses the command. A game
  * the command already closed (and revealed) is skipped: only the sweep that closes a game posts.
- * Runs on the quarter hour; `force` skips that check (tests).
+ * Acts on what was due at the last quarter hour; `force` takes everything due now (tests).
  */
 export async function sweepWordGuess(
 	db: any,
 	discord: any,
 	opts: { now?: Date; force?: boolean } = {}
 ) {
-	const summary = { closed: 0, failed: 0, skipped: false };
-	const now = opts.now ?? new Date();
+	const summary = { closed: 0, failed: 0 };
 	if (!db) return summary;
-	if (!opts.force && now.getUTCMinutes() % SWEEP_EVERY_MINUTES !== 0) {
-		summary.skipped = true;
-		return summary;
-	}
+	const now = (opts.now ?? new Date()).getTime();
+	const step = SWEEP_EVERY_MINUTES * 60_000;
+	// Only games that were due at the last quarter hour, so a run that arrives late still acts.
+	const cut = new Date(opts.force ? now : now - (now % step))
+		.toISOString()
+		.slice(0, 19)
+		.replace('T', ' ');
 	const { results } = await db
 		.prepare(
-			`SELECT * FROM word_guess_games WHERE status = 'open' AND expires_at <= datetime('now')
+			`SELECT * FROM word_guess_games WHERE status = 'open' AND expires_at <= ?
 			 ORDER BY id LIMIT ?`
 		)
-		.bind(SWEEP_BATCH)
+		.bind(cut, SWEEP_BATCH)
 		.all();
 	for (const game of (results || []) as Game[]) {
 		if (!(await close(db, game.id, 'expired', null))) continue;

@@ -18,7 +18,6 @@
  *   template  – { id, slug } of the template
  */
 
-import { runVoiceTokens } from '$lib/server/token-announce.js';
 import {
 	getBotGuilds,
 	getGuildsWithLogs,
@@ -43,16 +42,11 @@ import { sweepAllTimedOutRunnerJobs, createRunnerJob } from '$lib/db/local-runne
 import { syncWorkersAICatalog } from '$lib/server/workers-ai-models.js';
 import { listRoomsForReaping } from '$lib/db/managed-channels.js';
 import { reapManagedChannels } from '$lib/server/managed-channel-reaper.js';
-import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepTimebox } from '$lib/server/timebox.js';
-import { sweepGame } from '$lib/server/game.js';
-import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
-import { drainRenames } from '$lib/automation/channel-rename.js';
-import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
-import { sweepShiritori } from '$lib/server/shiritori-game.js';
-import { createDiscordRestClient } from '$lib/discord/rest-client.js';
 import { sweepCommandSync } from '$lib/discord/commands.js';
 import { log } from '$lib/log.js';
+import { runGameSweeps, runQuorumSweeps } from '$lib/server/minute-sweeps.js';
+import { SITE_URL } from '$lib/seo/social.js';
 
 const RUNNER_WAIT_POLL_MS = 2_500;
 const RUNNER_WAIT_DEFAULT_SECONDS = 90;
@@ -424,37 +418,12 @@ const OPERATIONS = {
 	sweepGame: {
 		description:
 			'Resolve overdue hidden-agent rounds, time out Shiritori turns, and sweep newly ticked voice chat cleanup channels',
-		handler: async (ctx) => {
-			const token = requireBotToken(ctx);
-			const game = await sweepGame(ctx.db, token);
-			// Its own failure must not fail the Game sweep: that one lifts mutes.
-			const shiritori = await sweepShiritori(ctx.db, createDiscordRestClient(token)).catch(
-				(err: any) => ({ error: String(err?.message ?? err) })
-			);
-			// Same rule for the voice chat sweep: a channel just switched on gets its one cleanup.
-			const voiceChat = await sweepVoiceChat(ctx.db, token).catch((err: any) => ({
-				error: String(err?.message ?? err),
-			}));
-			// Renames Discord would not take yet (two per channel per ten minutes) go out when allowed.
-			// A big voice sweep has used most of this run's request budget: renames wait for the next minute.
-			const renames =
-				(voiceChat as any)?.swept > 0
-					? { skipped: 'voice sweep ran' }
-					: await drainRenames(
-							ctx.db,
-							(guildId) => restRenameIO(token, guildId),
-							3
-						).catch((err: any) => ({ error: String(err?.message ?? err) }));
-			// Everyone in a voice channel earns toward their voice token rules.
-			const tokens = await runVoiceTokens(ctx.db, token).catch((err: any) => ({
-				error: String(err?.message ?? err),
-			}));
-			return { ...game, shiritori, voiceChat, renames, tokens };
-		},
+		handler: (ctx) => runGameSweeps(ctx.db, requireBotToken(ctx), SITE_URL),
 	},
 	sweepQuorum: {
-		description: 'Close quorum questions at their deadline and send reminders',
-		handler: (ctx) => sweepQuorum(ctx.db, requireBotToken(ctx)),
+		description:
+			'Close quorum questions and contracts at their deadline, send reminders, and time out votes and word games',
+		handler: (ctx) => runQuorumSweeps(ctx.db, requireBotToken(ctx), SITE_URL),
 	},
 	syncCommands: {
 		description: "Re-register each server's slash commands whose list changed",

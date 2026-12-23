@@ -45,8 +45,8 @@ game is `word_guess_games.private`.
 - One game per channel at a time.
 - Six guesses each. A word someone already guessed is refused (and shows who, and the result).
 - The setter cannot guess.
-- A game closes after 24 hours. On the quarter hour (:00, :15, :30, :45) a sweep, run from the
-  minute cron job, posts "Time ran out… It was X" in the channel. If a sweep is missed, the next
+- A game closes after 24 hours. Just after the next quarter hour (:00, :15, :30, :45) the minute
+  quorum sweep posts "Time ran out… It was X" in the channel. If a sweep is missed, the next
   use of the command closes the game and says what the word was. Whichever closes the game
   first is the one that tells the channel, so the word is never posted twice.
 - Words are not checked against a dictionary, so names and invented words work. A guess must be the
@@ -62,3 +62,6 @@ property-tested. Wired in `src/routes/api/discord/interactions/+server.ts`: the 
 
 Not yet: a per-server guess limit or time, hint tokens (reveal a letter for a price), a streak
 board, and a dictionary check as an option.
+
+The scheduled sweeps live in `src/lib/server/minute-sweeps.ts`. The scheduler and
+`POST /api/cron` both call it, so add a new minute sweep there.

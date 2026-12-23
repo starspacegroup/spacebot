@@ -38,6 +38,9 @@ vi.mock('$lib/server/shiritori-game.js', () => ({
 			: Promise.resolve({ timedOut: 1 })
 	),
 }));
+vi.mock('$lib/server/release-service.js', () => ({
+	sweepAllReleases: h.spy('sweepAllReleases', () => Promise.resolve({ removed: 0 })),
+}));
 vi.mock('$lib/discord/rest-client.js', () => ({
 	createDiscordRestClient: (token: string) => ({ token }),
 }));
@@ -98,6 +101,7 @@ describe('minute sweep operations', () => {
 			voiceChat: { swept: 0 },
 			renames: { applied: 0, waiting: 0 },
 			tokens: { awarded: 0, announced: 0 },
+			releases: { removed: 0 },
 		});
 		expect(calls.sweepShiritori).toEqual([db, { token: 'tok' }]);
 		h.state.shiritoriFails = true;
@@ -107,6 +111,7 @@ describe('minute sweep operations', () => {
 			voiceChat: { swept: 0 },
 			renames: { applied: 0, waiting: 0 },
 			tokens: { awarded: 0, announced: 0 },
+			releases: { removed: 0 },
 		});
 	});
 
