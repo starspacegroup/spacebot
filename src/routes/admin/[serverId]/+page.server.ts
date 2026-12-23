@@ -2,11 +2,14 @@ import { commands, registerCommands } from '$lib/discord/commands.js';
 import { fail, redirect } from '@sveltejs/kit';
 import { log } from '$lib/db/logger.js';
 import { hasFullAdminPermission } from '$lib/discord/guilds.js';
+import { resolveFeatures } from '$lib/server/feature-access.js';
 import { normalizeLocalRunnerAssistPolicy } from '$lib/db/settings.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { fallbackDisplayGuild } from '$lib/server/guild-display.js';
 import { getDashboardCacheEntry } from '$lib/server/dashboard-stats.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
+import { getCommandSyncStatus } from '$lib/discord/commands.js';
+import { listCleanupChannels } from '$lib/db/voice-chat-cleanup.js';
 
 // Track server start time for uptime calculation
 const SERVER_START_TIME = Date.now();
@@ -68,6 +71,12 @@ export async function load({ cookies, platform, parent, params }) {
 	// Check if user has access to this specific server
 	const hasAccessToServer = isSuperAdmin || adminGuilds.some((g) => g.id === serverId);
 
+	// A member who is let in only by a role saved on Settings does not get this page (stats,
+	// bot controls, every quick link). They get a short page that lists what they may open.
+	if (!hasAccessToServer && (parentData.memberGuilds || []).some((g) => g.id === serverId)) {
+		throw redirect(302, `/admin/${serverId}/access`);
+	}
+
 	if (!hasAccessToServer) {
 		// Prevent redirect loops when a stale last_viewed_guild cookie points to
 		// a server the user can no longer access.
@@ -94,6 +103,30 @@ export async function load({ cookies, platform, parent, params }) {
 	// Cheap, always-fresh — used for the per-server accent theme in the root
 	// layout, so it shouldn't wait on the cache/hotload cycle below.
 	const guildMetadata = db ? await getGuildMetadata(db, serverId) : null;
+
+	// Two single-row-ish D1 reads for the "needs attention" list. They run together, never
+	// throw (a failed read is null, and the rule that needs it stays quiet), and skip the
+	// voice list for anyone who cannot open that page.
+	// A Manage Server member may hold a Release Rooms or Contracts role. Without this the
+	// dashboard would hide links to pages the server already lets them open.
+	const roleFeatures =
+		!hasFullAdminAccess && db && botInGuild
+			? await resolveFeatures({ guildId: serverId, cookies, platform })
+					.then((f) => ({ releases: f.releases, contracts: f.contracts }))
+					.catch(() => ({ releases: false, contracts: false }))
+			: { releases: false, contracts: false };
+
+	const [commandSync, voiceCleanupChannels] =
+		db && botInGuild
+			? await Promise.all([
+					getCommandSyncStatus(db, serverId),
+					hasFullAdminAccess
+						? listCleanupChannels(db, serverId)
+								.then((ids) => ids.length)
+								.catch(() => null)
+						: Promise.resolve(null),
+				])
+			: [null, null];
 
 	// The Discord guild list can come back without this server: a rate-limited
 	// /users/@me/guilds, or a superadmin viewing a server they aren't a member of.
@@ -151,7 +184,10 @@ export async function load({ cookies, platform, parent, params }) {
 	// /api/admin/[serverId]/dashboard-stats endpoint) is served directly; a cold
 	// cache renders a shell immediately and the client fetches that endpoint
 	// itself, showing loading skeletons in the meantime — see +page.svelte.
-	const { cachedEntry, hasFreshCache, hasStaleCache } = getDashboardCacheEntry(serverId);
+	const { cachedEntry, hasFreshCache, hasStaleCache } = getDashboardCacheEntry(
+		serverId,
+		cookies.get('user_timezone') || null
+	);
 	if (hasStaleCache && cachedEntry?.data) {
 		logStats = cachedEntry.data.logStats;
 		basicStats = cachedEntry.data.basicStats;
@@ -194,6 +230,7 @@ export async function load({ cookies, platform, parent, params }) {
 		isAdmin,
 		isSuperAdmin,
 		hasFullAdminAccess,
+		roleFeatures,
 		uptime,
 		latency: Math.floor(Math.random() * 50) + 10, // Simulated latency
 		stats: {
@@ -214,6 +251,8 @@ export async function load({ cookies, platform, parent, params }) {
 		guild: displayGuild,
 		guildMetadata,
 		botInGuild,
+		commandSync,
+		voiceCleanupChannels,
 		logStats,
 		settings,
 		basicStats,

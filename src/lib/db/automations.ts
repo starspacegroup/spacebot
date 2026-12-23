@@ -487,6 +487,21 @@ export const ACTION_TYPES = {
 			},
 		},
 	},
+	WARN_MEMBER: {
+		name: 'Warn Member',
+		description: 'Record a warning against a member (nothing else happens to them)',
+		icon: '⚠️',
+		targetUser: true,
+		configSchema: {
+			target_user: {
+				type: 'user_source',
+				required: true,
+				label: 'Target User',
+				description: 'Which user to warn',
+			},
+			reason: { type: 'text', required: true, label: 'Reason', supportsVariables: true },
+		},
+	},
 	UNBAN_MEMBER: {
 		name: 'Unban Member',
 		description: 'Lift a ban so a member can rejoin',
@@ -582,6 +597,38 @@ export const ACTION_TYPES = {
 			},
 		},
 	},
+	RENAME_CHANNEL: {
+		name: 'Rename Channel',
+		description:
+			'Rename a channel, for example a voice channel after whoever is in it. The name can use variables and filters; "Put the original name back" undoes it.',
+		icon: '✏️',
+		configSchema: {
+			mode: {
+				type: 'select',
+				required: true,
+				label: 'What to do',
+				options: ['set', 'restore'],
+				default: 'set',
+				description:
+					'"set" gives the channel the name below. "restore" puts back the name it had before.',
+			},
+			channel_id: {
+				type: 'channel',
+				required: false,
+				label: 'Channel',
+				description:
+					'Leave empty to use the channel the event happened in (the voice channel someone joined or left).',
+			},
+			name: {
+				type: 'text',
+				required: false,
+				label: 'New name',
+				description:
+					'Up to 100 characters. Try {user.name | first | title}\'s room, or Lounge ({channel.count}), or {channel.members | join(", ")}. Not used by "restore".',
+				supportsVariables: true,
+			},
+		},
+	},
 	CREATE_MANAGED_CHANNEL: {
 		name: 'Create Member Room',
 		description: 'Create a member-owned channel from a room preset',
@@ -639,6 +686,7 @@ export const ACTION_TYPES = {
 					'rename',
 					'invite',
 					'kick',
+					'disconnect',
 					'lock',
 					'unlock',
 					'limit',
@@ -1788,6 +1836,50 @@ export async function getAutomationLogs(
 	} catch (error) {
 		log.error('Failed to get automation logs:', error);
 		return { logs: [], total: 0 };
+	}
+}
+
+/**
+ * The most recent logged run of each given automation, keyed by automation id.
+ * One query for the whole list page; automations that never ran are absent.
+ * @param {D1Database} db
+ * @param {string} guildId
+ * @param {number[]} automationIds
+ * @returns {Promise<Record<number, {success: boolean, error_message: string|null, created_at: string}>>}
+ */
+export async function getLastRunsForAutomations(db, guildId, automationIds) {
+	const ids = (automationIds || []).map(Number).filter((n) => Number.isInteger(n));
+	if (!db || ids.length === 0) return {};
+	const out = {};
+	try {
+		// D1 allows 100 bound values per query: ask in groups of 90 (a page can hold more than that).
+		for (let at = 0; at < ids.length; at += 90) {
+			const group = ids.slice(at, at + 90);
+			const marks = group.map(() => '?').join(',');
+			const rows = await db
+				.prepare(
+					`SELECT automation_id, success, error_message, created_at
+         FROM automation_logs
+         WHERE id IN (
+           SELECT MAX(id) FROM automation_logs
+           WHERE guild_id = ? AND automation_id IN (${marks})
+           GROUP BY automation_id
+         )`
+				)
+				.bind(guildId, ...group)
+				.all();
+			for (const r of rows.results || []) {
+				out[r.automation_id] = {
+					success: !!r.success,
+					error_message: r.error_message || null,
+					created_at: r.created_at,
+				};
+			}
+		}
+		return out;
+	} catch (error) {
+		log.error('Failed to get last automation runs:', error);
+		return out;
 	}
 }
 

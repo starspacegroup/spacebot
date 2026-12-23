@@ -322,7 +322,7 @@
 		align-items: flex-end;
 		justify-content: space-around;
 		padding: 2rem 1.5rem 3rem;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 
 	.chart-skeleton-bar {
@@ -417,7 +417,7 @@
 	.legend-item {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.legend-color {

@@ -102,7 +102,7 @@ export const openApiDocument = {
 				responses: {
 					'200': { description: 'Updated' },
 					'400': { description: 'Bad body or id' },
-					'403': { description: 'Missing scope, or plan limit reached' },
+					'403': { description: 'Missing scope, or a safety limit reached' },
 					'404': { description: 'Not found in the API key guild' },
 				},
 			},
@@ -129,7 +129,7 @@ export const openApiDocument = {
 				responses: {
 					'200': { description: 'Updated' },
 					'400': { description: 'Bad body or id' },
-					'403': { description: 'Missing scope, or plan limit reached' },
+					'403': { description: 'Missing scope, or a safety limit reached' },
 					'404': { description: 'Not found in the API key guild' },
 				},
 			},
@@ -187,7 +187,7 @@ export const openApiDocument = {
 				},
 				responses: {
 					'201': { description: 'Created; returns the webhook and its one-time secret' },
-					'403': { description: 'Missing scope, or plan limit reached' },
+					'403': { description: 'Missing scope, or a safety limit reached' },
 					'409': { description: 'A webhook with that name exists' },
 				},
 			},

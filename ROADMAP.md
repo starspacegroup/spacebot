@@ -20,7 +20,7 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Add more slash commands — custom command system (`src/lib/db/commands.ts`)
 - [x] Implement message context menu commands — message context menu registration + routing
 - [x] Add user context menu commands
-- [~] Moderation commands (2026-12-10, `docs/moderation-commands.md`) — Commands → Add moderation commands creates `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout` switched off, as editable custom commands. Member cards in the dashboard have Time out / Kick / Ban buttons, logged. Still to do: `/warn`, a list of current bans.
+- [x] Moderation (2026-12-10, `docs/moderation-commands.md`) — `/warn`, `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout` added switched off from Commands; Warn / Time out / Kick / Ban on member cards; a Moderation page with bans (unban) and warnings. Rank and permission checks are a proved Dafny core. Still to do: remove a warning, DM on warn, escalation rules.
 - [x] Create button and select menu interactions — `src/lib/db/button-actions.ts`
 - [x] Add modal (form) interactions — automation action system
 - [x] Implement command permission controls — server-side command permission enforcement
@@ -87,6 +87,30 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
       look to installed. Daily aggregates, nothing per visitor, no cookies or IP addresses;
       ported from NebulaKit's stats stack (`docs/site-traffic.md`, migration 0084). Open:
       viewport sizes, a per-page conversion view
+      Reworked 2026-11-05 into Overview, Server browser and Audience tabs; the Server browser tab
+      counts cards seen, listing pages opened and Join presses per listing per day (migration
+      0091; the Join button goes through `/servers/{id}/join`)
+- [x] Idea box — `/ideas` page and built-in `/idea` command: anyone signed in with Discord sends
+      an idea; the superadmin reads them in one list ranked by impact × reach × confidence ÷
+      effort, with an AI draft score they confirm or override; senders see their ideas' status.
+      No votes yet (`docs/ideas.md`, migrations 0095 and 0096)
+- [x] Public status page — `/status` and `/api/status`: website, database, bot host and Discord connection checked every minute from the orchestrator worker and the bot's heartbeat; incidents open and close by themselves and a superadmin posts their own at `/admin/superadmin/status` (see `docs/status.md`)
+- [x] Share cards — every public page gets Open Graph and Twitter tags with a 1200×630 card showing the SpaceBot astronaut, from one route table; listed servers, developer docs and profiles write their own (see `docs/share-cards.md`)
+- [x] Word commands — `/define` (Wiktionary) and `/synonym` (Datamuse), built-in and off until a
+      server turns them on from the Commands page; a lookup per member per minute limit; nothing
+      stored (`docs/word-commands.md`, migration 0092)
+- [x] Announcement channel — a per-server channel, set on the Settings page, where SpaceBot posts
+      global changes and important alerts; nothing posts to it yet (`docs/announcements.md`,
+      migration 0089)
+- [x] Word guess — `/wordguess`: someone sets a secret word in a private form, the channel
+      guesses it and gets Wordle-style hints on every guess (green, yellow, grey, and what the
+      channel knows so far); six guesses each, one game per channel, 24 hours. Off until a
+      server turns it on. A server can make guesses private by default, and let whoever sets the
+      word choose (`docs/word-guess.md`, migrations 0129 and 0132)
+- [x] Vote to disconnect — `/votedisconnect user:`: people in a voice channel vote to
+      disconnect one of them; a strict majority of the others (at least two) passes it, two minute
+      window, cooldowns, never the owner or an Administrator. Off until a server turns it on
+      (`docs/vote-disconnect.md`, migration 0128)
 - [x] Command sync — slash commands reach Discord by themselves: a minute sweep rebuilds each
       server's command list, hashes it, and re-registers the server when it changed, so a
       deploy never needs `register-commands` (`docs/command-sync.md`, migration 0074)
@@ -94,6 +118,40 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
       deny by role, one gate for every command, `/help` shows only what a member can run
       (`docs/command-access.md`, migration 0073). Open: members, channels, categories,
       time windows
+- [x] Superadmin: users and servers related, and logs — each person's servers (with owner,
+      Administrator, Manage Server or member standing) and each server's people, saved as people
+      open the dashboard (migration 0104); detail pages for both; a Logs page with an audit
+      trail, a cross-server activity feed and an error feed, plus a per-person timeline
+      (`docs/superadmin-logs.md`)
+- [x] Delete a server — Settings → Delete this server removes every row about a server, its
+      slash commands and the bot, after the owner or an Administrator types its name; keeps one
+      row of who and when (migration 0105, `docs/server-deletion.md`)
+- [x] Incoming webhooks — a server makes up to 100 incoming webhooks (the safety limit for
+      every server); each has its own URL and a one-time bearer secret (stored as a hash) and fires
+      automations with the new "Webhook received" trigger; the JSON body reads as
+      `{webhook.<path>}`, mentions in sent text are defused. Proved Dafny gate, 60 calls a
+      minute and 64 KB per call. REST routes and MCP tools for owners behind `webhooks:read` and
+      `webhooks:write`, no delete (`docs/inbound-webhooks.md`, migration 0107)
+- [x] Bot name and image per server — an owner turns on a custom bot name (default
+      `<server name>Bot`) and image (default the server icon, or an upload) for that server only;
+      follows the server's name and icon; off restores the bot (`docs/bot-identity.md`,
+      migration 0108)
+- [x] `/chart` price charts — a ticker, company, coin or currency pair becomes a chart PNG (svjeez
+      scene, resvg, Yahoo Finance data); compare up to four as percent change, show prices in any currency with period, style, volume and theme options and buttons to change them;
+      off until a server turns it on. Charts pick up the server's icon color or a clear theme from
+      its description, with owner overrides (`docs/stock-command.md`, migrations 0109 and 0110)
+- [x] Voice chat cleanup — an owner picks voice channels whose chat clears a person's messages
+      when they leave; `/clearchat` (Manage Server, off until turned on) deletes a voice
+      channel's chat on demand (`docs/voice-chat-cleanup.md`, migrations 0111 and 0112)
+- [x] Personality tests — `/personality` links to free online personality tests (Myers-Briggs
+      style, Big Five, autism, BDSM, attachment and about thirty more), off until a server
+      turns it on; every test shows by default, a server hides some or adds its own links;
+      dashboard page and link checker (`docs/personality.md`, migration 0102)
+- [x] Dashboard access by role — the four dashboard rows on Settings take roles: a role opens
+      Event logs, Automations or Commands (and a short "Your access" page) without Manage
+      Server; everything else stays admin. Proved Dafny rule, central guard on form actions
+      (`docs/command-access.md`). Open: roles for Settings, topics and the other pages (Release Rooms, Contracts and signed-record downloads now take roles, owner and Administrators always); deny
+      roles; enforcing the permission-level dropdowns
 - [x] Oldest (#58) — `/oldest` ranks the top ten oldest Discord accounts in a server, read
       from the account's creation time inside its id; `show:` switches to the newest
       accounts or the longest-serving members. Bots left out; the reply says how old the
@@ -114,6 +172,14 @@ feature inventory). Items marked _(partial)_ or checkbox `[~]` exist but are sca
 - [x] Implement data migration scripts — `scripts/migrate.ts`
 
 ## Priority: Medium
+
+### Billing
+
+- [ ] Collect payment for metered services — prepaid credit or one monthly invoice of the
+      metered total, no minimum (design and open questions in the workspace
+      `planning/PRICING.md`). Until then nothing charges and a superadmin switches servers on.
+- [ ] Decide whether to gate the Workers AI features — they are shadow-metered now; decide
+      from the superadmin "Usage and spend" page once there is real data.
 
 ### Admin Dashboard Enhancements
 
@@ -375,6 +441,46 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
 - [x] Public bot invite page
 - [x] Server leaderboards
 - [x] User profiles and badges
+- [x] **Release Rooms** (2026-12-12) — voice rooms that need a signed release, off by default
+      (the switch on Admin → Release Rooms, and the `/release` command). Several releases per
+      server with versioned text, sign in Discord or on the web, optional questions and minimum
+      age, who must and may sign by role or invite, expiry and re-signing, a screening room and
+      a green room with host approval, sessions, a join check on the gateway plus a minute sweep,
+      CSV export and an audit log. The entry rule is a Dafny core (`dafny/ReleaseGate.dfy`, 13
+      proofs). Recording runs from a **recording agent on the owner's own computer**
+      (`scripts/recorder-agent/`): per-speaker tracks, voice cleanup, captions and video, only for
+      people whose signature covers recording. **Branding and scenes**: one brand per server
+      (colours, font, logo, images) and an editor for the intro, main and outro scenes, served to
+      the agent's renderer. Captions are speech bubbles in each speaker's own tile. **YouTube**:
+      connect a channel, review and approve each video, upload straight from the agent (full
+      metadata, scheduling, playlist, thumbnail, captions; needs the owner's Google Cloud
+      OAuth client, untested against real Google). No base fee or plan: hosted transcription is metered at
+      cost plus 20% under a monthly cap the owner sets (nothing charges yet). Not built: scheduled admission, screening before
+      signing, drawn signatures, hold music, a SpaceBot-hosted recorder; hosted transcription is
+      untested against the live model. See `docs/release-rooms.md`.
+- [x] **Release evidence** (built 2026-12-13, merged 2026-12-17, migration 0130, `docs/release-evidence.md`) —
+      a signature keeps who signed, the exact text shown and its hash, how they agreed to sign
+      electronically (a required box on the web, a notice on Discord), and optionally the IP
+      address and browser. The signer gets a DM link to their own copy (view, text download,
+      PDF, withdraw consent); the owner sets the other party and governing law, sees a diff
+      between versions, and exports each record as a PDF certificate, or all of them as a ZIP
+      or CSV. `/verify/<hash>` confirms a signature exists, with no personal data. Not built: a
+      second login factor.
+- [x] **Contracts** (built 2026-12-17, migration 0131, `docs/contracts.md`) — a general
+      signing flow: send an agreement to named signers (in order or all at once), each with a
+      secret link (only its hash is stored), questions to answer, a typed signature and an
+      electronic-consent tick. Deadlines, reminders, decline, withdraw, templates, copies, a
+      completion certificate (PDF), a signers CSV, and `/verify`. Not built: drawn signatures,
+      uploaded PDFs, email delivery.
+- [x] **Pricing rebased on usage** (2026-12-13) — no plans, subscriptions or base fees.
+      Everything that costs SpaceBot about nothing is free for every server, with one set of
+      anti-abuse ceilings (200 commands, 200 automations, 50 API keys, 100 + 100 webhooks, 365
+      days of stats; superadmin overrides per server). Services that cost money per use are
+      metered at cost plus 20% under an owner-set cap (`UNIT_COST` in `src/lib/db/usage.ts`):
+      hosted transcription is gated; the Workers AI features are shadow-metered (recorded,
+      never gated) and shown on the superadmin "Usage and spend" page. Each server has a
+      "Usage and billing" page. The Stripe subscription routes answer 410; `src/lib/stripe.ts`
+      stays for later. Not built: collecting payment (see Priority: Medium).
 - [x] **Public server browser** (2026-08-02) — an opt-in directory of communities running
       SpaceBot at `/servers`. Admins publish from **Server settings → Public server
       browser**; the switch is **off by default** and nothing is listed until they turn it
@@ -394,6 +500,16 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       tests, 390 green. Docs: `docs/server-browser.md`.
 - [~] Bot voting and reviews — _(in-app `/vote` page; external listing-site voting/reviews not integrated)_
 - [~] Discord server for support — _(in-app `/support` page added; the support Discord server itself is external)_
+
+- [~] **Server tokens** (2026-12-09, migration 0121, `docs/tokens.md`) — a server owner names a
+  token (Stars, Coins...) and sets what earns it: messages (every N, cooldown, minimum length) and
+  minutes in voice (not alone, not muted), each with a daily cap, channel and role limits; a cap on
+  what a member can hold; announcements to a channel and/or a DM at milestones or every award, in
+  the automation template language; give/take/set by hand with a reason and a history; reset and
+  delete. Optional commands `/balance`, `/leaderboard`, `/give` (off until a server enables them).
+  Page: **Tokens**. **Open:** transfers between members, spending (a shop or role rewards), an
+  automation trigger for "token earned", reaction and invite rules, per-rule role exclusion for
+  voice, and checking the voice and announcement paths against a live server.
 
 ## Done ✅
 

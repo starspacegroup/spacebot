@@ -59,6 +59,13 @@ export async function POST({ request, platform }) {
 			guild_count: data.guild_count,
 			uptime_seconds: data.uptime_seconds,
 			status: data.status,
+			host_cpu_percent: data.host_cpu_percent,
+			host_load1: data.host_load1,
+			host_mem_percent: data.host_mem_percent,
+			host_mem_used_mb: data.host_mem_used_mb,
+			host_mem_total_mb: data.host_mem_total_mb,
+			host_disk_percent: data.host_disk_percent,
+			process_rss_mb: data.process_rss_mb,
 		});
 
 		if (!result.success) {

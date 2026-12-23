@@ -16,9 +16,25 @@
 			<span class="nav-icon">👥</span>
 			Users
 		</a>
+		<a href="/admin/superadmin/logs" class="nav-link">
+			<span class="nav-icon">📜</span>
+			Logs
+		</a>
+		<a href="/admin/superadmin/usage" class="nav-link">
+			<span class="nav-icon">🧾</span>
+			Usage and spend
+		</a>
 		<a href="/admin/superadmin/traffic" class="nav-link">
 			<span class="nav-icon">📈</span>
 			Site traffic
+		</a>
+		<a href="/admin/superadmin/ideas" class="nav-link">
+			<span class="nav-icon">💡</span>
+			Ideas
+		</a>
+		<a href="/admin/superadmin/status" class="nav-link">
+			<span class="nav-icon">🚦</span>
+			Status page
 		</a>
 		<a href="/admin/superadmin/gateway" class="nav-link">
 			<span class="nav-icon">📡</span>
@@ -62,9 +78,9 @@
 	.superadmin-nav {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.3rem;
+		gap: 0.25rem;
 		margin-bottom: 1.25rem;
-		padding: 0.375rem;
+		padding: 0.5rem;
 		background: var(--color-surface);
 		border-radius: var(--radius-lg);
 		border: 1px solid var(--color-border);
@@ -89,7 +105,7 @@
 	.nav-link {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		color: var(--color-text-muted);
@@ -106,7 +122,7 @@
 	@media (min-width: 640px) {
 		.nav-link {
 			gap: 0.5rem;
-			padding: 0.625rem 1rem;
+			padding: 0.75rem 1rem;
 			font-size: 0.9rem;
 			justify-content: flex-start;
 			text-align: left;

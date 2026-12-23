@@ -55,9 +55,6 @@
 <svelte:head>
 	<title>{tr('browse.metaTitle')}</title>
 	<meta name="description" content={tr('browse.metaDescription')} />
-	<meta property="og:title" content={tr('browse.metaTitle')} />
-	<meta property="og:description" content={tr('browse.metaDescription')} />
-	<meta property="og:url" content="https://spacebot.starspace.group/servers" />
 </svelte:head>
 
 <div class="browse-page">
@@ -238,11 +235,11 @@
 										>
 									{/if}
 									<div class="card-titles">
-										<h3>
+										<h2>
 											<a class="card-link" href="/servers/{listing.guild_id}"
 												>{listing.name}</a
 											>
-										</h3>
+										</h2>
 										<span class="card-category">
 											{categoryLabels[listing.category] || listing.category}
 											{#if listing.nsfw}
@@ -284,7 +281,7 @@
 									{#if listing.invite_url}
 										<a
 											class="btn-join"
-											href={listing.invite_url}
+											href="/servers/{listing.guild_id}/join"
 											target="_blank"
 											rel="noopener noreferrer nofollow ugc"
 											>{tr('browse.join')}</a
@@ -449,8 +446,8 @@
 	.your-row {
 		display: flex;
 		align-items: center;
-		gap: 0.85rem;
-		padding: 0.7rem 1.5rem;
+		gap: 0.75rem;
+		padding: 0.75rem 1.5rem;
 		border-bottom: 1px solid var(--color-border);
 	}
 
@@ -483,7 +480,7 @@
 	.your-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 		min-width: 0;
 		flex: 1;
 	}
@@ -500,7 +497,7 @@
 	.your-status {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 	}
@@ -517,7 +514,7 @@
 	}
 
 	.browse-page a.btn-quiet {
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: transparent;
@@ -536,7 +533,7 @@
 	}
 
 	.btn-small {
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		font-size: 0.82rem;
 		white-space: nowrap;
 	}
@@ -559,7 +556,7 @@
 
 	.browse-page a.btn-primary {
 		display: inline-block;
-		padding: 0.6rem 1.25rem;
+		padding: 0.5rem 1.25rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -605,7 +602,7 @@
 	.hero-title {
 		display: flex;
 		align-items: center;
-		gap: 0.9rem;
+		gap: 1rem;
 		margin-bottom: 0.5rem;
 	}
 
@@ -648,7 +645,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.35rem 0.35rem 2.75rem;
+		padding: 0.25rem 0.25rem 0.25rem 2.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
@@ -675,7 +672,7 @@
 	.search-field input {
 		flex: 1;
 		min-width: 0;
-		padding: 0.55rem 0;
+		padding: 0.5rem 0;
 		border: none;
 		background: transparent;
 		color: var(--color-text);
@@ -687,7 +684,7 @@
 	}
 
 	.btn-search {
-		padding: 0.6rem 1.35rem;
+		padding: 0.5rem 1.25rem;
 		border: none;
 		border-radius: var(--radius-full);
 		background: var(--color-primary-button);
@@ -775,8 +772,8 @@
 	.browse-page a.nsfw-switch {
 		display: flex;
 		align-items: center;
-		gap: 0.7rem;
-		padding: 0.6rem 0.75rem;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface);
@@ -830,7 +827,7 @@
 		justify-content: space-between;
 		gap: 0.75rem 1.5rem;
 		flex-wrap: wrap;
-		margin-bottom: 1.1rem;
+		margin-bottom: 1rem;
 	}
 
 	.results-count {
@@ -854,7 +851,7 @@
 
 	.sort-group {
 		display: inline-flex;
-		padding: 0.2rem;
+		padding: 0.25rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
@@ -863,7 +860,7 @@
 	}
 
 	.browse-page a.sort-link {
-		padding: 0.35rem 0.9rem;
+		padding: 0.25rem 1rem;
 		border-radius: var(--radius-full);
 		font-size: 0.8rem;
 		white-space: nowrap;
@@ -938,7 +935,7 @@
 		top: 0.6rem;
 		right: 0.6rem;
 		z-index: 2;
-		padding: 0.25rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -960,14 +957,14 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		gap: 0.7rem;
-		padding: 0 1.1rem 1.1rem;
+		gap: 0.75rem;
+		padding: 0 1rem 1rem;
 	}
 
 	.card-identity {
 		display: flex;
 		align-items: flex-start;
-		gap: 0.8rem;
+		gap: 0.75rem;
 		margin-top: -1.75rem;
 	}
 
@@ -1000,7 +997,7 @@
 		padding-top: 2rem;
 	}
 
-	.card-titles h3 {
+	.card-titles h2 {
 		margin: 0;
 		font-size: 1.05rem;
 		line-height: 1.25;
@@ -1038,7 +1035,7 @@
 	.card-category {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		font-size: 0.72rem;
 		font-weight: 500;
 		letter-spacing: 0.04em;
@@ -1064,11 +1061,11 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.card-tags li {
-		padding: 0.15rem 0.55rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		background: var(--color-surface-elevated);
 		color: var(--color-text-muted);
@@ -1081,14 +1078,14 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 		margin-top: auto;
-		padding-top: 0.8rem;
+		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
 	}
 
 	.card-stats {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem 0.85rem;
+		gap: 0.25rem 0.75rem;
 		font-size: 0.78rem;
 		color: var(--color-text-muted);
 	}
@@ -1096,7 +1093,7 @@
 	.stat {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		white-space: nowrap;
 	}
 
@@ -1119,7 +1116,7 @@
 		font-size: 0.62rem;
 		font-weight: 700;
 		letter-spacing: 0.02em;
-		padding: 0.08rem 0.35rem;
+		padding: 0.0625rem 0.25rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-danger-soft);
 		color: var(--color-danger);
@@ -1128,7 +1125,7 @@
 	.browse-page a.btn-join {
 		position: relative;
 		z-index: 2;
-		padding: 0.45rem 1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-full);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -1154,17 +1151,17 @@
 	.empty-icon {
 		font-size: 2.5rem;
 		display: block;
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.empty-state h2 {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.25rem;
 		font-size: 1.15rem;
 		color: var(--color-text);
 	}
 
 	.empty-state p {
-		margin: 0 0 1.1rem;
+		margin: 0 0 1rem;
 		font-size: 0.9rem;
 	}
 
@@ -1220,7 +1217,7 @@
 	}
 
 	.browse-cta h2 {
-		margin: 0 0 0.3rem;
+		margin: 0 0 0.25rem;
 		font-size: 1.2rem;
 		color: var(--color-text);
 	}
@@ -1279,7 +1276,7 @@
 
 		.category-list {
 			flex-direction: row;
-			gap: 0.4rem;
+			gap: 0.5rem;
 			overflow-x: auto;
 			padding-bottom: 0.25rem;
 			scrollbar-width: thin;
@@ -1290,9 +1287,9 @@
 			border: 1px solid var(--color-border);
 			border-radius: var(--radius-full);
 			background: var(--color-surface);
-			padding: 0.35rem 0.8rem;
+			padding: 0.25rem 0.75rem;
 			font-size: 0.82rem;
-			gap: 0.45rem;
+			gap: 0.5rem;
 		}
 
 		.category-link.active {

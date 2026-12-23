@@ -9,9 +9,11 @@
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import LanguageSelector from '$lib/components/LanguageSelector.svelte';
+	import SocialMeta from '$lib/components/SocialMeta.svelte';
+	import { socialFor } from '$lib/seo/social.js';
 	import { commandPalette } from '$lib/command-palette.svelte.js';
 	import { page, updated } from '$app/state';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import {
 		applyServerTheme,
 		clearServerTheme,
@@ -20,6 +22,9 @@
 	import { setLocaleContext, t } from '$lib/i18n.js';
 
 	const { children, data } = $props();
+
+	// What a shared link to this page looks like. Pages built from data write their own (`own`).
+	const social = $derived(socialFor(page.url.pathname));
 
 	// The Activity runs inside Discord's iframe: no site header, footer or palette.
 	// Discord's proxy can put a prefix in front of the path (/.proxy/activity), and the
@@ -62,18 +67,28 @@
 	// This prevents stale client-side route manifests from loading
 	// the wrong page component (e.g. showing logs page at /integrations).
 	// Critical when HMR is disabled (tunnel / production).
+	// Moving between pages (and paging through a list) blends the old content into the new, instead
+	// of the old items vanishing and the new ones appearing. Only the page content blends; the header
+	// stays put. It is skipped for visitors who ask for less motion, and in browsers without view
+	// transitions (they navigate as before). The names are on only while the transition runs, because
+	// a named element becomes a containing block for fixed-position children.
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const root = document.documentElement;
+		root.classList.add('page-transition');
+		return new Promise((resolve) => {
+			const transition = document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+			transition.finished.finally(() => root.classList.remove('page-transition'));
+		});
+	});
+
 	beforeNavigate(({ willUnload, to }) => {
 		if (updated.current && !willUnload && to?.url) {
 			location.href = to.url.href;
-		}
-	});
-
-	// Track if we've received valid data to prevent flash during hydration
-	let hasInitialized = $state(false);
-
-	$effect(() => {
-		if (data && data.user !== undefined) {
-			hasInitialized = true;
 		}
 	});
 
@@ -107,6 +122,9 @@
 	// `guildsPending` distinguishes "still streaming" from "resolved but empty" so the
 	// loading skeleton never sticks for users who genuinely have no admin guilds.
 	let adminGuilds = $state([]);
+	// Servers this member can open only through a role saved on Settings (never admin pages).
+	const memberGuilds = $derived(data?.memberGuilds ?? []);
+	const selectorGuilds = $derived([...adminGuilds, ...memberGuilds]);
 	let guildsPending = $state(false);
 	// Lets pages (e.g. the home "Go to Dashboard" button) read the live guild list.
 	setContext('spacebot:guilds', () => adminGuilds);
@@ -137,6 +155,16 @@
 		}
 	});
 	$effect(() => {
+		// A signed-out browser keeps no list of someone's servers (shared computers).
+		if (!isLoggedIn) {
+			try {
+				localStorage.removeItem(GUILD_CACHE_KEY);
+			} catch {
+				// storage blocked
+			}
+		}
+	});
+	$effect(() => {
 		const raw: any = data?.adminGuilds;
 		if (!raw) {
 			adminGuilds = [];
@@ -144,24 +172,50 @@
 			return;
 		}
 		if (typeof raw?.then === 'function') {
-			// Streamed Promise — page already rendered, now fill in the guild list
+			// Streamed Promise — page already rendered, now fill in the guild list.
+			// `stale` stops a slow answer from an earlier navigation overwriting a newer one.
+			let stale = false;
 			guildsPending = true;
 			raw.then((guilds) => {
-				adminGuilds = guilds ?? [];
-				writeGuildCache(user?.id, adminGuilds);
+				if (stale) return;
+				// An empty answer is also what a Discord timeout falls back to, so it must not
+				// wipe a list we already have (or the saved copy). A real list replaces both.
+				if (guilds?.length) {
+					adminGuilds = guilds;
+					writeGuildCache(
+						untrack(() => user?.id),
+						guilds
+					);
+				} else if (untrack(() => adminGuilds.length) === 0) {
+					adminGuilds = [];
+				}
 			})
 				.catch(() => {
-					adminGuilds = [];
+					if (!stale && untrack(() => adminGuilds.length) === 0) adminGuilds = [];
 				})
 				.finally(() => {
-					guildsPending = false;
+					if (!stale) guildsPending = false;
 				});
+			return () => {
+				stale = true;
+			};
 		} else {
 			// Already resolved array (dev bypass, first-ever visit, or non-admin page)
 			adminGuilds = raw;
 			guildsPending = false;
-			if (raw.length) writeGuildCache(user?.id, raw);
+			if (raw.length)
+				writeGuildCache(
+					untrack(() => user?.id),
+					raw
+				);
 		}
+	});
+
+	// False during SSR and hydration, true once mounted: the home page reserves the
+	// selector's space until then so the nav doesn't shift.
+	let mounted = $state(false);
+	$effect(() => {
+		mounted = true;
 	});
 
 	// Show the server-selector skeleton only while the streamed guild list is in flight
@@ -171,14 +225,17 @@
 			(page.url.pathname === '/'
 				? // Home streams guilds: reserve the space during SSR/hydration too,
 					// so the nav doesn't shift when the selector appears.
-					isLoggedIn && (!hasInitialized || guildsPending)
+					isLoggedIn && (!mounted || guildsPending)
 				: guildsPending &&
 					page.url.pathname.startsWith('/admin') &&
 					!page.url.pathname.startsWith('/admin/superadmin'))
 	);
 
 	// Only show login button after initialization to prevent flash
-	const showLoginButton = $derived(hasInitialized && !isLoggedIn);
+	// The Pricing link and Login button are part of the server-rendered header. They used to
+	// appear only after the page loaded in the browser, which made the header grow and pushed the
+	// whole page down (a layout shift of about 0.2 on every page).
+	const showLoginButton = $derived(data?.user !== undefined && !isLoggedIn);
 
 	// Pre-extract hues for all admin guilds so switching servers is instant.
 	$effect(() => {
@@ -219,28 +276,18 @@
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/site.webmanifest" />
 
-	<!-- Open Graph defaults (overridden per-page via svelte:head) -->
-	<meta property="og:site_name" content="SpaceBot" />
-	<meta property="og:type" content="website" />
-	<meta property="og:title" content="SpaceBot – Discord Bot Platform" />
-	<meta
-		property="og:description"
-		content="A powerful Discord bot platform with custom commands, automations, AI assistant, server analytics, and integrations."
-	/>
-	<meta property="og:image" content="https://spacebot.starspace.group/logo.jpg" />
-	<meta property="og:url" content="https://spacebot.starspace.group" />
-
-	<!-- Twitter Card -->
-	<meta name="twitter:card" content="summary" />
-	<meta name="twitter:title" content="SpaceBot – Discord Bot Platform" />
-	<meta
-		name="twitter:description"
-		content="A powerful Discord bot platform with custom commands, automations, AI assistant, server analytics, and integrations."
-	/>
-	<meta name="twitter:image" content="https://spacebot.starspace.group/logo.jpg" />
-
 	<meta name="theme-color" content="#0D0B1A" />
 </svelte:head>
+
+{#if !social.own}
+	<SocialMeta
+		title={social.title}
+		description={social.description}
+		path={page.url.pathname}
+		card={social.card}
+		describe={!social.ownDescription}
+	/>
+{/if}
 
 {#if isActivity}
 	{@render children()}
@@ -248,7 +295,7 @@
 	<div class="app-layout" class:chat-page={page.url.pathname.endsWith('/chat')}>
 		<header class="app-header">
 			<a href={isLoggedIn ? '/admin' : '/'} class="logo">
-				<img src="/logo.webp" alt="SpaceBot" class="logo-img" width="28" height="28" />
+				<img src="/logo-64.webp" alt="SpaceBot" class="logo-img" width="28" height="28" />
 				<span class="logo-text">SpaceBot</span>
 			</a>
 			<button
@@ -279,8 +326,8 @@
 				>
 			</button>
 			<nav class="nav">
-				{#if (page.url.pathname === '/' || (page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin'))) && adminGuilds.length > 0}
-					<ServerSelector guilds={adminGuilds} {selectedGuildId} />
+				{#if (page.url.pathname === '/' || (page.url.pathname.startsWith('/admin') && !page.url.pathname.startsWith('/admin/superadmin'))) && selectorGuilds.length > 0}
+					<ServerSelector guilds={selectorGuilds} {selectedGuildId} />
 				{:else if showSelectorSkeleton}
 					<Skeleton width="11rem" height="2.25rem" radius="var(--radius-full)" />
 				{/if}
@@ -390,7 +437,7 @@
 	.nav-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-primary-button);
@@ -428,8 +475,8 @@
 		transform: translateX(-50%);
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.3rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
@@ -460,8 +507,8 @@
 		   command-palette trigger (keyboard-only) and the logo wordmark, and
 		   tighten spacing. */
 		.app-header {
-			padding: 0.6rem 0.75rem;
-			gap: 0.4rem;
+			padding: 0.5rem 0.75rem;
+			gap: 0.5rem;
 		}
 		.palette-trigger {
 			display: none;
@@ -470,7 +517,7 @@
 			display: none;
 		}
 		.nav {
-			gap: 0.4rem;
+			gap: 0.5rem;
 		}
 	}
 </style>

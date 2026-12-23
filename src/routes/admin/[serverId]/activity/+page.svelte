@@ -2,10 +2,18 @@
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
 	import Switch from '$lib/components/Switch.svelte';
+	import ChannelSelector from '$lib/components/ChannelSelector.svelte';
+	import RoleSelector from '$lib/components/RoleSelector.svelte';
 	import GameCard from '$lib/components/activity-admin/GameCard.svelte';
 	import '$lib/components/activity-admin/settings-form.css';
 
 	const { data, form } = $props();
+
+	// The pickers own these after the first paint; the page refreshes them on save.
+	// svelte-ignore state_referenced_locally
+	let noLiftChannels = $state((data.timebox.noLiftChannels ?? []).join(','));
+	// svelte-ignore state_referenced_locally
+	let noLiftRoles = $state((data.timebox.noLiftRoles ?? []).join(','));
 
 	// `use:enhance` resets a form after a successful save, and a reset puts every
 	// field back to its HTML default. These fields are set as properties, so the
@@ -174,6 +182,45 @@
 									>
 								</div>
 							</form>
+							<h4 class="sb-subhead">Places the server holds</h4>
+							<p class="sb-note">
+								If an automation of yours keeps everyone muted and deafened in a
+								voice channel, name it here. The timebox will never lift a mute or
+								deafen while a member is in one of these channels or has one of
+								these roles, even if they asked for the timebox deafen. It lifts its
+								own once they have left.
+							</p>
+							<form
+								method="POST"
+								action="?/saveTimeboxHolds"
+								use:enhance={keepValues}
+								class="sb-settings-form"
+							>
+								<div class="wide">
+									<span>Voice channels</span>
+									<ChannelSelector
+										guildId={data.serverId}
+										typeFilter="voice,stage"
+										name="noLiftChannels"
+										multiple
+										placeholder="Search voice channels..."
+										bind:value={noLiftChannels}
+									/>
+								</div>
+								<div class="wide">
+									<span>Roles that mean the server holds the member</span>
+									<RoleSelector
+										guildId={data.serverId}
+										name="noLiftRoles"
+										multiple
+										placeholder="Search roles..."
+										bind:value={noLiftRoles}
+									/>
+								</div>
+								<div class="actions">
+									<button type="submit" class="sb-btn-primary">Save</button>
+								</div>
+							</form>
 						</details>
 					{/if}
 				</article>
@@ -285,7 +332,7 @@
 	}
 
 	.howto h2 {
-		margin: 0 0 0.35rem;
+		margin: 0 0 0.25rem;
 		font-size: 1.05rem;
 		color: var(--color-text);
 	}
@@ -303,7 +350,7 @@
 
 	.section-head {
 		margin-bottom: 1rem;
-		padding-bottom: 0.6rem;
+		padding-bottom: 0.5rem;
 		border-bottom: 2px solid var(--color-border);
 	}
 
@@ -340,7 +387,7 @@
 	.tool-head {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 
@@ -356,7 +403,7 @@
 
 	.pill {
 		display: inline-block;
-		padding: 0.15rem 0.6rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.85rem;
 		font-weight: 700;
@@ -385,7 +432,7 @@
 
 	.tool-meta code {
 		background: var(--color-code-bg);
-		padding: 0.05rem 0.35rem;
+		padding: 0.0625rem 0.25rem;
 		border-radius: 4px;
 		color: var(--color-text);
 	}
@@ -399,9 +446,9 @@
 	.settings summary {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		min-height: 2.75rem;
-		padding: 0 0.9rem;
+		padding: 0 1rem;
 		border: 1px solid var(--color-border-strong);
 		border-radius: var(--radius-md, 6px);
 		font-weight: 600;

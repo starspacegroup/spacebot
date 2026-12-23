@@ -10,7 +10,7 @@
 		display: inline-flex;
 		align-items: center;
 		border-radius: var(--radius-full);
-		padding: 0.25rem 0.55rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.8rem;
 		font-weight: 700;
 		background: var(--color-surface-elevated);

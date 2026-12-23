@@ -40,7 +40,7 @@
 	.primary-action {
 		display: inline-block;
 		margin-top: 1.5rem;
-		padding: 0.85rem 1rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -53,6 +53,6 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 </style>

@@ -1,0 +1,26 @@
+{
+	"name": "spacebot-recorder",
+	"version": "0.1.0",
+	"description": "SpaceBot recorder agent: records a Discord voice channel with your own bot, transcribes each speaker, renders a captioned video.",
+	"type": "module",
+	"license": "UNLICENSED",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
+	"bin": {
+		"spacebot-recorder": "./cli.mjs"
+	},
+	"scripts": {
+		"start": "node cli.mjs run",
+		"doctor": "node cli.mjs doctor"
+	},
+	"dependencies": {
+		"@discordjs/voice": "0.19.2",
+		"@snazzah/davey": "^0.1.12",
+		"discord.js": "~14.28.0",
+		"libsodium-wrappers": "0.8.4",
+		"opusscript": "^0.1.1",
+		"yaml": "^2.8.0"
+	}
+}

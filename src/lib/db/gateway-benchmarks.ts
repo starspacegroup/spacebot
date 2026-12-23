@@ -1,13 +1,31 @@
 /**
  * Gateway Benchmarks Database Helper
- * 
+ *
  * Stores and retrieves Discord WebSocket gateway latency snapshots.
  */
 
-import { log } from "$lib/log.js";
+import { log } from '$lib/log.js';
+
+const HOST_FIELDS = [
+	'host_cpu_percent',
+	'host_load1',
+	'host_mem_percent',
+	'host_mem_used_mb',
+	'host_mem_total_mb',
+	'host_disk_percent',
+	'process_rss_mb',
+];
+
+/** A finite number, or null. A host figure the gateway could not read must not become 0. */
+function hostValues(data) {
+	return HOST_FIELDS.map((key) => {
+		const value = data?.[key];
+		return typeof value === 'number' && Number.isFinite(value) ? value : null;
+	});
+}
 
 function isUnhealthyBenchmarkSnapshot(snapshot) {
-	return snapshot?.heartbeat_latency_ms == null && snapshot?.status !== "connected";
+	return snapshot?.heartbeat_latency_ms == null && snapshot?.status !== 'connected';
 }
 
 /**
@@ -22,19 +40,25 @@ function isUnhealthyBenchmarkSnapshot(snapshot) {
  * @param {string} [data.status] - Connection status (connected, reconnecting, etc.)
  */
 export async function recordGatewayBenchmark(db, data) {
-	if (!db) return { success: false, error: "Database not available" };
+	if (!db) return { success: false, error: 'Database not available' };
 
 	try {
 		if (isUnhealthyBenchmarkSnapshot(data)) {
-			const latest = await db.prepare(`
+			const latest = await db
+				.prepare(
+					`
 				SELECT id, heartbeat_latency_ms, status
 				FROM gateway_benchmarks
 				ORDER BY recorded_at DESC, id DESC
 				LIMIT 1
-			`).first();
+			`
+				)
+				.first();
 
 			if (isUnhealthyBenchmarkSnapshot(latest)) {
-				await db.prepare(`
+				await db
+					.prepare(
+						`
 					UPDATE gateway_benchmarks
 					SET heartbeat_latency_ms = ?,
 						gateway_url = ?,
@@ -42,38 +66,57 @@ export async function recordGatewayBenchmark(db, data) {
 						guild_count = ?,
 						uptime_seconds = ?,
 						status = ?,
+						host_cpu_percent = ?,
+						host_load1 = ?,
+						host_mem_percent = ?,
+						host_mem_used_mb = ?,
+						host_mem_total_mb = ?,
+						host_disk_percent = ?,
+						process_rss_mb = ?,
 						recorded_at = datetime('now')
 					WHERE id = ?
-				`).bind(
-					data.heartbeat_latency_ms ?? null,
-					data.gateway_url ?? null,
-					data.shard_id ?? 0,
-					data.guild_count ?? 0,
-					data.uptime_seconds ?? 0,
-					data.status ?? "connected",
-					latest.id,
-				).run();
+				`
+					)
+					.bind(
+						data.heartbeat_latency_ms ?? null,
+						data.gateway_url ?? null,
+						data.shard_id ?? 0,
+						data.guild_count ?? 0,
+						data.uptime_seconds ?? 0,
+						data.status ?? 'connected',
+						...hostValues(data),
+						latest.id
+					)
+					.run();
 
 				return { success: true, updated: true };
 			}
 		}
 
-		await db.prepare(`
+		await db
+			.prepare(
+				`
 			INSERT INTO gateway_benchmarks 
-				(heartbeat_latency_ms, gateway_url, shard_id, guild_count, uptime_seconds, status)
-			VALUES (?, ?, ?, ?, ?, ?)
-		`).bind(
-			data.heartbeat_latency_ms ?? null,
-			data.gateway_url ?? null,
-			data.shard_id ?? 0,
-			data.guild_count ?? 0,
-			data.uptime_seconds ?? 0,
-			data.status ?? "connected",
-		).run();
+				(heartbeat_latency_ms, gateway_url, shard_id, guild_count, uptime_seconds, status,
+				 host_cpu_percent, host_load1, host_mem_percent, host_mem_used_mb,
+				 host_mem_total_mb, host_disk_percent, process_rss_mb)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`
+			)
+			.bind(
+				data.heartbeat_latency_ms ?? null,
+				data.gateway_url ?? null,
+				data.shard_id ?? 0,
+				data.guild_count ?? 0,
+				data.uptime_seconds ?? 0,
+				data.status ?? 'connected',
+				...hostValues(data)
+			)
+			.run();
 
 		return { success: true };
 	} catch (error) {
-		log.error("[GatewayBenchmarks] Failed to record:", error);
+		log.error('[GatewayBenchmarks] Failed to record:', error);
 		return { success: false, error: error.message };
 	}
 }
@@ -87,15 +130,20 @@ export async function getRecentBenchmarks(db, limit = 100) {
 	if (!db) return [];
 
 	try {
-		const result = await db.prepare(`
+		const result = await db
+			.prepare(
+				`
 			SELECT * FROM gateway_benchmarks
 			ORDER BY recorded_at DESC, id DESC
 			LIMIT ?
-		`).bind(limit).all();
+		`
+			)
+			.bind(limit)
+			.all();
 
 		return result?.results || [];
 	} catch (error) {
-		log.error("[GatewayBenchmarks] Failed to fetch recent:", error);
+		log.error('[GatewayBenchmarks] Failed to fetch recent:', error);
 		return [];
 	}
 }
@@ -105,20 +153,22 @@ export async function getRecentBenchmarks(db, limit = 100) {
  * @param {D1Database} db
  * @param {string} range - "1h", "6h", "24h", "7d", "30d"
  */
-export async function getBenchmarkStats(db, range = "24h") {
+export async function getBenchmarkStats(db, range = '24h') {
 	if (!db) return null;
 
 	const rangeMap = {
-		"1h": "-1 hour",
-		"6h": "-6 hours",
-		"24h": "-24 hours",
-		"7d": "-7 days",
-		"30d": "-30 days",
+		'1h': '-1 hour',
+		'6h': '-6 hours',
+		'24h': '-24 hours',
+		'7d': '-7 days',
+		'30d': '-30 days',
 	};
-	const sqlRange = rangeMap[range] || "-24 hours";
+	const sqlRange = rangeMap[range] || '-24 hours';
 
 	try {
-		const stats = await db.prepare(`
+		const stats = await db
+			.prepare(
+				`
 			SELECT 
 				COUNT(*) as total_snapshots,
 				ROUND(AVG(heartbeat_latency_ms), 1) as avg_latency,
@@ -130,11 +180,14 @@ export async function getBenchmarkStats(db, range = "24h") {
 				MAX(recorded_at) as latest
 			FROM gateway_benchmarks
 			WHERE recorded_at >= datetime('now', ?)
-		`).bind(sqlRange).first();
+		`
+			)
+			.bind(sqlRange)
+			.first();
 
 		return stats;
 	} catch (error) {
-		log.error("[GatewayBenchmarks] Failed to fetch stats:", error);
+		log.error('[GatewayBenchmarks] Failed to fetch stats:', error);
 		return null;
 	}
 }
@@ -144,35 +197,47 @@ export async function getBenchmarkStats(db, range = "24h") {
  * @param {D1Database} db
  * @param {string} range - "1h", "6h", "24h", "7d", "30d"
  */
-export async function getBenchmarkChartData(db, range = "24h") {
+export async function getBenchmarkChartData(db, range = '24h') {
 	if (!db) return [];
 
 	const rangeMap = {
-		"1h": "-1 hour",
-		"6h": "-6 hours",
-		"24h": "-24 hours",
-		"7d": "-7 days",
-		"30d": "-30 days",
+		'1h': '-1 hour',
+		'6h': '-6 hours',
+		'24h': '-24 hours',
+		'7d': '-7 days',
+		'30d': '-30 days',
 	};
-	const sqlRange = rangeMap[range] || "-24 hours";
+	const sqlRange = rangeMap[range] || '-24 hours';
 
 	try {
-		const result = await db.prepare(`
+		const result = await db
+			.prepare(
+				`
 			SELECT 
 				heartbeat_latency_ms,
 				id,
 				guild_count,
 				uptime_seconds,
 				status,
+				host_cpu_percent,
+				host_load1,
+				host_mem_percent,
+				host_mem_used_mb,
+				host_mem_total_mb,
+				host_disk_percent,
+				process_rss_mb,
 				recorded_at
 			FROM gateway_benchmarks
 			WHERE recorded_at >= datetime('now', ?)
 			ORDER BY recorded_at ASC, id ASC
-		`).bind(sqlRange).all();
+		`
+			)
+			.bind(sqlRange)
+			.all();
 
 		return result?.results || [];
 	} catch (error) {
-		log.error("[GatewayBenchmarks] Failed to fetch chart data:", error);
+		log.error('[GatewayBenchmarks] Failed to fetch chart data:', error);
 		return [];
 	}
 }
@@ -183,17 +248,22 @@ export async function getBenchmarkChartData(db, range = "24h") {
  * @param {number} [retentionDays=30] - Keep data for this many days
  */
 export async function pruneOldBenchmarks(db, retentionDays = 30) {
-	if (!db) return { success: false, error: "Database not available" };
+	if (!db) return { success: false, error: 'Database not available' };
 
 	try {
-		const result = await db.prepare(`
+		const result = await db
+			.prepare(
+				`
 			DELETE FROM gateway_benchmarks
 			WHERE recorded_at < datetime('now', ?)
-		`).bind(`-${retentionDays} days`).run();
+		`
+			)
+			.bind(`-${retentionDays} days`)
+			.run();
 
 		return { success: true, deleted: result?.changes || 0 };
 	} catch (error) {
-		log.error("[GatewayBenchmarks] Failed to prune:", error);
+		log.error('[GatewayBenchmarks] Failed to prune:', error);
 		return { success: false, error: error.message };
 	}
 }

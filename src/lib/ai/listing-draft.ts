@@ -181,7 +181,7 @@ export const JSON_RETRY_NUDGE =
 export async function generateListingDraft(
 	context: ListingDraftContext,
 	env: any,
-	{ attempts = 2 }: { attempts?: number } = {}
+	{ attempts = 2, guildId = null }: { attempts?: number; guildId?: string | null } = {}
 ): Promise<ListingDraftResult> {
 	const { system, user } = buildListingPrompt(context);
 	let lastError = 'The AI service did not respond.';
@@ -207,7 +207,8 @@ export async function generateListingDraft(
 						{ role: 'system', content: system },
 						{ role: 'user', content: userContent },
 					],
-					env
+					env,
+					{ meter: guildId ? { kind: 'listing_draft', guildId } : null }
 				);
 			}
 		} catch (error: any) {

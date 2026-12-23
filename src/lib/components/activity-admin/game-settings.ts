@@ -8,6 +8,7 @@
 import type { Component } from 'svelte';
 import AgentGameSettings from './AgentGameSettings.svelte';
 import ShiritoriSettings from './ShiritoriSettings.svelte';
+import WordGuessSettings from './WordGuessSettings.svelte';
 
 export interface GameSettingsProps {
 	/** The Activity admin page's data. */
@@ -20,4 +21,5 @@ export interface GameSettingsProps {
 export const GAME_SETTINGS: Record<string, Component<GameSettingsProps>> = {
 	agent: AgentGameSettings,
 	shiritori: ShiritoriSettings,
+	wordguess: WordGuessSettings,
 };

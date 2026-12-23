@@ -5,6 +5,7 @@
 	 */
 	import { enhance } from '$app/forms';
 	import type { GameSettingsProps } from './game-settings.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data, keepValues }: GameSettingsProps = $props();
 	const L = $derived(data.gameLimits);
@@ -78,16 +79,14 @@
 			required
 		/>
 	</label>
-	<label class="check">
-		<input type="checkbox" name="muteOut" checked={data.game.muteOut} />
-		<span class="check-text">
-			<span>Server-mute a player who is ejected</span>
-			<span class="hint">
-				They can still hear. Needs Mute Members and a bot role above theirs. The mute is
-				lifted when the round ends, and a mute a moderator set is left alone.
-			</span>
-		</span>
-	</label>
+	<div class="switch-row">
+		<Switch
+			name="muteOut"
+			checked={data.game.muteOut}
+			label="Server-mute a player who is ejected"
+			description="They can still hear. Needs Mute Members and a bot role above theirs. The mute is lifted when the round ends, and a mute a moderator set is left alone."
+		/>
+	</div>
 	<div class="actions">
 		<button type="submit" class="sb-btn-primary">Save Hidden Agent settings</button>
 	</div>

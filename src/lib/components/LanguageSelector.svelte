@@ -41,7 +41,7 @@
 		onclick={toggleMenu}
 		aria-expanded={isOpen}
 		aria-haspopup="menu"
-		aria-label={t(current, 'language.label')}
+		aria-label="{t(current, 'language.label')}: {LOCALE_SHORT_NAMES[current]}"
 		title={t(current, 'language.label')}
 	>
 		<!-- Globe icon signals language selection -->
@@ -127,7 +127,7 @@
 	.language-button {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		padding: 0.5rem;
 		background: var(--color-surface-elevated);
 		border: none;
@@ -202,9 +202,9 @@
 	.dropdown-item {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		width: 100%;
-		padding: 0.5rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		background: none;
 		border: none;
 		border-radius: var(--radius-sm);

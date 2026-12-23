@@ -104,7 +104,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0.15rem 0.6rem;
+		gap: 0.125rem 0.5rem;
 		margin: 0;
 		font-size: 1rem;
 		font-weight: 650;
@@ -144,7 +144,7 @@
 	.skeleton-value {
 		width: 3.5rem;
 		height: 1.15rem;
-		margin-bottom: 0.2rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.skeleton-label {

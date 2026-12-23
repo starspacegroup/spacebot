@@ -2,8 +2,10 @@
  * Superadmin Single Server API
  *
  * GET    /api/superadmin/servers/[guildId] - Get server details + plan
- * PATCH  /api/superadmin/servers/[guildId] - Update server plan
- * DELETE /api/superadmin/servers/[guildId] - Delete server plan (reset to free)
+ * PATCH  /api/superadmin/servers/[guildId] - Set this server's limit overrides
+ * DELETE /api/superadmin/servers/[guildId] - Remove the overrides (back to the ceilings)
+ *
+ * No plan or price is involved; the audit entry records which limits changed.
  *
  * Superadmin access only.
  */
@@ -13,7 +15,7 @@ import {
 	getServerPlan,
 	upsertServerPlan,
 	deleteServerPlan,
-	PLAN_TIERS,
+	LIMIT_KEYS,
 } from '$lib/db/server-plans.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { addBillingEvent, BILLING_EVENT_TYPES } from '$lib/db/billing-history.js';
@@ -68,37 +70,15 @@ export async function PATCH({ cookies, platform, params, request }) {
 	// Log admin plan change to billing history
 	const adminUser = await getUser(db, userId).catch(() => null);
 	const changes = [];
-	if (planBefore.plan !== plan.plan) changes.push(`plan: ${planBefore.plan} → ${plan.plan}`);
-	if (planBefore.price_cents !== plan.price_cents)
-		changes.push(
-			`price: $${((planBefore.price_cents || 0) / 100).toFixed(2)} → $${((plan.price_cents || 0) / 100).toFixed(2)}`
-		);
-	if (planBefore.max_commands !== plan.max_commands)
-		changes.push(
-			`commands limit: ${planBefore.max_commands ?? '∞'} → ${plan.max_commands ?? '∞'}`
-		);
-	if (planBefore.max_automations !== plan.max_automations)
-		changes.push(
-			`automations limit: ${planBefore.max_automations ?? '∞'} → ${plan.max_automations ?? '∞'}`
-		);
-	if (planBefore.expires_at !== plan.expires_at)
-		changes.push(`expiry: ${planBefore.expires_at || 'none'} → ${plan.expires_at || 'none'}`);
-
-	const description =
-		planBefore.plan !== plan.plan
-			? `Plan changed from ${planBefore.plan} to ${plan.plan} by admin`
-			: `Plan settings updated by admin`;
+	for (const key of LIMIT_KEYS) {
+		if (planBefore[key] !== plan[key])
+			changes.push(`${key}: ${planBefore[key] ?? '∞'} → ${plan[key] ?? '∞'}`);
+	}
 
 	await addBillingEvent(db, {
 		guild_id: params.guildId,
-		event_type:
-			planBefore.plan !== plan.plan
-				? PLAN_TIERS[plan.plan]?.price_cents >
-					(PLAN_TIERS[planBefore.plan]?.price_cents || 0)
-					? BILLING_EVENT_TYPES.PLAN_UPGRADE
-					: BILLING_EVENT_TYPES.PLAN_DOWNGRADE
-				: BILLING_EVENT_TYPES.ADMIN_EDIT,
-		description,
+		event_type: BILLING_EVENT_TYPES.ADMIN_EDIT,
+		description: 'Limit overrides updated by admin',
 		details: { changes, plan_before: planBefore, plan_after: plan },
 		actor_id: userId,
 		actor_name: adminUser?.global_name || adminUser?.username || userId,
@@ -106,7 +86,6 @@ export async function PATCH({ cookies, platform, params, request }) {
 		actor_discriminator: actorDiscriminator,
 		plan_before: planBefore.plan,
 		plan_after: plan.plan,
-		amount_cents: plan.price_cents,
 	});
 
 	return json({ success: true, plan });
@@ -137,7 +116,7 @@ export async function DELETE({ cookies, platform, params }) {
 	await addBillingEvent(db, {
 		guild_id: params.guildId,
 		event_type: BILLING_EVENT_TYPES.PLAN_RESET,
-		description: `Plan reset to free by admin`,
+		description: 'Limit overrides removed by admin (back to the ceilings)',
 		details: { plan_before: planBefore },
 		actor_id: userId,
 		actor_name: adminUser?.global_name || adminUser?.username || userId,

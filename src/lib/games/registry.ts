@@ -75,6 +75,19 @@ export const GAMES: readonly GameDefinition[] = [
 		needsCommand: 'game',
 		doc: 'shiritori.md',
 	},
+	{
+		id: 'wordguess',
+		name: 'Word Guess',
+		icon: '🟩',
+		tagline:
+			'Someone sets a secret word and the channel guesses it, with Wordle-style hints on every guess.',
+		players: 'Anyone in the channel',
+		where: 'Any text channel',
+		commands: ['/wordguess set', '/wordguess guess'],
+		status: 'live',
+		enable: { kind: 'command', command: 'wordguess' },
+		doc: 'word-guess.md',
+	},
 ];
 
 /** The game with this id, or undefined. */

@@ -88,7 +88,8 @@
 		</div>
 		{#if atLimit}
 			<p class="warn">
-				You have reached this server's limit. Delete one or upgrade the plan.
+				This server reached its safety limit. Delete one, or ask a SpaceBot admin in the
+				support server to raise it.
 			</p>
 		{/if}
 
@@ -252,7 +253,7 @@
 	}
 	input[name] {
 		width: 100%;
-		padding: 0.4rem;
+		padding: 0.5rem;
 		margin-top: 0.25rem;
 	}
 	.actions {
@@ -262,7 +263,7 @@
 		margin-top: 0.5rem;
 	}
 	.btn {
-		padding: 0.4rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -284,7 +285,7 @@
 	}
 	.badge {
 		font-size: 0.8em;
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 	}
 	.badge.on {

@@ -10,24 +10,51 @@
 	 *
 	 * The look matches the enable toggle on the automations page (44×24 track,
 	 * 20px thumb) so the admin does not grow a second kind of switch.
+	 *
+	 * Use it for every single on/off setting. Keep a plain checkbox for a pick
+	 * from a list. The rule is in docs/admin-forms.md.
+	 *
+	 * `name` is optional: leave it out when the value never goes in a form POST.
+	 * `value` sets what the POST carries when on (the default is `on`).
+	 * `onchange` runs after the state changes. Use it for pages that save at once.
+	 * `size="sm"` is the compact switch for card headers and filter bars.
 	 */
 	let {
-		name,
+		name = undefined,
+		value = undefined,
 		checked = $bindable(false),
 		label,
 		description = '',
 		disabled = false,
+		size = 'md',
+		title = undefined,
+		onchange = undefined,
 	}: {
-		name: string;
+		name?: string;
+		value?: string;
 		checked?: boolean;
 		label: string;
 		description?: string;
 		disabled?: boolean;
+		size?: 'md' | 'sm';
+		title?: string;
+		onchange?: (
+			checked: boolean,
+			event: Event & { currentTarget: EventTarget & HTMLInputElement }
+		) => void;
 	} = $props();
 </script>
 
-<label class="switch" class:disabled>
-	<input type="checkbox" role="switch" {name} bind:checked {disabled} />
+<label class="switch" class:disabled class:sm={size === 'sm'} {title}>
+	<input
+		type="checkbox"
+		role="switch"
+		{name}
+		{value}
+		bind:checked
+		{disabled}
+		onchange={(e) => onchange?.(e.currentTarget.checked, e)}
+	/>
 	<span class="track" aria-hidden="true"><span class="thumb"></span></span>
 	<span class="text">
 		<span class="label">{label}</span>
@@ -41,7 +68,7 @@
 	.switch {
 		display: inline-flex;
 		align-items: flex-start;
-		gap: 0.65rem;
+		gap: 0.75rem;
 		cursor: pointer;
 		font-size: 0.9rem;
 		color: var(--color-text);
@@ -75,7 +102,7 @@
 		background: var(--color-border-strong);
 		transition: background 0.2s;
 		/* Keeps the thumb centred against the first line of the label. */
-		margin-top: 0.05rem;
+		margin-top: 0.0625rem;
 	}
 
 	.thumb {
@@ -109,7 +136,7 @@
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 
 	.label {
@@ -120,6 +147,32 @@
 		color: var(--color-text-muted);
 		font-size: 0.85rem;
 		line-height: 1.45;
+	}
+
+	/* Compact size: card headers and filter bars. */
+	.switch.sm {
+		gap: 0.5rem;
+		font-size: 0.8rem;
+	}
+
+	.switch.sm .track {
+		width: 32px;
+		height: 18px;
+		border-radius: 9px;
+		margin-top: 0;
+	}
+
+	.switch.sm .thumb {
+		width: 14px;
+		height: 14px;
+	}
+
+	.switch.sm input:checked + .track .thumb {
+		transform: translateX(14px);
+	}
+
+	.switch.sm .label {
+		line-height: 18px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
