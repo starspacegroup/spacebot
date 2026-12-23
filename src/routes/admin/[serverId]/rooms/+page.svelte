@@ -224,13 +224,20 @@
 
 	{#if editing}
 		<section class="editor">
-			<h2>{editing.id ? `Edit “${editing.name}”` : 'New preset'}</h2>
-
 			<form
 				method="POST"
 				action={editing.id ? '?/updatePreset' : '?/createPreset'}
 				use:enhance
 			>
+				<div class="editor-head">
+					<h2>{editing.id ? `Edit “${editing.name}”` : 'New preset'}</h2>
+					<Switch
+						name="enabled"
+						bind:checked={editing.enabled}
+						label="Enabled"
+						description="When off, members cannot make new rooms from this preset."
+					/>
+				</div>
 				{#if editing.id}
 					<input type="hidden" name="presetId" value={editing.id} />
 				{/if}
@@ -548,10 +555,6 @@
 					</div>
 				</Fieldset>
 
-				<div class="enabled-row">
-					<Switch name="enabled" label="Enabled" bind:checked={editing.enabled} />
-				</div>
-
 				<div class="editor-actions">
 					<Button type="submit">Save preset</Button>
 					<Button variant="secondary" onclick={() => (editing = null)}>Cancel</Button>
@@ -680,6 +683,14 @@
 		padding: 1.25rem;
 	}
 
+	.editor-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+	}
+
 	/* Each fieldset is its own block; the form just spaces them. */
 	.editor form {
 		display: flex;
@@ -720,7 +731,7 @@
 	.room-list {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		margin-top: 0.75rem;
 	}
 
@@ -729,7 +740,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		flex-wrap: wrap;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);

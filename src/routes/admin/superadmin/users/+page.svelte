@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
 	import { getAvatarUrl as getDiscordAvatarUrl } from '$lib/utils/avatar.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const { data } = $props();
 
@@ -307,19 +308,15 @@
 					</div>
 
 					<div class="form-group">
-						<label>
-							<input type="checkbox" bind:checked={editingUser.banned} />
-							<span>Banned from dashboard</span>
-						</label>
+						<Switch bind:checked={editingUser.banned} label="Banned from dashboard" />
 					</div>
 
 					<div class="form-group">
-						<label>
-							<input type="checkbox" bind:checked={editingUser.is_superadmin} />
-							<span
-								>Superadmin (DB flag only — must also be in ADMIN_USER_IDS env var)</span
-							>
-						</label>
+						<Switch
+							bind:checked={editingUser.is_superadmin}
+							label="Superadmin"
+							description="DB flag only — must also be in ADMIN_USER_IDS env var."
+						/>
 					</div>
 
 					<div class="form-group">
@@ -370,8 +367,10 @@
 										onerror={(e) => avatarFallback(e, user)}
 									/>
 									<div class="user-info">
-										<span class="user-name"
-											>{user.global_name || user.username}</span
+										<a
+											class="user-name"
+											href="/admin/superadmin/users/{user.id}"
+											>{user.global_name || user.username}</a
 										>
 										<span class="user-tag">@{user.username}</span>
 									</div>
@@ -689,7 +688,7 @@
 	}
 	.search-input {
 		flex: 1;
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -822,6 +821,7 @@
 	}
 
 	.user-name {
+		text-decoration: none;
 		font-weight: 600;
 		color: var(--color-text);
 	}
@@ -849,12 +849,12 @@
 	/* Status badges */
 	.status-badges {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		flex-wrap: wrap;
 	}
 
 	.status-badge {
-		padding: 0.15rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.65rem;
 		font-weight: 600;
@@ -883,7 +883,7 @@
 
 	.actions-cell {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		flex-wrap: wrap;
 	}
 
@@ -891,8 +891,8 @@
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
-		padding: 0.4rem 0.75rem;
+		gap: 0.25rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid transparent;
 		cursor: pointer;
@@ -917,7 +917,7 @@
 
 	@media (min-width: 640px) {
 		.btn-sm {
-			padding: 0.3rem 0.65rem;
+			padding: 0.25rem 0.75rem;
 			font-size: 0.8rem;
 		}
 	}
@@ -1126,7 +1126,7 @@
 	.detail-item {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 	}
 
 	.detail-label {
@@ -1159,7 +1159,7 @@
 		font-size: 0.85rem;
 		font-weight: 600;
 		color: var(--color-text-muted);
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.25rem;
 		cursor: default;
 	}
 
@@ -1178,7 +1178,7 @@
 	.activity-summary-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.65rem;
+		gap: 0.75rem;
 	}
 
 	@media (min-width: 768px) {
@@ -1222,7 +1222,7 @@
 	}
 
 	.filter-select {
-		padding: 0.55rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-sm);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);

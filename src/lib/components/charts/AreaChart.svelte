@@ -569,7 +569,7 @@
 	.legend-item {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.legend-line {

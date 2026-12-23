@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { refuseUnlessGuildAdmin } from '$lib/server/guild-admin-access.js';
+import { listWarnings, warningCounts } from '$lib/db/warnings.js';
 import { buildCard, cachedMembers, roleMap } from '$lib/server/member-cards.js';
 
 const MAX_IDS = 100;
@@ -30,10 +31,24 @@ export async function GET({ params, cookies, platform, url }) {
 		cachedMembers(db, serverId, ids),
 		roleMap(db, serverId),
 	]);
-	const members: Record<string, unknown> = {};
+	const counts = await warningCounts(db, serverId, ids);
+	const members: Record<string, any> = {};
 	for (const id of ids) {
 		const card = buildCard(id, rows.get(id), roles, serverId);
 		if (card) members[id] = card;
+	}
+	// The latest few for anyone with warnings, capped so a page full of names stays cheap.
+	for (const id of [...counts.keys()].slice(0, 20)) {
+		if (!members[id]) continue;
+		const recent = await listWarnings(db, serverId, id, 3);
+		members[id].warnings = {
+			count: counts.get(id),
+			recent: recent.map((w) => ({
+				reason: w.reason,
+				at: w.created_at,
+				by: w.moderator_name,
+			})),
+		};
 	}
 	return json({ members }, { headers: { 'cache-control': 'private, max-age=60' } });
 }

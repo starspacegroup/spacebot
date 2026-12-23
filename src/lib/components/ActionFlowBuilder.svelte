@@ -7,6 +7,7 @@
 	import ChannelSelector from './ChannelSelector.svelte';
 	import RoleSelector from './RoleSelector.svelte';
 	import DiscordMessageEditor from './DiscordMessageEditor.svelte';
+	import Switch from './Switch.svelte';
 
 	interface ConfigSchemaField {
 		type?: string;
@@ -474,15 +475,10 @@
 															{/if}
 														</div>
 													{:else if config.type === 'boolean'}
-														<label class="flow-checkbox">
-															<input
-																type="checkbox"
-																bind:checked={
-																	action.config[configKey]
-																}
-															/>
-															<span>Enable</span>
-														</label>
+														<Switch
+															bind:checked={action.config[configKey]}
+															label="Enable"
+														/>
 													{:else if config.type === 'channel'}
 														<ChannelSelector
 															{channels}
@@ -885,7 +881,7 @@
 	}
 
 	.flow-add-first {
-		padding: 0.4rem 1rem;
+		padding: 0.5rem 1rem;
 		border: 1px solid var(--color-primary);
 		border-radius: 0.35rem;
 		background: var(--color-primary-soft);
@@ -912,7 +908,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		padding-left: 1.35rem;
+		padding-left: 1.25rem;
 		height: 1.25rem;
 		position: relative;
 	}
@@ -983,7 +979,7 @@
 		cursor: grab;
 		color: var(--color-text-light);
 		font-size: 0.9rem;
-		padding: 0.15rem;
+		padding: 0.125rem;
 		user-select: none;
 		touch-action: none;
 		flex-shrink: 0;
@@ -1042,7 +1038,7 @@
 		border: none;
 		cursor: pointer;
 		font-size: 0.8rem;
-		padding: 0.2rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 		border-radius: 0.2rem;
 		color: var(--color-text-muted);
 		transition: all 0.15s;
@@ -1103,7 +1099,7 @@
 	.flow-select,
 	.flow-input,
 	.flow-textarea {
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.35rem;
 		background: var(--color-surface);
@@ -1133,12 +1129,12 @@
 	}
 
 	.flow-select-sm {
-		padding: 0.3rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.8rem;
 	}
 
 	.flow-select.flow-select-sm {
-		padding-right: 1.7rem;
+		padding-right: 1.75rem;
 		background-position: right 0.5rem center;
 	}
 
@@ -1152,14 +1148,6 @@
 		font-size: 0.8rem;
 	}
 
-	.flow-checkbox {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
-		cursor: pointer;
-	}
-
 	.flow-hint {
 		font-size: 0.65rem;
 		color: var(--color-text-muted);
@@ -1168,7 +1156,7 @@
 	/* Number Source */
 	.number-source {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		align-items: center;
 	}
 
@@ -1186,7 +1174,7 @@
 	.flow-color-input {
 		width: 2.5rem;
 		height: 2rem;
-		padding: 0.15rem;
+		padding: 0.125rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.25rem;
 		cursor: pointer;
@@ -1203,7 +1191,7 @@
 	.flow-color-rules {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.color-rule-row {
@@ -1216,7 +1204,7 @@
 	.color-rule-picker {
 		width: 1.8rem;
 		height: 1.6rem;
-		padding: 0.1rem;
+		padding: 0.125rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.2rem;
 		background: none;
@@ -1230,7 +1218,7 @@
 
 	.color-rule-field,
 	.color-rule-op {
-		padding: 0.2rem 0.3rem;
+		padding: 0.25rem 0.25rem;
 		font-size: 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.2rem;
@@ -1239,7 +1227,7 @@
 	}
 
 	.color-rule-value {
-		padding: 0.2rem 0.4rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.2rem;
@@ -1255,14 +1243,14 @@
 		color: var(--color-danger);
 		cursor: pointer;
 		font-size: 0.8rem;
-		padding: 0.2rem;
+		padding: 0.25rem;
 	}
 
 	.flow-btn-add-rule {
 		background: none;
 		border: 1px dashed var(--color-border);
 		border-radius: 0.25rem;
-		padding: 0.3rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 		cursor: pointer;
@@ -1280,7 +1268,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		padding: 0.5rem;
 		margin-top: 0.5rem;
 		border: 2px dashed var(--color-border);
@@ -1306,8 +1294,8 @@
 	/* Responsive */
 	@media (max-width: 600px) {
 		.flow-action-header {
-			padding: 0.4rem 0.5rem;
-			gap: 0.35rem;
+			padding: 0.5rem 0.5rem;
+			gap: 0.25rem;
 		}
 
 		.flow-action-body {
@@ -1349,11 +1337,11 @@
 	.delay-presets {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.delay-preset-btn {
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.35rem;
 		background: var(--color-surface);
@@ -1378,7 +1366,7 @@
 	.delay-custom {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.delay-or {

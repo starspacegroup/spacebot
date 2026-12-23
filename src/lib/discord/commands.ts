@@ -3,6 +3,7 @@
  * Register these commands using the Discord API
  */
 
+import { isTokenCommand } from '../server/token-commands.js';
 import { applyDisplaysToCommands, getGameDisplays } from '../server/game-display.js';
 import { log } from '../log.js';
 import {
@@ -32,6 +33,12 @@ export const commands = [
 		name: 'info',
 		description: 'View bot information and statistics',
 		type: 1, // CHAT_INPUT
+	},
+	{
+		name: 'status',
+		description: 'Check whether SpaceBot is up: website, database, bot host and Discord',
+		type: 1, // CHAT_INPUT
+		dm_permission: true,
 	},
 	{
 		name: 'help',
@@ -177,6 +184,14 @@ export async function collectGuildCommands(db, guildId) {
 		await getGameDisplays(db, guildId)
 	);
 	const custom = await getGuildCommands(db, guildId, { enabledOnly: true });
+	// Discord refuses two commands with one name, which would fail the whole sync. For the token
+	// commands (generic names a server may already use) the server's own command wins.
+	const taken = new Set(custom.map((c) => String(c.name).toLowerCase()));
+	for (let i = builtIn.length - 1; i >= 0; i--) {
+		if (isTokenCommand(builtIn[i].name) && taken.has(String(builtIn[i].name).toLowerCase())) {
+			builtIn.splice(i, 1);
+		}
+	}
 
 	const integration = [];
 	try {

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 	import { getAvatarUrl } from '$lib/utils/avatar.js';
-	import { toast } from '$lib/toast.svelte.js';
 	import { getTranslator, getLocale } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -9,15 +8,12 @@
 
 	const { data } = $props();
 
-	let portalLoading = $state(null);
-
 	// Active section for navigation
 	let activeSection = $state('profile');
 
 	const dbUser = $derived(data.dbUser);
 	const user = $derived(data.user);
-	const serverPlans = $derived(data.serverPlans || []);
-	const planTiers = $derived(data.planTiers);
+	const serverUsage = $derived(data.serverUsage || []);
 	const aiJobSummary = $derived(
 		data.aiJobSummary || {
 			total: 0,
@@ -30,23 +26,6 @@
 		}
 	);
 
-	// Billing summary
-	const totalServers = $derived(serverPlans.length);
-	const proServers = $derived(serverPlans.filter((s) => s.plan === 'pro').length);
-	const starterServers = $derived(serverPlans.filter((s) => s.plan === 'free').length);
-	const totalMonthlySpend = $derived(
-		serverPlans
-			.filter((s) => s.stripeSubscriptionId) // Only count paid subscriptions
-			.reduce((sum, s) => sum + (s.priceCents || 0), 0)
-	);
-
-	// Servers with active Stripe billing (have a customer ID)
-	const serversWithBilling = $derived(serverPlans.filter((s) => s.stripeCustomerId));
-
-	const activeBillingSubscriptions = $derived(
-		serversWithBilling.filter((s) => s.stripeSubscriptionId)
-	);
-
 	function formatDate(dateStr) {
 		if (!dateStr) return tr('account.na');
 		return new Date(dateStr).toLocaleDateString(dateLocale, {
@@ -54,129 +33,6 @@
 			month: 'long',
 			day: 'numeric',
 		});
-	}
-
-	function formatPrice(cents) {
-		if (!cents) return tr('account.starter');
-		return `$${(cents / 100).toFixed(2)}`;
-	}
-
-	function getStatusBadgeClass(plan, stripeStatus, stripeSubscriptionId?) {
-		if (
-			plan === 'pro' &&
-			!stripeSubscriptionId &&
-			!['active', 'trialing'].includes(stripeStatus)
-		)
-			return 'badge-admin';
-		if (plan === 'pro' && ['active', 'trialing'].includes(stripeStatus)) return 'badge-success';
-		if (stripeStatus === 'canceling') return 'badge-warning';
-		if (stripeStatus === 'past_due') return 'badge-danger';
-		return 'badge-neutral';
-	}
-
-	function getStatusLabel(plan, stripeStatus, stripeSubscriptionId?) {
-		if (
-			plan === 'pro' &&
-			!stripeSubscriptionId &&
-			!['active', 'trialing'].includes(stripeStatus)
-		)
-			return tr('account.status.adminGranted');
-		if (plan === 'pro' && ['active', 'trialing'].includes(stripeStatus))
-			return tr('account.status.active');
-		if (stripeStatus === 'canceling') return tr('account.status.canceling');
-		if (stripeStatus === 'past_due') return tr('account.status.pastDue');
-		if (plan === 'pro') return tr('account.pro');
-		return tr('account.starter');
-	}
-
-	// Aggregate billing history from all servers, sorted by date (newest first)
-	const allBillingHistory = $derived(
-		serverPlans
-			.flatMap((s) =>
-				(s.recentBilling || []).map((e) => ({
-					...e,
-					guildName: s.guildName,
-					guildIcon: s.guildIcon,
-					guildId: s.guildId,
-				}))
-			)
-			.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-	);
-
-	function getEventIcon(eventType) {
-		switch (eventType) {
-			case 'checkout_completed':
-				return '🎉';
-			case 'plan_upgrade':
-				return '⬆️';
-			case 'plan_downgrade':
-				return '⬇️';
-			case 'admin_edit':
-				return '🔧';
-			case 'payment_success':
-				return '✅';
-			case 'payment_failed':
-				return '❌';
-			case 'subscription_canceled':
-				return '⏸️';
-			case 'subscription_reactivated':
-				return '▶️';
-			case 'subscription_renewed':
-				return '🔄';
-			case 'plan_reset':
-				return '↩️';
-			default:
-				return '📋';
-		}
-	}
-
-	function getEventLabel(eventType) {
-		switch (eventType) {
-			case 'checkout_completed':
-				return tr('account.event.upgrade');
-			case 'plan_upgrade':
-				return tr('account.event.planUpgrade');
-			case 'plan_downgrade':
-				return tr('account.event.downgrade');
-			case 'admin_edit':
-				return tr('account.event.adminEdit');
-			case 'payment_success':
-				return tr('account.event.payment');
-			case 'payment_failed':
-				return tr('account.event.paymentFailed');
-			case 'subscription_canceled':
-				return tr('account.event.canceled');
-			case 'subscription_reactivated':
-				return tr('account.event.reactivated');
-			case 'subscription_renewed':
-				return tr('account.event.renewed');
-			case 'plan_reset':
-				return tr('account.event.planReset');
-			default:
-				return tr('account.event.generic');
-		}
-	}
-
-	function getEventDotClass(eventType) {
-		switch (eventType) {
-			case 'checkout_completed':
-			case 'plan_upgrade':
-			case 'payment_success':
-			case 'subscription_renewed':
-				return 'dot-success';
-			case 'payment_failed':
-			case 'plan_downgrade':
-				return 'dot-danger';
-			case 'subscription_canceled':
-				return 'dot-warning';
-			case 'admin_edit':
-			case 'plan_reset':
-				return 'dot-admin';
-			case 'subscription_reactivated':
-				return 'dot-info';
-			default:
-				return 'dot-neutral';
-		}
 	}
 
 	function formatDateTime(dateStr) {
@@ -204,48 +60,6 @@
 				return { label: tr('account.job.canceled'), cls: 'badge-warning' };
 			default:
 				return { label: status || tr('account.job.unknown'), cls: 'badge-neutral' };
-		}
-	}
-
-	function getBillingReturnUrl() {
-		if (typeof window === 'undefined') return '/account';
-		const url = new URL(window.location.href);
-		url.search = '';
-		url.hash = '';
-		return url.toString();
-	}
-
-	async function openBillingPortal(guildId, guildName) {
-		portalLoading = guildId;
-		try {
-			const res = await fetch('/api/billing', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					action: 'portal',
-					guildId,
-					guildName,
-					returnUrl: getBillingReturnUrl(),
-				}),
-			});
-
-			const result = await res.json().catch(() => ({}));
-
-			if (!res.ok) {
-				toast.error(result.error || tr('account.toast.portalError'));
-				return;
-			}
-
-			if (result.url) {
-				window.location.href = result.url;
-				return;
-			}
-
-			toast.error(tr('account.toast.portalUnavailable'));
-		} catch {
-			toast.error(tr('account.toast.portalFailed'));
-		} finally {
-			portalLoading = null;
 		}
 	}
 
@@ -292,16 +106,8 @@
 			class:active={activeSection === 'billing'}
 			onclick={() => scrollToSection('billing')}
 		>
-			<span class="nav-icon">💳</span>
-			{tr('account.nav.billing')}
-		</button>
-		<button
-			class="section-nav-item"
-			class:active={activeSection === 'payment'}
-			onclick={() => scrollToSection('payment')}
-		>
-			<span class="nav-icon">💰</span>
-			{tr('account.nav.payment')}
+			<span class="nav-icon">🧾</span>
+			{tr('account.nav.usage')}
 		</button>
 		<a class="section-nav-item" href="/account/ai-workflows">
 			<span class="nav-icon">🧭</span>
@@ -376,16 +182,8 @@
 			<h3>{tr('account.servers.heading')}</h3>
 			<div class="server-stats-row">
 				<div class="stat-chip">
-					<span class="stat-value">{totalServers}</span>
+					<span class="stat-value">{serverUsage.length}</span>
 					<span class="stat-label">{tr('account.total')}</span>
-				</div>
-				<div class="stat-chip pro">
-					<span class="stat-value">{proServers}</span>
-					<span class="stat-label">{tr('account.pro')}</span>
-				</div>
-				<div class="stat-chip starter">
-					<span class="stat-value">{starterServers}</span>
-					<span class="stat-label">{tr('account.starter')}</span>
 				</div>
 			</div>
 		</div>
@@ -451,350 +249,20 @@
 
 	<!-- Billing Section -->
 	<section id="section-billing" class="content-section">
-		<h2><span class="section-icon">💳</span> {tr('account.billing.heading')}</h2>
-
-		{#if totalMonthlySpend > 0}
-			<div class="billing-overview">
-				<div class="billing-total">
-					<span class="billing-total-label">{tr('account.billing.monthlySpend')}</span>
-					<span class="billing-total-value"
-						>{formatPrice(totalMonthlySpend)}<span class="billing-period"
-							>{tr('account.perMonth')}</span
-						></span
-					>
-				</div>
-			</div>
-		{/if}
-
-		{#if serverPlans.length === 0}
-			<div class="empty-state">
-				<span class="empty-icon">📭</span>
-				<p>{tr('account.billing.noServers')}</p>
-			</div>
+		<h2><span class="section-icon">🧾</span> {tr('account.usage.heading')}</h2>
+		<p class="section-desc">{tr('account.usage.intro')}</p>
+		<p class="section-desc">{tr('account.usage.notLive')}</p>
+		{#if serverUsage.length === 0}
+			<p>{tr('account.usage.noServers')}</p>
 		{:else}
-			<div class="server-plans-list">
-				{#each serverPlans as server}
-					<div class="server-plan-card">
-						<div class="server-plan-header">
-							<div class="server-plan-identity">
-								{#if server.guildIcon}
-									<img
-										class="server-plan-icon"
-										src="https://cdn.discordapp.com/icons/{server.guildId}/{server.guildIcon}.webp?size=48"
-										alt={server.guildName}
-									/>
-								{:else}
-									<div class="server-plan-icon-placeholder">
-										{(server.guildName || 'S').charAt(0)}
-									</div>
-								{/if}
-								<div class="server-plan-info">
-									<span class="server-plan-name">{server.guildName}</span>
-									<span class="server-plan-id">{server.guildId}</span>
-								</div>
-							</div>
-							<div class="server-plan-status">
-								<span class="plan-badge {server.plan}">
-									{server.plan === 'pro'
-										? tr('account.billing.proBadge')
-										: tr('account.billing.starterBadge')}
-								</span>
-								{#if server.stripeStatus}
-									<span
-										class="status-badge {getStatusBadgeClass(
-											server.plan,
-											server.stripeStatus
-										)}"
-									>
-										{getStatusLabel(server.plan, server.stripeStatus)}
-									</span>
-								{/if}
-							</div>
-						</div>
-
-						{#if server.plan !== 'free'}
-							<div class="server-plan-details">
-								{#if server.plan === 'pro' && !server.stripeSubscriptionId}
-									<div class="plan-detail">
-										<span class="plan-detail-label"
-											>{tr('account.billing.price')}</span
-										>
-										<span class="plan-detail-value admin-granted-price"
-											>{tr('account.billing.grantedByAdmin')}</span
-										>
-									</div>
-								{:else if server.priceCents}
-									<div class="plan-detail">
-										<span class="plan-detail-label"
-											>{tr('account.billing.price')}</span
-										>
-										<span class="plan-detail-value"
-											>{formatPrice(server.priceCents)}{tr(
-												'account.perMonth'
-											)}</span
-										>
-									</div>
-								{/if}
-								{#if server.stripeCurrentPeriodEnd}
-									<div class="plan-detail">
-										<span class="plan-detail-label"
-											>{server.stripeStatus === 'canceling'
-												? tr('account.billing.accessUntil')
-												: tr('account.billing.nextBilling')}</span
-										>
-										<span class="plan-detail-value"
-											>{formatDate(server.stripeCurrentPeriodEnd)}</span
-										>
-									</div>
-								{/if}
-							</div>
-						{/if}
-
-						<div class="server-plan-actions">
-							<a
-								href="/admin/{server.guildId}/account"
-								class="btn btn-secondary btn-sm"
-							>
-								{tr('account.billing.manage')}
-							</a>
-						</div>
-					</div>
+			<ul class="usage-list">
+				{#each serverUsage as server (server.guildId)}
+					<li>
+						<a href="/admin/{server.guildId}/billing">{server.guildName}</a>
+						<span>{tr('account.usage.spent')}: {server.spent}</span>
+					</li>
 				{/each}
-			</div>
-		{/if}
-
-		{#if allBillingHistory.length > 0}
-			<div class="billing-history">
-				<h3>{tr('account.billing.historyHeading')}</h3>
-				<div class="timeline">
-					{#each allBillingHistory as event}
-						<div class="timeline-item">
-							<div class="timeline-dot {getEventDotClass(event.event_type)}"></div>
-							<div class="timeline-content">
-								<div class="timeline-header">
-									<span class="timeline-icon"
-										>{getEventIcon(event.event_type)}</span
-									>
-									<span class="timeline-label"
-										>{getEventLabel(event.event_type)}</span
-									>
-									<span class="timeline-server">{event.guildName}</span>
-								</div>
-								{#if event.description}
-									<p class="timeline-desc">{event.description}</p>
-								{/if}
-								<div class="timeline-meta">
-									<span class="timeline-date"
-										>{formatDateTime(event.created_at)}</span
-									>
-									{#if event.amount_cents}
-										<span class="timeline-amount"
-											>{formatPrice(event.amount_cents)}</span
-										>
-									{/if}
-									{#if event.plan_before && event.plan_after}
-										<span class="timeline-plan-change"
-											>{event.plan_before} → {event.plan_after}</span
-										>
-									{/if}
-									{#if event.actor_name}
-										<span class="timeline-actor">
-											{#if event.actor_id}
-												<img
-													src={getAvatarUrl(
-														event.actor_id,
-														event.actor_avatar,
-														event.actor_discriminator,
-														20
-													)}
-													alt="{event.actor_name}'s avatar"
-													class="timeline-actor-avatar"
-													onerror={(e) => {
-														(e.target as HTMLElement).style.display =
-															'none';
-													}}
-												/>
-											{/if}
-											{tr('account.billing.byActor', {
-												name: event.actor_name,
-											})}
-										</span>
-									{/if}
-								</div>
-							</div>
-						</div>
-					{/each}
-				</div>
-			</div>
-		{/if}
-
-		<div class="plan-comparison">
-			<h3>{tr('account.plans.heading')}</h3>
-			<div class="plan-table-wrapper">
-				<table class="plan-table">
-					<thead>
-						<tr>
-							<th>{tr('account.plans.feature')}</th>
-							<th>{tr('account.starter')}</th>
-							<th class="highlight">{tr('account.pro')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td>{tr('account.plans.commands')}</td>
-							<td>{planTiers.free.max_commands}</td>
-							<td class="highlight">{tr('account.unlimited')}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.plans.automations')}</td>
-							<td>{planTiers.free.max_automations}</td>
-							<td class="highlight">{tr('account.unlimited')}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.plans.apiKeys')}</td>
-							<td>{planTiers.free.max_api_keys}</td>
-							<td class="highlight">{planTiers.pro.max_api_keys}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.plans.webhooks')}</td>
-							<td>{planTiers.free.max_webhooks}</td>
-							<td class="highlight">{planTiers.pro.max_webhooks}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.plans.logRetention')}</td>
-							<td
-								>{tr('account.days', {
-									count: planTiers.free.log_retention_days,
-								})}</td
-							>
-							<td class="highlight">{tr('account.unlimited')}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.plans.statsRetention')}</td>
-							<td
-								>{tr('account.days', {
-									count: planTiers.free.stats_retention_days,
-								})}</td
-							>
-							<td class="highlight">{tr('account.unlimited')}</td>
-						</tr>
-						<tr>
-							<td>{tr('account.billing.price')}</td>
-							<td>{tr('account.free')}</td>
-							<td class="highlight"
-								>{formatPrice(planTiers.pro.price_cents)}{tr(
-									'account.perMonth'
-								)}</td
-							>
-						</tr>
-					</tbody>
-				</table>
-			</div>
-		</div>
-	</section>
-
-	<!-- Payment Methods Section -->
-	<section id="section-payment" class="content-section">
-		<h2><span class="section-icon">💳</span> {tr('account.payment.heading')}</h2>
-
-		{#if serversWithBilling.length === 0}
-			<div class="empty-state">
-				<span class="empty-icon">💳</span>
-				<p>{tr('account.payment.none')}</p>
-			</div>
-		{:else}
-			<div class="payment-hero-card">
-				<div class="payment-hero-main">
-					<h3>{tr('account.payment.portalHeading')}</h3>
-					<p>{tr('account.payment.portalDesc')}</p>
-				</div>
-				<div class="payment-hero-metrics">
-					<div class="payment-metric">
-						<span class="payment-metric-label"
-							>{tr('account.payment.billingAccounts')}</span
-						>
-						<strong>{serversWithBilling.length}</strong>
-					</div>
-					<div class="payment-metric">
-						<span class="payment-metric-label">{tr('account.payment.activeSubs')}</span>
-						<strong>{activeBillingSubscriptions.length}</strong>
-					</div>
-					<div class="payment-metric">
-						<span class="payment-metric-label"
-							>{tr('account.payment.monthlyTotal')}</span
-						>
-						<strong>{formatPrice(totalMonthlySpend)}</strong>
-					</div>
-				</div>
-			</div>
-
-			<div class="billing-servers-grid">
-				{#each serversWithBilling as server}
-					<div class="billing-server-card">
-						<div class="billing-server-header">
-							<div class="subscription-info">
-								{#if server.guildIcon}
-									<img
-										class="subscription-icon"
-										src="https://cdn.discordapp.com/icons/{server.guildId}/{server.guildIcon}.webp?size=32"
-										alt={server.guildName}
-									/>
-								{:else}
-									<div class="subscription-icon-placeholder">
-										{(server.guildName || 'S').charAt(0)}
-									</div>
-								{/if}
-								<div class="billing-server-title-wrap">
-									<span class="subscription-name">{server.guildName}</span>
-									<span class="billing-server-id">{server.guildId}</span>
-								</div>
-							</div>
-							<span
-								class="status-badge {getStatusBadgeClass(
-									server.plan,
-									server.stripeStatus,
-									server.stripeSubscriptionId
-								)}"
-							>
-								{getStatusLabel(
-									server.plan,
-									server.stripeStatus,
-									server.stripeSubscriptionId
-								)}
-							</span>
-						</div>
-
-						<div class="billing-server-meta">
-							<span>
-								{#if server.stripeSubscriptionId}
-									{formatPrice(server.priceCents)}{tr('account.perMonth')}
-								{:else}
-									{tr('account.payment.noSubscription')}
-								{/if}
-							</span>
-							{#if server.stripeCurrentPeriodEnd}
-								<span
-									>{tr('account.payment.renews', {
-										date: formatDate(server.stripeCurrentPeriodEnd),
-									})}</span
-								>
-							{/if}
-						</div>
-
-						<div class="billing-server-actions">
-							<button
-								class="btn btn-primary btn-sm"
-								onclick={() => openBillingPortal(server.guildId, server.guildName)}
-								disabled={portalLoading !== null}
-							>
-								{portalLoading === server.guildId
-									? tr('account.payment.opening')
-									: tr('account.payment.openPortal')}
-							</button>
-						</div>
-					</div>
-				{/each}
-			</div>
+			</ul>
 		{/if}
 	</section>
 
@@ -920,8 +388,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.375rem;
-		padding: 0.625rem 1rem;
+		gap: 0.5rem;
+		padding: 0.75rem 1rem;
 		background: transparent;
 		border: none;
 		border-radius: 6px;
@@ -1048,9 +516,9 @@
 	.profile-badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		margin-top: 1rem;
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.8125rem;
 		font-weight: 600;
@@ -1106,8 +574,8 @@
 	}
 
 	.autopilot-latest {
-		margin-top: 0.85rem;
-		padding-top: 0.85rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
 		display: flex;
 		align-items: flex-start;
@@ -1149,10 +617,6 @@
 		background: var(--color-primary-soft);
 	}
 
-	.stat-chip.starter {
-		border-color: var(--color-border);
-	}
-
 	.stat-value {
 		font-size: 1.25rem;
 		font-weight: 700;
@@ -1167,147 +631,8 @@
 	}
 
 	/* Billing Section */
-	.billing-overview {
-		background: var(--color-primary-soft);
-		border: 1px solid var(--color-primary);
-		border-radius: var(--radius-md);
-		padding: 1rem 1.25rem;
-		margin-bottom: 1.25rem;
-	}
-
-	.billing-total {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-	}
-
-	.billing-total-label {
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var(--color-text);
-	}
-
-	.billing-total-value {
-		font-size: 1.5rem;
-		font-weight: 700;
-		color: var(--color-primary);
-	}
-
-	.billing-period {
-		font-size: 0.875rem;
-		font-weight: 400;
-		color: var(--color-text-muted);
-	}
-
-	.empty-state {
-		text-align: center;
-		padding: 2rem 1rem;
-		color: var(--color-text-muted);
-	}
-
-	.empty-icon {
-		font-size: 2rem;
-		display: block;
-		margin-bottom: 0.5rem;
-	}
 
 	/* Server Plan Cards */
-	.server-plans-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		margin-bottom: 1.5rem;
-	}
-
-	.server-plan-card {
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		padding: 1rem 1.25rem;
-		transition: border-color var(--transition-fast);
-	}
-
-	.server-plan-card:hover {
-		border-color: var(--color-primary);
-	}
-
-	.server-plan-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-	}
-
-	.server-plan-identity {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-	}
-
-	.server-plan-icon {
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		object-fit: cover;
-	}
-
-	.server-plan-icon-placeholder {
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--color-primary-soft);
-		color: var(--color-primary);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 700;
-		font-size: 0.875rem;
-	}
-
-	.server-plan-info {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.server-plan-name {
-		font-size: 0.9375rem;
-		font-weight: 600;
-		color: var(--color-text);
-	}
-
-	.server-plan-id {
-		font-size: 0.75rem;
-		color: var(--color-text-muted);
-		font-family: monospace;
-	}
-
-	.server-plan-status {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.plan-badge {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		padding: 0.25rem 0.625rem;
-		border-radius: var(--radius-full);
-		font-size: 0.75rem;
-		font-weight: 600;
-	}
-
-	.plan-badge.pro {
-		background: var(--color-primary-soft);
-		color: var(--color-primary);
-	}
-
-	.plan-badge.free,
-	.plan-badge.starter {
-		background: var(--color-surface-hover, hsla(var(--hue), 10%, 50%, 0.1));
-		color: var(--color-text-muted);
-	}
 
 	.status-badge {
 		padding: 0.125rem 0.5rem;
@@ -1343,453 +668,17 @@
 		color: var(--color-text-muted);
 	}
 
-	.badge-admin {
-		background: linear-gradient(135deg, hsla(35, 90%, 55%, 0.15), hsla(45, 95%, 60%, 0.15));
-		color: hsl(35, 80%, 45%);
-	}
-
-	:global([data-theme='dark']) .badge-admin {
-		color: hsl(40, 90%, 65%);
-	}
-
-	.admin-granted-price {
-		color: hsl(35, 80%, 45%);
-	}
-
-	:global([data-theme='dark']) .admin-granted-price {
-		color: hsl(40, 90%, 65%);
-	}
-
 	/* Payment Methods Section */
-	.payment-hero-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 1.25rem;
-		border-radius: var(--radius-md);
-		border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-		background: linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)) 0%,
-			var(--color-surface) 100%
-		);
-	}
-
-	.payment-hero-main h3 {
-		font-size: 1rem;
-		font-weight: 700;
-		margin: 0 0 0.25rem;
-		color: var(--color-text);
-	}
-
-	.payment-hero-main p {
-		font-size: 0.8125rem;
-		line-height: 1.45;
-		margin: 0;
-		color: var(--color-text-muted);
-	}
-
-	.payment-hero-metrics {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.5rem;
-		min-width: 19rem;
-	}
-
-	.payment-metric {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-		padding: 0.5rem 0.625rem;
-		border-radius: var(--radius-sm);
-		background: color-mix(in srgb, var(--color-surface) 82%, white 18%);
-		border: 1px solid color-mix(in srgb, var(--color-border) 85%, var(--color-primary) 15%);
-	}
-
-	.payment-metric-label {
-		font-size: 0.675rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: var(--color-text-muted);
-	}
-
-	.payment-metric strong {
-		font-size: 0.875rem;
-		font-weight: 700;
-		color: var(--color-text);
-	}
-
-	.billing-servers-grid {
-		margin-top: 1rem;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-		gap: 0.75rem;
-	}
-
-	.billing-server-card {
-		padding: 0.875rem;
-		border-radius: var(--radius-md);
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		display: flex;
-		flex-direction: column;
-		gap: 0.625rem;
-	}
-
-	.billing-server-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 0.5rem;
-	}
-
-	.billing-server-title-wrap {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-	}
-
-	.billing-server-id {
-		font-size: 0.6875rem;
-		font-family: monospace;
-		color: var(--color-text-muted);
-	}
-
-	.billing-server-meta {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.75rem;
-		font-size: 0.75rem;
-		color: var(--color-text-muted);
-	}
-
-	.billing-server-actions {
-		display: flex;
-		justify-content: flex-end;
-	}
-
-	.subscription-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0.5rem 0.75rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-	}
-
-	.subscription-row + .subscription-row {
-		margin-top: 0.375rem;
-	}
-
-	.subscription-info {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.subscription-icon {
-		width: 24px;
-		height: 24px;
-		border-radius: 50%;
-		object-fit: cover;
-	}
-
-	.subscription-icon-placeholder {
-		width: 24px;
-		height: 24px;
-		border-radius: 50%;
-		background: var(--color-primary-soft);
-		color: var(--color-primary);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 700;
-		font-size: 0.6875rem;
-	}
-
-	.subscription-name {
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var(--color-text);
-	}
-
-	.subscription-price {
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--color-primary);
-	}
-
-	@media (max-width: 640px) {
-		.payment-hero-card {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.75rem;
-		}
-
-		.payment-hero-metrics {
-			width: 100%;
-			min-width: 0;
-		}
-
-		.billing-server-meta {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.25rem;
-		}
-	}
-
-	.server-plan-details {
-		display: flex;
-		gap: 1.5rem;
-		margin-top: 0.75rem;
-		padding-top: 0.75rem;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.plan-detail {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
-	}
-
-	.plan-detail-label {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		color: var(--color-text-muted);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-	}
-
-	.plan-detail-value {
-		font-size: 0.875rem;
-		color: var(--color-text);
-		font-weight: 500;
-	}
-
-	.server-plan-actions {
-		margin-top: 0.75rem;
-		display: flex;
-		justify-content: flex-end;
-	}
 
 	/* Billing History Timeline */
-	.billing-history {
-		margin-top: 1.5rem;
-	}
-
-	.billing-history h3 {
-		font-size: 0.9375rem;
-		font-weight: 600;
-		color: var(--color-text);
-		margin: 0 0 0.75rem;
-	}
-
-	.timeline {
-		position: relative;
-		padding-left: 1.5rem;
-	}
-
-	.timeline::before {
-		content: '';
-		position: absolute;
-		left: 5px;
-		top: 4px;
-		bottom: 4px;
-		width: 2px;
-		background: var(--color-border);
-		border-radius: 1px;
-	}
-
-	.timeline-item {
-		position: relative;
-		padding-bottom: 1rem;
-		display: flex;
-		gap: 0.75rem;
-	}
-
-	.timeline-item:last-child {
-		padding-bottom: 0;
-	}
-
-	.timeline-dot {
-		position: absolute;
-		left: -1.5rem;
-		top: 4px;
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		border: 2px solid var(--color-surface);
-		z-index: 1;
-		flex-shrink: 0;
-	}
-
-	.dot-success {
-		background: var(--color-success);
-	}
-	.dot-danger {
-		background: var(--color-danger);
-	}
-	.dot-warning {
-		background: var(--color-warning);
-	}
-	.dot-info {
-		background: var(--color-info);
-	}
-	.dot-admin {
-		background: hsl(35, 80%, 50%);
-	}
-	.dot-neutral {
-		background: var(--color-text-muted);
-	}
-
-	.timeline-content {
-		flex: 1;
-		min-width: 0;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-md);
-		padding: 0.625rem 0.875rem;
-	}
-
-	.timeline-header {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		flex-wrap: wrap;
-	}
-
-	.timeline-icon {
-		font-size: 0.875rem;
-	}
-
-	.timeline-label {
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--color-text);
-	}
-
-	.timeline-server {
-		font-size: 0.6875rem;
-		color: var(--color-text-muted);
-		background: var(--color-surface-hover, hsla(var(--hue), 10%, 50%, 0.1));
-		padding: 0.0625rem 0.375rem;
-		border-radius: var(--radius-full);
-		margin-left: auto;
-	}
-
-	.timeline-desc {
-		font-size: 0.8125rem;
-		color: var(--color-text-muted);
-		margin: 0.25rem 0 0;
-		line-height: 1.4;
-	}
-
-	.timeline-meta {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		margin-top: 0.375rem;
-		flex-wrap: wrap;
-	}
-
-	.timeline-date {
-		font-size: 0.6875rem;
-		color: var(--color-text-muted);
-	}
-
-	.timeline-amount {
-		font-size: 0.6875rem;
-		font-weight: 600;
-		color: var(--color-primary);
-	}
-
-	.timeline-plan-change {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		color: var(--color-text-muted);
-		background: var(--color-primary-soft);
-		padding: 0.0625rem 0.375rem;
-		border-radius: var(--radius-sm);
-	}
-
-	.timeline-actor {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.6875rem;
-		color: var(--color-text-muted);
-		font-style: italic;
-	}
-
-	.timeline-actor-avatar {
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		object-fit: cover;
-		flex-shrink: 0;
-	}
 
 	/* Plan Comparison Table */
-	.plan-comparison {
-		margin-top: 1.5rem;
-	}
-
-	.plan-comparison h3 {
-		font-size: 0.9375rem;
-		font-weight: 600;
-		color: var(--color-text);
-		margin: 0 0 0.75rem;
-	}
-
-	.plan-table-wrapper {
-		overflow-x: auto;
-	}
-
-	.plan-table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 0.875rem;
-	}
-
-	.plan-table th,
-	.plan-table td {
-		padding: 0.625rem 0.875rem;
-		text-align: left;
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	.plan-table th {
-		font-weight: 600;
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		background: var(--color-surface);
-	}
-
-	.plan-table td {
-		color: var(--color-text);
-	}
-
-	.plan-table .highlight {
-		background: var(--color-primary-soft);
-		color: var(--color-primary);
-		font-weight: 600;
-	}
-
-	.plan-table th.highlight {
-		color: var(--color-primary);
-	}
 
 	/* Buttons */
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-radius: var(--radius-sm);
 		font-size: 0.875rem;
@@ -1801,28 +690,8 @@
 	}
 
 	.btn-sm {
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8125rem;
-	}
-
-	.btn-primary {
-		background: var(--color-primary-button);
-		color: var(--color-primary-button-text);
-	}
-
-	.btn-primary:hover {
-		background: var(--color-primary-button-hover);
-	}
-
-	.btn-secondary {
-		background: var(--color-surface);
-		color: var(--color-text);
-		border: 1px solid var(--color-border);
-	}
-
-	.btn-secondary:hover {
-		border-color: var(--color-primary);
-		color: var(--color-primary);
 	}
 
 	.btn-danger {
@@ -1862,11 +731,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 0.875rem 1.25rem;
-	}
-
-	.setting-item + .setting-item {
-		border-top: 1px solid var(--color-border);
+		padding: 1rem 1.25rem;
 	}
 
 	.setting-info {
@@ -1895,7 +760,7 @@
 	.connected-badge {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.25rem 0.625rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -1929,21 +794,6 @@
 		.stat-chip {
 			flex: 1;
 			min-width: 70px;
-		}
-
-		.server-plan-header {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-
-		.billing-total {
-			flex-direction: column;
-			gap: 0.25rem;
-		}
-
-		.server-plan-details {
-			flex-wrap: wrap;
-			gap: 0.75rem;
 		}
 
 		.setting-item {
@@ -2008,36 +858,18 @@
 	}
 
 	/* Generic input used in inline forms */
-	.input {
-		width: 100%;
-		padding: 0.5rem 0.75rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-sm);
-		font-size: 0.875rem;
-		color: var(--color-text);
-		outline: none;
-		transition: border-color var(--transition-fast);
-		box-sizing: border-box;
-	}
 
-	.input:focus {
-		border-color: var(--color-primary);
+	.usage-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2, 0.5rem);
 	}
-
-	.input:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-
-	.btn-ghost {
-		background: transparent;
-		border: none;
-		color: var(--color-text-muted);
-	}
-
-	.btn-ghost:hover {
-		color: var(--color-text);
-		background: var(--color-surface-hover);
+	.usage-list li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3, 0.75rem);
 	}
 </style>

@@ -59,7 +59,7 @@
 
 	.toast {
 		pointer-events: auto;
-		padding: 0.85rem 1.1rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md, 8px);
 		display: flex;
 		align-items: center;
@@ -101,7 +101,7 @@
 	   error toasts have saturated backgrounds that the accent disappears into. */
 	.toast-link {
 		display: inline-block;
-		margin-left: 0.4rem;
+		margin-left: 0.5rem;
 		color: inherit;
 		font-weight: 600;
 		text-decoration: underline;

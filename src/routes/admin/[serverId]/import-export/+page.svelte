@@ -837,8 +837,8 @@
 	.export-item {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
-		padding: 0.5rem 0.625rem;
+		gap: 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: 6px;
 		cursor: pointer;
 		transition: background 0.15s;
@@ -872,7 +872,7 @@
 	.export-item-meta {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		font-size: 0.75rem;
 		color: var(--text-muted);
 		flex-shrink: 0;
@@ -994,7 +994,7 @@
 	}
 
 	.import-notes li {
-		margin-bottom: 0.375rem;
+		margin-bottom: 0.5rem;
 		line-height: 1.4;
 	}
 
@@ -1094,7 +1094,7 @@
 	/* Buttons (supplement global styles) */
 	.btn-sm {
 		font-size: 0.8125rem;
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 	}
 
 	/* Stats summary */

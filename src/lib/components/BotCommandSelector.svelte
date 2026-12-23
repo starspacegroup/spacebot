@@ -636,7 +636,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.625rem 1rem;
+		padding: 0.75rem 1rem;
 		background: var(--bg-secondary, #2a2a2a);
 		border: 1px solid var(--border-color, #444);
 		border-radius: 8px;

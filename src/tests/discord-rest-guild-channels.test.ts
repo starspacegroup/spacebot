@@ -58,7 +58,9 @@ describe('buildGuildChannels', () => {
 		});
 		// An unset option must not be sent as null — the preset default wins.
 		expect(body).not.toHaveProperty('topic');
-		expect(call.init.headers['X-Audit-Log-Reason']).toBe('Room created by David');
+		expect(call.init.headers['X-Audit-Log-Reason']).toBe(
+			encodeURIComponent('Room created by David')
+		);
 	});
 
 	it('gives every managed-channel verb a method to call', async () => {

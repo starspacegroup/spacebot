@@ -171,7 +171,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);
@@ -254,7 +254,7 @@
 		max-height: 320px;
 		overflow-y: auto;
 		margin: 0;
-		padding: 0.375rem;
+		padding: 0.5rem;
 		list-style: none;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
@@ -267,7 +267,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		width: 100%;
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		border: none;
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -297,7 +297,7 @@
 
 	.dropdown-divider {
 		height: 1px;
-		margin: 0.375rem 0;
+		margin: 0.5rem 0;
 		background: var(--color-border);
 	}
 
@@ -308,8 +308,8 @@
 	.add-server-link {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.375rem 0.75rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -359,7 +359,7 @@
 
 	.badge {
 		flex-shrink: 0;
-		padding: 0.125rem 0.375rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		font-size: 0.625rem;
 		font-weight: 600;

@@ -1,5 +1,8 @@
+import { awardForMessage } from '$lib/db/tokens.js';
+import { sendAnnouncements } from '$lib/server/token-announce.js';
 import { json } from '@sveltejs/kit';
 import { log, logEvent } from '$lib/db/logger.js';
+import { findDashboardEntry } from '$lib/server/moderation-log.js';
 import { getGuildSettings } from '$lib/db/settings.js';
 import { updateMemberCount } from '$lib/db/server-stats.js';
 import { channelLogLine } from '$lib/discord/log-channel-line.js';
@@ -185,7 +188,26 @@ export async function POST({ request, platform }) {
 			return json({ error: 'Database not configured' }, { status: 503 });
 		}
 
-		const result = await logEvent(db, event);
+		// Tokens are earned as messages happen, whether or not the server records this category.
+		if (event.event_type === 'MESSAGE_CREATE') {
+			const earned = await awardForMessage(db, event);
+			if (earned.length) {
+				const work = sendAnnouncements(db, botToken, earned);
+				if ((platform as any)?.context?.waitUntil)
+					(platform as any).context.waitUntil(work);
+				else await work;
+			}
+		}
+
+		// A ban or unban the dashboard just made is already logged, with the moderator's name.
+		// Do not store it twice; let it go on to the log channel under that name.
+		const byDashboard = await findDashboardEntry(db, event);
+		if (byDashboard) {
+			event.actor_id = byDashboard.actor_id;
+			event.actor_name = byDashboard.actor_name;
+			event.actor_is_bot = false;
+		}
+		const result = byDashboard ? { success: true } : await logEvent(db, event);
 
 		if (result.success) {
 			// Update member count on join/leave events
@@ -206,7 +228,8 @@ export async function POST({ request, platform }) {
 			// Check if guild has a logging channel configured and send the log there
 			try {
 				const settings = await getGuildSettings(db, event.guild_id);
-				if (settings.logging_enabled && settings.log_channel_id) {
+				// A switched-off category is not recorded, and is not posted to the log channel either.
+				if (!result.skipped && settings.logging_enabled && settings.log_channel_id) {
 					// Skip sending log messages for events that occurred in the log channel itself
 					// This prevents infinite loops when THIS bot sends log messages
 					const isLogChannelEvent = event.channel_id === settings.log_channel_id;

@@ -165,14 +165,14 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		margin: 1.25rem 0;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
 
 	.field select {
-		padding: 0.6rem;
+		padding: 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-surface-elevated);
@@ -182,14 +182,14 @@
 	.scopes {
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.85rem 1rem 1rem;
+		padding: 0.75rem 1rem 1rem;
 		margin-bottom: 1.25rem;
 	}
 
 	.scopes legend {
 		font-size: 0.85rem;
 		color: var(--color-text);
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 	}
 
 	.scope {
@@ -202,7 +202,7 @@
 	.scope span {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 	}
 
 	.scope small {
@@ -218,7 +218,7 @@
 
 	code {
 		background: var(--color-surface-elevated);
-		padding: 0.1rem 0.35rem;
+		padding: 0.125rem 0.25rem;
 		border-radius: 4px;
 		font-size: 0.85em;
 	}

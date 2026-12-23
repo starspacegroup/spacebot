@@ -35,12 +35,14 @@
 	} = $props();
 
 	let fetched = $state<MemberCard | null>(null);
-	const card: Partial<MemberCard> | null = $derived(info ?? fetched);
+	const card: Partial<MemberCard> | null = $derived(
+		info ? { ...fetched, ...info, warnings: fetched?.warnings ?? info.warnings } : fetched
+	);
 	const shown = $derived(card?.name || name);
 
 	$effect(() => {
 		fetched = null;
-		if (info || !serverId || !id) return;
+		if (!serverId || !id) return;
 		let live = true;
 		memberInfo(serverId, id).then((c) => {
 			if (live) fetched = c;
@@ -86,7 +88,7 @@
 	}
 
 	// ---- moderator actions ----
-	type Mode = 'timeout' | 'kick' | 'ban';
+	type Mode = 'warn' | 'timeout' | 'kick' | 'ban';
 	let mode = $state<Mode | null>(null);
 	let reason = $state('');
 	let minutes = $state(60);
@@ -94,8 +96,20 @@
 	let busy = $state(false);
 	let note = $state<{ ok: boolean; text: string } | null>(null);
 
-	const VERB: Record<Mode, string> = { timeout: 'Time out', kick: 'Kick', ban: 'Ban' };
-	const DONE: Record<Mode, string> = { timeout: 'Timed out', kick: 'Kicked', ban: 'Banned' };
+	const VERB: Record<Mode, string> = {
+		warn: 'Warn',
+		timeout: 'Time out',
+		kick: 'Kick',
+		ban: 'Ban',
+	};
+	const DONE: Record<Mode, string> = {
+		warn: 'Warned',
+		timeout: 'Timed out',
+		kick: 'Kicked',
+		ban: 'Banned',
+	};
+	/** Warnings given from this card since it loaded. */
+	let warnedNow = $state(0);
 
 	function choose(next: Mode) {
 		mode = mode === next ? null : next;
@@ -122,6 +136,7 @@
 			});
 			const body = await res.json().catch(() => ({}));
 			if (res.ok) {
+				if (done === 'warn') warnedNow += 1;
 				note = { ok: true, text: `${DONE[done]} ${shown}.` };
 				mode = null;
 				reason = '';
@@ -153,29 +168,17 @@
 <svelte:window onclick={onWindowClick} />
 
 {#if serverId && id}
-	<span
+	<a
 		bind:this={root}
 		class="mn"
-		role="button"
-		tabindex="0"
+		href="/admin/{serverId}/members/{id}"
 		aria-expanded={spot ? 'true' : 'false'}
 		aria-describedby={spot ? `mn-${uid}` : undefined}
 		onmouseenter={(e) => open(e.currentTarget)}
 		onmouseleave={leave}
 		onfocus={(e) => open(e.currentTarget)}
 		onblur={() => !pinned && leave()}
-		onclick={(e) => {
-			open(e.currentTarget);
-			pinned = !pinned;
-		}}
-		onkeydown={(e) => {
-			if (e.key === 'Escape') close();
-			if (e.key === 'Enter' || e.key === ' ') {
-				e.preventDefault();
-				open(e.currentTarget);
-				pinned = !pinned;
-			}
-		}}>{shown}</span
+		onkeydown={(e) => e.key === 'Escape' && close()}>{shown}</a
 	>
 	{#if spot}
 		<div
@@ -192,7 +195,7 @@
 			<div class="mn-top">
 				<img
 					class="mn-av"
-					src={getAvatarUrl(id, card?.avatar ?? avatar, discriminator, 128)}
+					src={getAvatarUrl(id, card?.avatar ?? avatar, discriminator, 128, true)}
 					alt=""
 					width="56"
 					height="56"
@@ -214,6 +217,10 @@
 					<dt>{label}</dt>
 					<dd>{value}</dd>
 				{/each}
+				{#if (card?.warnings?.count ?? 0) + warnedNow > 0}
+					<dt>Warnings</dt>
+					<dd>{(card?.warnings?.count ?? 0) + warnedNow}</dd>
+				{/if}
 				{#if day(card?.joined_at)}
 					<dt>Joined</dt>
 					<dd>{day(card?.joined_at)}</dd>
@@ -225,6 +232,16 @@
 				<dt>ID</dt>
 				<dd class="mn-id">{id}</dd>
 			</dl>
+			{#if card?.warnings?.recent?.length}
+				<ul class="mn-warns">
+					{#each card.warnings.recent as w, i (i)}
+						<li>
+							<span>{w.reason}</span>
+							<small>{day(w.at)}{w.by ? ` · ${w.by}` : ''}</small>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			{#if card?.roles?.length}
 				<ul class="mn-roles">
 					{#each card.roles.slice(0, 12) as role, i (i)}
@@ -238,12 +255,12 @@
 			{#if moderation}
 				<div class="mn-mod">
 					<div class="mn-mod-buttons">
-						{#each ['timeout', 'kick', 'ban'] as const as m (m)}
+						{#each ['warn', 'timeout', 'kick', 'ban'] as const as m (m)}
 							<button
 								type="button"
 								class="mn-btn"
 								class:on={mode === m}
-								class:danger={m !== 'timeout'}
+								class:danger={m === 'kick' || m === 'ban'}
 								onclick={() => choose(m)}>{VERB[m]}</button
 							>
 						{/each}
@@ -280,7 +297,10 @@
 							{/if}
 							<input
 								type="text"
-								placeholder="Reason (goes in the audit log)"
+								placeholder={mode === 'warn'
+									? 'Reason (required)'
+									: 'Reason (goes in the audit log)'}
+								required={mode === 'warn'}
 								maxlength="400"
 								bind:value={reason}
 							/>
@@ -302,19 +322,20 @@
 
 <style>
 	.mn {
-		cursor: default;
+		color: inherit;
+		text-decoration: none;
 		border-radius: 3px;
 	}
 	.mn:hover,
 	.mn:focus-visible {
-		text-decoration: underline dotted;
-		text-underline-offset: 3px;
+		text-decoration: underline;
+		text-underline-offset: 2px;
 	}
 	.mn-card {
 		position: fixed;
 		z-index: 1000;
 		width: 18rem;
-		padding: 0.9rem 1rem;
+		padding: 1rem 1rem;
 		background: var(--color-surface-elevated);
 		color: var(--color-text);
 		border: 1px solid var(--color-border);
@@ -329,7 +350,7 @@
 		display: flex;
 		gap: 0.75rem;
 		align-items: center;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 	}
 	.mn-av {
 		width: 3.5rem;
@@ -350,7 +371,7 @@
 	.mn-facts {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 0.2rem 0.75rem;
+		gap: 0.25rem 0.75rem;
 		margin: 0;
 		font-size: 0.82rem;
 	}
@@ -364,31 +385,48 @@
 		font-variant-numeric: tabular-nums;
 		font-size: 0.75rem;
 	}
+	.mn-warns {
+		list-style: none;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		font-size: 0.78rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	.mn-warns li {
+		display: flex;
+		flex-direction: column;
+		overflow-wrap: anywhere;
+	}
+	.mn-warns small {
+		color: var(--color-text-muted);
+	}
 	.mn-roles {
 		list-style: none;
-		margin: 0.7rem 0 0;
+		margin: 0.75rem 0 0;
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 	.mn-roles li {
 		font-size: 0.72rem;
-		padding: 0.1rem 0.5rem;
+		padding: 0.125rem 0.5rem;
 		border: 1px solid var(--role);
 		border-radius: 999px;
 	}
 	.mn-mod {
-		margin-top: 0.8rem;
-		padding-top: 0.7rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
 		border-top: 1px solid var(--color-border);
 	}
 	.mn-mod-buttons {
 		display: flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 	.mn-btn {
-		padding: 0.25rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		font: inherit;
 		font-size: 0.8rem;
 		color: inherit;
@@ -412,8 +450,8 @@
 	.mn-form {
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
-		margin-top: 0.6rem;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
 		font-size: 0.8rem;
 	}
 	.mn-form label {

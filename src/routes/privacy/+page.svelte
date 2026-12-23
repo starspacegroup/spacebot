@@ -211,6 +211,27 @@
 				programático. Estas claves se almacenan de forma segura y se asocian con el servidor
 				y con el usuario que las creó.
 			</p>
+
+			<h3>3.8 Ideas que nos envías</h3>
+			<p>
+				Si envías una idea desde la página de ideas o con el comando /idea, guardamos el
+				texto, tu nombre e ID de Discord, el servidor en el que estabas (si usaste el
+				comando) y la hora. Solo el propietario del servicio puede verlas. Una parte del
+				texto puede enviarse al servicio de IA de Cloudflare Workers AI para estimar su
+				prioridad. Puedes pedir que se elimine tu nombre de una idea.
+			</p>
+
+			<h3>3.9 Firmas de Release Rooms</h3>
+			<p>
+				Cuando firmas un documento de un servidor, guardamos tu ID, usuario y nombre visible
+				de Discord, el texto exacto que viste, la hora, cómo aceptaste firmar de forma
+				electrónica y, si firmas en la web y el propietario del servidor lo permite, tu
+				dirección IP y los datos de tu navegador. Esos datos sirven como prueba de quién
+				firmó. El propietario del servidor y tú pueden leerlos; puedes descargar tu copia y
+				retirar tu consentimiento a los registros electrónicos desde el enlace que te
+				enviamos por mensaje directo. Se conservan durante el plazo que el propietario haya
+				fijado para las firmas.
+			</p>
 		</section>
 
 		<section>
@@ -321,6 +342,10 @@
 				<li>
 					<strong>Datos de autenticación</strong> &mdash; Las cookies de sesión caducan a los
 					7 días. Los tokens OAuth2 no se almacenan en el servidor más allá de la cookie.
+				</li>
+				<li>
+					<strong>Ideas</strong> &mdash; Se conservan hasta que pidas que se elimine tu nombre;
+					entonces se borran tu nombre e ID y se conserva el texto de la idea.
 				</li>
 				<li>
 					<strong>Registros de eventos</strong> &mdash; Se conservan mientras el servidor permanezca
@@ -688,6 +713,26 @@
 				Server administrators may generate API keys for programmatic access. These keys are
 				stored securely and are associated with the server and the user who created them.
 			</p>
+
+			<h3>3.8 Ideas You Send Us</h3>
+			<p>
+				If you send an idea from the ideas page or with the /idea command, we store the
+				text, your Discord name and ID, the server you were in (when you used the command)
+				and the time. Only the owner of the service can read them. The text may be sent to
+				Cloudflare Workers AI to estimate its priority. You can ask us to remove your name
+				from an idea.
+			</p>
+
+			<h3>3.9 Release Rooms Signatures</h3>
+			<p>
+				When you sign a release in a server, we store your Discord ID, username and display
+				name, the exact text you were shown, the time, how you agreed to sign electronically
+				and, if you sign on the web and the server owner allows it, your IP address and
+				browser details. These serve as proof of who signed. The server owner and you can
+				read them; you can download your copy and withdraw your consent to electronic
+				records from the link we send you in a direct message. They are kept for the period
+				the owner set for signatures.
+			</p>
 		</section>
 
 		<section>
@@ -793,6 +838,10 @@
 				<li>
 					<strong>Authentication data</strong> &mdash; Session cookies expire after 7 days.
 					OAuth2 tokens are not stored server-side beyond the cookie.
+				</li>
+				<li>
+					<strong>Ideas</strong> &mdash; Kept until you ask for your name to be removed; then
+					your name and ID are deleted and the text of the idea stays.
 				</li>
 				<li>
 					<strong>Event logs</strong> &mdash; Retained for as long as the server remains active

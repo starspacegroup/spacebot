@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { scheduleFromCron, scheduleLabel } from './workflow-ui.js';
 	import { parseCanvasJson } from '$lib/superadmin-workflow-graph.js';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const {
 		templates = [],
@@ -64,14 +65,12 @@
 				>
 			</button>
 			<div class="template-actions">
-				<label class="toggle-inline">
-					<input
-						type="checkbox"
-						checked={template.enabled}
-						onchange={() => ontoggle?.(template)}
-					/>
-					{template.enabled ? 'Enabled' : 'Disabled'}
-				</label>
+				<Switch
+					size="sm"
+					checked={template.enabled}
+					label={template.enabled ? 'Enabled' : 'Disabled'}
+					onchange={() => ontoggle?.(template)}
+				/>
 				<button
 					class="btn btn-secondary btn-sm"
 					disabled={runningId === template.id}
@@ -146,7 +145,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		width: 100%;
 		background: none;
 		border: none;
@@ -159,7 +158,7 @@
 		font-weight: 600;
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		flex-wrap: wrap;
 	}
 	.builtin-badge {
@@ -170,14 +169,14 @@
 		color: var(--color-primary);
 		border: 1px solid var(--color-primary);
 		border-radius: 999px;
-		padding: 0.08rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 	}
 	.version-chip {
 		font-size: 0.68rem;
 		color: var(--color-text-muted);
 		border: 1px solid var(--color-border);
 		border-radius: 999px;
-		padding: 0.08rem 0.4rem;
+		padding: 0.0625rem 0.5rem;
 	}
 	.template-meta {
 		font-size: 0.82rem;
@@ -193,12 +192,6 @@
 		gap: 0.5rem;
 		padding: 0.25rem 0.5rem;
 		flex-wrap: wrap;
-	}
-	.toggle-inline {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
 	}
 	.run-approval-panel {
 		margin: 0.5rem;

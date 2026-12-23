@@ -1,13 +1,17 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
 	import { formatChartDate, parseUTCDate, getTodayLocal } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
-	import MemberName from '$lib/components/MemberName.svelte';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	import VoiceLive from '$lib/components/stats/VoiceLive.svelte';
+	import Switch from '$lib/components/Switch.svelte';
+	import MemberName from '$lib/components/MemberName.svelte';
 	import VoiceMembers from '$lib/components/stats/VoiceMembers.svelte';
+	import VoicePresence from '$lib/components/stats/VoicePresence.svelte';
+	import TextConversations from '$lib/components/stats/TextConversations.svelte';
 
 	const { data } = $props();
 
@@ -30,6 +34,9 @@
 	let liveStats = $state(null);
 	let statsKey = $state(null);
 	let statsLoading = $state(false);
+	let statsFailed = $state(false);
+	let statsRetry = $state(0);
+	let handledRetry = 0;
 
 	const LIVE_FIELDS = [
 		'statistics',
@@ -55,13 +62,17 @@
 		const serverId = data.serverId;
 		const period = data.selectedPeriod;
 		const key = `${serverId}:${period}`;
-		if (preview || !data.loadMeta?.needsHotload || statsKey === key) return;
+		// Reading statsRetry re-runs this effect when someone presses Try again.
+		const forced = statsRetry !== handledRetry;
+		handledRetry = statsRetry;
+		if (preview || !data.loadMeta?.needsHotload || (statsKey === key && !forced)) return;
 
 		statsLoading = true;
+		statsFailed = false;
 		// Leaving the page (or changing the range) cancels the request, so the server
 		// stops queuing queries nobody is waiting for.
 		const controller = new AbortController();
-		fetch(`/api/admin/${serverId}/stats-data?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/stats-data?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((res) => {
@@ -71,11 +82,14 @@
 			.then((json) => {
 				liveStats = json;
 				statsKey = key;
+				// Some parts could not be read; they show as empty, not as real zeros.
+				statsFailed = Array.isArray(json?.failedParts) && json.failedParts.length > 0;
 			})
 			.catch((err) => {
 				if (err?.name === 'AbortError') return; // left the page; load again on return
 				console.error('[Stats] Failed to load live stats:', err);
 				statsKey = key; // stop retrying automatically; fall back to the shell defaults below
+				statsFailed = true;
 			})
 			.finally(() => {
 				statsLoading = false;
@@ -92,6 +106,10 @@
 				? liveStats
 				: Object.fromEntries(LIVE_FIELDS.map((key) => [key, data[key]]))
 	);
+
+	// Raw events, voice sessions and member snapshots are deleted after 90 days.
+	const RAW_HISTORY_DAYS = 90;
+	const periodDays = $derived(Number.parseInt(String(data.selectedPeriod), 10) || 30);
 
 	const isStatisticsLoading = $derived(statsLoading);
 	const hasStatisticsData = $derived(Boolean(liveData.statistics));
@@ -135,6 +153,7 @@
 	const TABS = [
 		{ id: 'overview', label: 'Overview' },
 		{ id: 'voice', label: 'Voice' },
+		{ id: 'text', label: 'Text' },
 		{ id: 'activity', label: 'Activity' },
 		{ id: 'automations', label: 'Automations' },
 	] as const;
@@ -502,8 +521,16 @@
 			label: formatChartDate(p.date, data.timezone),
 			hasData: p.hasData !== false,
 			values: [
-				{ label: 'Joined', value: p.joins || 0, color: '#22c55e' },
-				{ label: 'Left', value: p.leaves || 0, color: '#ef4444' },
+				{
+					label: 'Joined',
+					value: (showBotsInMemberChart ? p.joins : (p.joinsHuman ?? p.joins)) || 0,
+					color: '#22c55e',
+				},
+				{
+					label: 'Left',
+					value: (showBotsInMemberChart ? p.leaves : (p.leavesHuman ?? p.leaves)) || 0,
+					color: '#ef4444',
+				},
 			],
 		}));
 	});
@@ -513,8 +540,11 @@
 		const points = liveData.memberGrowthChartData || [];
 		if (!points || points.length === 0) return null;
 
-		const totalJoins = points.reduce((sum, p) => sum + (p.joins || 0), 0);
-		const totalLeaves = points.reduce((sum, p) => sum + (p.leaves || 0), 0);
+		const joinsOf = (p) => (showBotsInMemberChart ? p.joins : (p.joinsHuman ?? p.joins)) || 0;
+		const leavesOf = (p) =>
+			(showBotsInMemberChart ? p.leaves : (p.leavesHuman ?? p.leaves)) || 0;
+		const totalJoins = points.reduce((sum, p) => sum + joinsOf(p), 0);
+		const totalLeaves = points.reduce((sum, p) => sum + leavesOf(p), 0);
 		const netChange = totalJoins - totalLeaves;
 
 		return { totalJoins, totalLeaves, netChange };
@@ -743,17 +773,35 @@
 		</div>
 		<div class="sp-head-tools">
 			<a href="/admin/{data.serverId}/logs" class="sp-link">Event logs</a>
-			<label class="sp-switch" title="Count bots in every chart and total on this page">
-				<input
-					type="checkbox"
+			<span class="sp-switch">
+				<Switch
+					size="sm"
 					bind:checked={showBotsGlobal}
-					onchange={(e) => toggleAllBots((e.target as HTMLInputElement).checked)}
+					label="Include bots"
+					title="Count bots in every chart and total on this page"
+					onchange={(checked) => toggleAllBots(checked)}
 				/>
-				<span class="sp-switch-track"></span>
-				<span>Include bots</span>
-			</label>
+			</span>
 		</div>
 	</header>
+
+	{#if periodDays > RAW_HISTORY_DAYS}
+		<p class="sp-note" role="note">
+			Event-based numbers (the heatmap, member growth, top lists and event totals) are kept
+			for
+			{RAW_HISTORY_DAYS} days, so they cover the last {RAW_HISTORY_DAYS} days even on this range.
+			The message and voice charts use daily summaries and cover the whole range.
+		</p>
+	{/if}
+
+	{#if statsFailed && !statsLoading}
+		<div class="sp-failed" role="alert">
+			<span
+				>Some statistics could not be loaded, so empty charts below are not real zeros.</span
+			>
+			<button type="button" onclick={() => (statsRetry += 1)}>Try again</button>
+		</div>
+	{/if}
 
 	<div class="sp-bar">
 		<div class="sp-tabs" role="tablist" aria-label="Statistics sections">
@@ -804,6 +852,10 @@
 					period={selectedPeriod}
 					preview={previewData?.members ?? null}
 				/>
+
+				{#if !preview}
+					<VoicePresence serverId={data.serverId} period={selectedPeriod} />
+				{/if}
 
 				<!-- Voice Activity Charts Section -->
 				<section class="chart-section">
@@ -935,11 +987,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Voice Users</span>
-								<label class="bot-toggle-sm">
-									<input type="checkbox" bind:checked={showBotsInVoiceUsers} />
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInVoiceUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredVoiceUsers?.length > 0}
@@ -954,19 +1007,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) => {
-																(
-																	e.target as HTMLElement
-																).style.display = 'none';
-															}}
 														/>
 													{/if}
 													<MemberName
@@ -1007,11 +1057,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Video Users</span>
-								<label class="bot-toggle-sm">
-									<input type="checkbox" bind:checked={showBotsInVideoUsers} />
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInVideoUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredVideoUsers?.length > 0}
@@ -1026,19 +1077,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) => {
-																(
-																	e.target as HTMLElement
-																).style.display = 'none';
-															}}
 														/>
 													{/if}
 													<MemberName
@@ -1079,14 +1127,12 @@
 						<div class="performance-card user-card">
 							<div class="performance-header">
 								<span class="performance-name">Most Active Screenshare Users</span>
-								<label class="bot-toggle-sm">
-									<input
-										type="checkbox"
-										bind:checked={showBotsInScreenshareUsers}
-									/>
-									<span class="toggle-switch-sm"></span>
-									<span class="toggle-label-sm">🤖</span>
-								</label>
+								<Switch
+									size="sm"
+									bind:checked={showBotsInScreenshareUsers}
+									label="🤖"
+									title="Include bots"
+								/>
 							</div>
 							<div class="user-list">
 								{#if filteredScreenshareUsers?.length > 0}
@@ -1101,19 +1147,16 @@
 												<span class="user-name">
 													{#if user.actor_id}
 														<img
-															src={getAvatarUrl(
-																user.actor_id,
-																user.actor_avatar,
-																user.actor_discriminator,
-																20
-															)}
+															use:memberAvatar={{
+																serverId: data.serverId,
+																id: user.actor_id,
+																avatar: user.actor_avatar,
+																discriminator:
+																	user.actor_discriminator,
+																size: 20,
+															}}
 															alt="{user.actor_name || 'User'} avatar"
 															class="inline-user-avatar"
-															onerror={(e) => {
-																(
-																	e.target as HTMLElement
-																).style.display = 'none';
-															}}
 														/>
 													{/if}
 													<MemberName
@@ -1153,6 +1196,8 @@
 				</section>
 			{/snippet}
 		</VoiceLive>
+	{:else if tab === 'text' && !preview}
+		<TextConversations serverId={data.serverId} period={selectedPeriod} />
 	{:else if !hasStatisticsData && !isStatisticsLoading}
 		<div class="empty-state">
 			<div class="empty-icon" aria-hidden="true">
@@ -1179,14 +1224,13 @@
 				<div class="stat-card primary members" class:loading={isStatisticsLoading}>
 					<div class="stat-card-header">
 						<div class="stat-icon">{@render ico('members')}</div>
-						<label
-							class="bot-toggle-sm"
+						<Switch
+							size="sm"
+							bind:checked={showBotsInMembers}
+							label="🤖"
 							title="Toggle to show only human members (excludes bots)"
-						>
-							<input type="checkbox" bind:checked={showBotsInMembers} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+							disabled={isStatisticsLoading}
+						/>
 					</div>
 					<div class="stat-content">
 						<span class="stat-value"
@@ -1345,11 +1389,13 @@
 				<div class="stat-card" class:loading={isStatisticsLoading}>
 					<div class="stat-card-header">
 						<div class="stat-icon">{@render ico('events')}</div>
-						<label class="bot-toggle-sm">
-							<input type="checkbox" bind:checked={showBotsInTotalEvents} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+						<Switch
+							size="sm"
+							bind:checked={showBotsInTotalEvents}
+							label="🤖"
+							title="Include bots"
+							disabled={isStatisticsLoading}
+						/>
 					</div>
 					<div class="stat-content">
 						<span class="stat-value"
@@ -1359,7 +1405,7 @@
 									: statistics.events.totalNonBot
 							)}</span
 						>
-						<span class="stat-label">Total Events</span>
+						<span class="stat-label">Events on record</span>
 					</div>
 					{#if eventSpark}
 						<svg
@@ -1438,11 +1484,12 @@
 					]}
 				>
 					{#snippet headerAction()}
-						<label class="bot-toggle-sm" title="Toggle to include bots in member count">
-							<input type="checkbox" bind:checked={showBotsInMemberChart} />
-							<span class="toggle-switch-sm"></span>
-							<span class="toggle-label-sm">🤖</span>
-						</label>
+						<Switch
+							size="sm"
+							bind:checked={showBotsInMemberChart}
+							label="🤖"
+							title="Toggle to include bots in member count"
+						/>
 					{/snippet}
 					<AreaChart
 						data={memberCountHistory}
@@ -1718,11 +1765,12 @@
 		<section class="categories-section">
 			<div class="section-header-row">
 				<h2 class="section-title">Events by Category</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInCategories} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInCategories}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="categories-grid">
 				{#each filteredCategories() as cat}
@@ -1767,11 +1815,12 @@
 				<h2 class="section-title">
 					Activity ({selectedPeriodLabel})
 				</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInActivityChart} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInActivityChart}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="chart-container">
 				{#if dailyChartData.length > 0}
@@ -1805,11 +1854,12 @@
 				<h2 class="section-title">
 					Activity Heatmap ({selectedPeriodLabel})
 				</h2>
-				<label class="bot-toggle">
-					<input type="checkbox" bind:checked={showBotsInHeatmap} />
-					<span class="toggle-switch"></span>
-					<span class="toggle-label">🤖 Bots</span>
-				</label>
+				<Switch
+					size="sm"
+					bind:checked={showBotsInHeatmap}
+					label="🤖 Bots"
+					title="Include bots"
+				/>
 			</div>
 			<div class="heatmap-container">
 				<div class="heatmap-hours">
@@ -1854,15 +1904,13 @@
 			<section class="list-section">
 				<div class="section-header-row">
 					<h2 class="section-title">Most Active Channels</h2>
-					<label class="bot-toggle">
-						<input
-							type="checkbox"
-							bind:checked={showBotsInChannels}
-							onchange={() => (channelsPage = 0)}
-						/>
-						<span class="toggle-switch"></span>
-						<span class="toggle-label">🤖 Bots</span>
-					</label>
+					<Switch
+						size="sm"
+						bind:checked={showBotsInChannels}
+						label="🤖 Bots"
+						title="Include bots"
+						onchange={() => (channelsPage = 0)}
+					/>
 				</div>
 				<div class="list-container">
 					{#if filteredChannels?.length > 0}
@@ -1930,18 +1978,15 @@
 									<span class="list-name">
 										{#if booster.user_id}
 											<img
-												src={getAvatarUrl(
-													booster.user_id,
-													booster.guild_avatar || booster.avatar,
-													booster.discriminator,
-													20
-												)}
+												use:memberAvatar={{
+													serverId: data.serverId,
+													id: booster.user_id,
+													avatar: booster.guild_avatar || booster.avatar,
+													discriminator: booster.discriminator,
+													size: 20,
+												}}
 												alt="{booster.display_name || 'User'} avatar"
 												class="inline-user-avatar"
-												onerror={(e) => {
-													(e.target as HTMLElement).style.display =
-														'none';
-												}}
 											/>
 										{/if}
 										<MemberName
@@ -2199,6 +2244,34 @@
 	}
 
 	/* Header */
+	.sp-note {
+		margin: 0 0 var(--sp-gap, 12px);
+		padding: 8px 12px;
+		border-radius: 8px;
+		font-size: 0.85rem;
+		color: var(--text-secondary, inherit);
+		background: var(--bg-secondary, rgba(128, 128, 128, 0.1));
+	}
+	.sp-failed {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin: 0.75rem 0;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-danger, #ef4444);
+		border-radius: 0.5rem;
+		color: var(--color-text);
+	}
+	.sp-failed button {
+		padding: 0.25rem 0.75rem;
+		border: 1px solid currentColor;
+		border-radius: 999px;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+	}
 	.sp-head {
 		display: flex;
 		align-items: flex-end;
@@ -2219,7 +2292,7 @@
 	}
 
 	.sp-head h1 {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		font-size: clamp(1.6rem, 2.6vw, 2.15rem);
 		font-weight: 750;
 		letter-spacing: -0.02em;
@@ -2228,7 +2301,7 @@
 	}
 
 	.sp-sub {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 		color: var(--color-text-muted);
 		font-size: 0.95rem;
 	}
@@ -2236,11 +2309,11 @@
 	.sp-head-tools {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 
 	.sp-link {
-		padding: 0.4rem 0.85rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
@@ -2259,56 +2332,11 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.8rem 0.35rem 0.5rem;
+		padding: 0.25rem 0.75rem 0.25rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface);
-		color: var(--color-text-secondary);
-		font-size: 0.82rem;
 		font-weight: 550;
-		cursor: pointer;
-		user-select: none;
-	}
-
-	.sp-switch input {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.sp-switch-track {
-		position: relative;
-		width: 2rem;
-		height: 1.15rem;
-		border-radius: var(--radius-full);
-		background: var(--color-surface-active);
-		transition: background var(--transition-fast);
-	}
-
-	.sp-switch-track::after {
-		content: '';
-		position: absolute;
-		top: 0.15rem;
-		left: 0.15rem;
-		width: 0.85rem;
-		height: 0.85rem;
-		border-radius: 50%;
-		background: var(--color-surface);
-		box-shadow: var(--shadow-sm);
-		transition: transform var(--transition-fast);
-	}
-
-	.sp-switch input:checked + .sp-switch-track {
-		background: var(--color-primary);
-	}
-
-	.sp-switch input:checked + .sp-switch-track::after {
-		transform: translateX(0.85rem);
-	}
-
-	.sp-switch input:focus-visible + .sp-switch-track {
-		box-shadow: var(--focus-ring);
 	}
 
 	/* Tabs and range: one sticky bar, so both stay in reach while scrolling a long tab. */
@@ -2328,13 +2356,13 @@
 
 	.sp-tabs {
 		display: flex;
-		gap: 0.15rem;
+		gap: 0.125rem;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
 
 	.sp-tab {
-		padding: 0.7rem 0.95rem;
+		padding: 0.75rem 1rem;
 		margin-bottom: -1px;
 		border: 0;
 		border-bottom: 2px solid transparent;
@@ -2367,14 +2395,14 @@
 	.sp-range {
 		display: inline-flex;
 		padding: 2px;
-		margin: 0.35rem 0;
+		margin: 0.25rem 0;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-full);
 		background: var(--color-surface-elevated);
 	}
 
 	.sp-range-opt {
-		padding: 0.25rem 0.7rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-full);
 		color: var(--color-text-muted);
 		font-size: 0.8rem;
@@ -2395,7 +2423,7 @@
 
 	/* Section Titles */
 	.section-title {
-		margin: 0 0 0.85rem;
+		margin: 0 0 0.75rem;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -2412,7 +2440,7 @@
 		letter-spacing: 0.02em;
 		text-transform: none;
 		color: var(--color-text-light);
-		margin-left: 0.15rem;
+		margin-left: 0.125rem;
 	}
 
 	/* Empty State */
@@ -2446,7 +2474,7 @@
 
 	.overview-grid {
 		display: grid;
-		gap: 0.9rem;
+		gap: 1rem;
 		grid-template-columns: 1fr;
 	}
 
@@ -2466,7 +2494,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem 1rem;
+		padding: 1rem 1.25rem 1rem;
 		position: relative;
 		overflow: hidden;
 		box-shadow: var(--shadow-sm);
@@ -2509,13 +2537,6 @@
 		min-height: 1.1rem;
 	}
 
-	.stat-card.loading .bot-toggle-sm,
-	.stat-card.loading .toggle-switch-sm,
-	.stat-card.loading .toggle-label-sm {
-		opacity: 0.35;
-		pointer-events: none;
-	}
-
 	@keyframes statShimmer {
 		0% {
 			background-position: 100% 0;
@@ -2529,7 +2550,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: flex-start;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 	}
 
 	.stat-icon {
@@ -2537,7 +2558,7 @@
 		place-items: center;
 		width: 2.2rem;
 		height: 2.2rem;
-		margin-bottom: 0.7rem;
+		margin-bottom: 0.75rem;
 		border-radius: 0.65rem;
 		background: var(--color-primary-soft);
 		color: var(--color-primary);
@@ -2554,7 +2575,7 @@
 	.stat-content {
 		display: flex;
 		flex-direction: column-reverse;
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.stat-value {
@@ -2585,7 +2606,7 @@
 		display: block;
 		width: 100%;
 		height: 2rem;
-		margin: 0.15rem 0 0.7rem;
+		margin: 0.125rem 0 0.75rem;
 		color: var(--color-primary);
 	}
 
@@ -2636,7 +2657,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
-		padding: 0.875rem;
+		padding: 1rem;
 	}
 
 	@media (min-width: 480px) {
@@ -2731,14 +2752,14 @@
 		margin: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.boost-feature {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-sm, 6px);
 		font-size: 0.85rem;
 		color: var(--color-text-muted, rgba(255, 255, 255, 0.5));
@@ -2773,7 +2794,7 @@
 
 	.feature-badge {
 		font-size: 0.65rem;
-		padding: 0.1rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 3px;
 		font-weight: 600;
 		text-transform: uppercase;
@@ -2813,7 +2834,7 @@
 	.role-meta-item {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 		color: var(--color-text-muted, rgba(255, 255, 255, 0.6));
 	}
@@ -2834,7 +2855,7 @@
 	.role-list-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
+		gap: 0.5rem;
 	}
 
 	.role-list-label {
@@ -2848,14 +2869,14 @@
 	.role-pills {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.25rem;
 	}
 
 	.role-pill {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 9999px;
 		font-size: 0.75rem;
 		font-weight: 500;
@@ -2952,7 +2973,7 @@
 
 	.heatmap-hours {
 		display: flex;
-		margin-left: 50px;
+		margin-left: 52px;
 		margin-bottom: 0.5rem;
 	}
 
@@ -2965,13 +2986,13 @@
 	.heatmap-grid {
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
+		gap: 4px;
 	}
 
 	.heatmap-row {
 		display: flex;
 		align-items: center;
-		gap: 3px;
+		gap: 4px;
 	}
 
 	.day-label {
@@ -3043,7 +3064,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 0.875rem;
+		padding: 1rem;
 	}
 
 	@media (min-width: 480px) {
@@ -3059,7 +3080,7 @@
 	.list-container {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	@media (min-width: 480px) {
@@ -3108,7 +3129,7 @@
 	.list-name {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-weight: 500;
 		color: var(--color-text);
 		font-size: 0.8rem;
@@ -3338,7 +3359,7 @@
 	.table-header,
 	.table-row {
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1.4fr) minmax(0, 1fr) 6.5rem 6rem;
+		grid-template-columns: 4.5rem minmax(0, 1.4fr) minmax(0, 1fr) 10rem 6rem;
 		gap: 0.75rem;
 		padding: 0.75rem 1rem;
 		align-items: center;
@@ -3393,6 +3414,9 @@
 
 	.col-time,
 	.col-when {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
@@ -3467,7 +3491,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		background: var(--color-surface-elevated);
 		border-radius: var(--radius-sm);
 	}
@@ -3488,7 +3512,7 @@
 	.user-name {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		font-size: 0.8rem;
 		font-weight: 500;
 		color: var(--color-text);
@@ -3553,7 +3577,7 @@
 
 	/* Command Status Badge */
 	.command-status {
-		padding: 0.1rem 0.55rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-full);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -3591,135 +3615,6 @@
 		margin: 0;
 	}
 
-	/* Toggle switch styles */
-	.bot-toggle {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		cursor: pointer;
-		font-size: 0.8rem;
-		color: var(--color-text-muted);
-		user-select: none;
-	}
-
-	.bot-toggle input[type='checkbox'] {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-switch {
-		position: relative;
-		width: 36px;
-		height: 20px;
-		background: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		border-radius: 10px;
-		transition: all var(--transition-fast);
-	}
-
-	.toggle-switch::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 14px;
-		height: 14px;
-		background: var(--color-text-muted);
-		border-radius: 50%;
-		transition: all var(--transition-fast);
-	}
-
-	.bot-toggle input:checked + .toggle-switch {
-		background: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.bot-toggle input:checked + .toggle-switch::after {
-		left: 18px;
-		background: var(--color-background);
-	}
-
-	.toggle-label {
-		font-size: 0.8rem;
-		white-space: nowrap;
-		opacity: 0.5;
-		filter: grayscale(1);
-		transition:
-			opacity var(--transition-fast),
-			filter var(--transition-fast);
-	}
-
-	.bot-toggle input:checked ~ .toggle-label {
-		opacity: 1;
-		filter: grayscale(0);
-	}
-
-	/* Smaller toggle for card headers */
-	.bot-toggle-sm {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		cursor: pointer;
-		font-size: 0.7rem;
-		color: var(--color-text-muted);
-		user-select: none;
-	}
-
-	.bot-toggle-sm input[type='checkbox'] {
-		position: absolute;
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-switch-sm {
-		position: relative;
-		width: 28px;
-		height: 16px;
-		background: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		border-radius: 8px;
-		transition: all var(--transition-fast);
-	}
-
-	.toggle-switch-sm::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 2px;
-		width: 10px;
-		height: 10px;
-		background: var(--color-text-muted);
-		border-radius: 50%;
-		transition: all var(--transition-fast);
-	}
-
-	.bot-toggle-sm input:checked + .toggle-switch-sm {
-		background: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.bot-toggle-sm input:checked + .toggle-switch-sm::after {
-		left: 14px;
-		background: var(--color-background);
-	}
-
-	.toggle-label-sm {
-		font-size: 0.7rem;
-		opacity: 0.5;
-		filter: grayscale(1);
-		transition:
-			opacity var(--transition-fast),
-			filter var(--transition-fast);
-	}
-
-	.bot-toggle-sm input:checked ~ .toggle-label-sm {
-		opacity: 1;
-		filter: grayscale(0);
-	}
-
 	.bot-badge-sm {
 		font-size: 0.65rem;
 		margin-left: 0.25rem;
@@ -3728,7 +3623,7 @@
 	/* Time unit toggle button */
 	.time-unit-toggle {
 		margin-left: auto;
-		padding: 0.2rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		font-size: 0.7rem;
 		font-weight: 500;
 		background: var(--color-surface-elevated);

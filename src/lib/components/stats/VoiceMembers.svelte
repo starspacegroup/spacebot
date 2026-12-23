@@ -1,23 +1,19 @@
 <script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
 	/**
 	 * Every member who spent time in voice in the chosen range, as a plain list:
 	 * face, name, time in voice, and when they were last there. The leaders cards
 	 * show the top five; this is everyone.
 	 */
 	import { parseUTCDate } from '$lib/timezone.js';
-	import { getAvatarUrl } from '$lib/utils/avatar.js';
+	import { memberAvatar } from '$lib/members/avatar-action.js';
+	import MemberLink from '$lib/components/MemberLink.svelte';
 	import MemberName from '$lib/components/MemberName.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	type Member = {
 		id: string;
 		name: string;
-		username?: string | null;
-		global_name?: string | null;
-		nickname?: string | null;
-		joined_at?: string | null;
-		boosting_since?: string | null;
-		owner?: boolean;
-		roles?: { name: string; color: string | null }[];
 		avatar: string | null;
 		discriminator: string;
 		bot: boolean;
@@ -54,7 +50,7 @@
 		const controller = new AbortController();
 		loading = true;
 		failed = false;
-		fetch(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
+		fetchRetry(`/api/admin/${serverId}/voice-members?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
 			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -117,10 +113,7 @@
 				aria-label="Find a voice member"
 				bind:value={query}
 			/>
-			<label class="vm-bots">
-				<input type="checkbox" bind:checked={withBots} />
-				Bots
-			</label>
+			<Switch size="sm" bind:checked={withBots} label="🤖 Bots" title="Include bots" />
 		</div>
 	</header>
 
@@ -136,16 +129,23 @@
 		<ul class="vm-grid">
 			{#each visible as m (m.id)}
 				<li class="vm-item">
-					<img
-						class="vm-av"
-						src={getAvatarUrl(m.id, m.avatar, m.discriminator, 64)}
-						alt=""
-						width="32"
-						height="32"
-						loading="lazy"
-					/>
-					<span class="vm-name">
-						<MemberName
+					<MemberLink id={m.id} {serverId} label={m.name}>
+						<img
+							class="vm-av"
+							use:memberAvatar={{
+								serverId,
+								id: m.id,
+								avatar: m.avatar,
+								discriminator: m.discriminator,
+							}}
+							alt=""
+							width="32"
+							height="32"
+							loading="lazy"
+						/>
+					</MemberLink>
+					<span class="vm-name" title={m.name}
+						><MemberName
 							{serverId}
 							id={m.id}
 							name={m.name}
@@ -160,8 +160,8 @@
 										(m.last_active ? ', last ' + ago(m.last_active) : ''),
 								],
 							]}
-						/>
-					</span>
+						/></span
+					>
 					<span class="vm-time">{duration(m.seconds)}</span>
 					<span class="vm-last">{ago(m.last_active)}</span>
 				</li>
@@ -180,7 +180,7 @@
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
-		padding: 1.1rem 1.25rem;
+		padding: 1rem 1.25rem;
 		box-shadow: var(--shadow-sm);
 	}
 	.vm-head {
@@ -189,14 +189,14 @@
 		align-items: center;
 		gap: 0.75rem;
 		flex-wrap: wrap;
-		margin-bottom: 0.9rem;
+		margin-bottom: 1rem;
 	}
 	.vm-title {
 		margin: 0;
 		font-size: 1.05rem;
 		display: flex;
 		align-items: baseline;
-		gap: 0.6rem;
+		gap: 0.5rem;
 	}
 	.vm-count {
 		font-size: 0.8rem;
@@ -211,7 +211,7 @@
 		justify-content: flex-end;
 	}
 	.vm-search {
-		padding: 0.4rem 0.7rem;
+		padding: 0.5rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -221,20 +221,13 @@
 		flex: 1 1 8rem;
 		max-width: 13rem;
 	}
-	.vm-bots {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.85rem;
-		color: var(--color-text-muted);
-	}
 	.vm-grid {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-		gap: 0.4rem 1rem;
+		gap: 0.5rem 1rem;
 	}
 	.vm-item {
 		display: grid;
@@ -242,9 +235,9 @@
 		grid-template-areas:
 			'av name time'
 			'av last time';
-		column-gap: 0.65rem;
+		column-gap: 0.75rem;
 		align-items: center;
-		padding: 0.35rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-md);
 	}
 	.vm-item:hover {
@@ -280,7 +273,7 @@
 	}
 	.vm-more {
 		margin-top: 0.75rem;
-		padding: 0.4rem 0.9rem;
+		padding: 0.5rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: transparent;

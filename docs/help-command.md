@@ -12,24 +12,21 @@ that member's permissions actually allow, and replied ephemerally. A moderator
 and an ordinary member asking the same question get different answers, and
 neither is shown something they would be refused.
 
-## Every server has it
+## On by default, and an owner can turn it off
 
-`/help` is in `ALWAYS_ENABLED_BUILT_INS` (`src/lib/db/commands.ts`). A guild can
-change its permission gate like any other built-in, but it cannot turn it off:
+`/help` ships on for every server, like any built-in, and a server owner can switch it off
+under Commands (and change its permission gate). It used to be forced on; `ALWAYS_ENABLED_BUILT_INS`
+(`src/lib/db/commands.ts`) is now empty. Put a command name in it to force that command on again:
+the override is then ignored, the write refused, and the dashboard shows an **Always on** section.
 
-- `setBuiltInCommandOverride` refuses `enabled: false` for it, so the dashboard
-  can say why rather than showing a toggle that springs back.
-- `applyBuiltInOverride` forces `enabled` true when reading, so an override
-  written before this rule existed has no effect.
-- The dashboard shows an **Always on** badge in place of the toggle.
+A server that turned `/help` off left its members with no way to ask the bot what it does. That is
+the owner's choice to make.
 
-"Always available" also means _registered_. A guild's command set only ever
-reached Discord on a command write, so a freshly invited bot had no commands at
-all until an admin saved one. `Events.GuildCreate` now calls
-`POST /api/guilds/{guildId}/sync-commands` — bot-token authenticated, like the
-room lobby — so joining a server registers its commands immediately. That
-handler ignores the GuildCreate burst that arrives while the gateway is
-starting up, which is not a join; those all land before the client is ready.
+Registration does not depend on that list. `Events.GuildCreate` calls
+`POST /api/guilds/{guildId}/sync-commands` (bot-token authenticated, like the room lobby), so a
+freshly invited bot registers its enabled commands at once instead of waiting for an admin to save
+one. That handler ignores the GuildCreate burst that arrives while the gateway is starting up,
+which is not a join; those all land before the client is ready.
 
 ## What gets listed
 
@@ -82,11 +79,11 @@ A DM has no guild and no member, so `/help` lists the built-ins whose
 
 ## Where the code is
 
-| Piece                | File                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| Listing and embed    | `src/lib/discord/help.ts`                                                                              |
-| Shared command set   | `collectGuildCommands` in `src/lib/discord/commands.ts`                                                |
-| Always-on rule       | `ALWAYS_ENABLED_BUILT_INS` in `src/lib/db/commands.ts`                                                 |
-| Interaction handling | `src/routes/api/discord/interactions/+server.ts`                                                       |
-| Join registration    | `src/routes/api/guilds/[guildId]/sync-commands/`, `Events.GuildCreate` in `src/lib/discord/gateway.ts` |
-| Stored row           | `migrations/0066_help_command_dynamic.sql`                                                             |
+| Piece                  | File                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| Listing and embed      | `src/lib/discord/help.ts`                                                                              |
+| Shared command set     | `collectGuildCommands` in `src/lib/discord/commands.ts`                                                |
+| Forced-on list (empty) | `ALWAYS_ENABLED_BUILT_INS` in `src/lib/db/commands.ts`                                                 |
+| Interaction handling   | `src/routes/api/discord/interactions/+server.ts`                                                       |
+| Join registration      | `src/routes/api/guilds/[guildId]/sync-commands/`, `Events.GuildCreate` in `src/lib/discord/gateway.ts` |
+| Stored row             | `migrations/0066_help_command_dynamic.sql`                                                             |

@@ -6,6 +6,8 @@
 	import { TIMEZONE_OPTIONS } from '$lib/timezone.js';
 	import { getTranslator } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import RoleSelector from '$lib/components/RoleSelector.svelte';
+	import Switch from '$lib/components/Switch.svelte';
 
 	const tr = getTranslator();
 	const { data, form } = $props();
@@ -40,6 +42,8 @@
 	// These are mutable form values that the user edits, so they must be $state, not $derived.
 	// svelte-ignore state_referenced_locally
 	let loggingChannelId = $state(data.settings?.loggingChannelId || '');
+	// svelte-ignore state_referenced_locally
+	let announcementChannelId = $state(data.settings?.announcementChannelId || '');
 
 	// Log embed color settings per category
 	const defaultEmbedColors = {
@@ -147,6 +151,20 @@
 		data.permissionSettings?.manageCommands?.permission || 'MANAGE_GUILD'
 	);
 	// svelte-ignore state_referenced_locally
+	let viewDashboardRoles = $state(
+		(data.permissionSettings?.viewDashboard?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
+	let viewLogsRoles = $state((data.permissionSettings?.viewLogs?.roles || []).join(','));
+	// svelte-ignore state_referenced_locally
+	let manageAutomationsRoles = $state(
+		(data.permissionSettings?.manageAutomations?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
+	let manageCommandsRoles = $state(
+		(data.permissionSettings?.manageCommands?.roles || []).join(',')
+	);
+	// svelte-ignore state_referenced_locally
 	let localRunnerEnabled = $state(Boolean(data.permissionSettings?.localRunnerAssist?.enabled));
 	// svelte-ignore state_referenced_locally
 	let localRunnerAllowedUsers = $state(
@@ -204,6 +222,7 @@
 
 		// Always sync from data - the form enhance uses invalidateAll which reloads data
 		loggingChannelId = data.settings?.loggingChannelId || '';
+		announcementChannelId = data.settings?.announcementChannelId || '';
 		logEmbedColors = { ...defaultEmbedColors, ...(data.settings?.logEmbedColors || {}) };
 		excludedCategories = data.settings?.excludedCategories || [];
 		timezone = data.settings?.timezone || '';
@@ -217,6 +236,12 @@
 		manageAutomationsPerm =
 			data.permissionSettings?.manageAutomations?.permission || 'MANAGE_GUILD';
 		manageCommandsPerm = data.permissionSettings?.manageCommands?.permission || 'MANAGE_GUILD';
+		viewDashboardRoles = (data.permissionSettings?.viewDashboard?.roles || []).join(',');
+		viewLogsRoles = (data.permissionSettings?.viewLogs?.roles || []).join(',');
+		manageAutomationsRoles = (data.permissionSettings?.manageAutomations?.roles || []).join(
+			','
+		);
+		manageCommandsRoles = (data.permissionSettings?.manageCommands?.roles || []).join(',');
 		localRunnerEnabled = Boolean(data.permissionSettings?.localRunnerAssist?.enabled);
 		localRunnerAllowedUsers = (
 			data.permissionSettings?.localRunnerAssist?.allowedUserIds || []
@@ -239,7 +264,7 @@
 				{tr('adash.serverSettings')}
 			</h1>
 			<p class="header-desc">
-				{tr('settings.headerDesc', { name: data.guild?.name || tr('bill.thisServer') })}
+				{tr('settings.headerDesc', { name: data.guild?.name || tr('settings.thisServer') })}
 			</p>
 		</div>
 	</header>
@@ -281,6 +306,15 @@
 								<option value={perm.value}>{perm.label}</option>
 							{/each}
 						</select>
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="viewDashboardRoles"
+								multiple={true}
+								bind:value={viewDashboardRoles}
+								placeholder={tr('settings.alsoRoles')}
+							/>
+						</div>
 					</div>
 				</div>
 
@@ -301,6 +335,15 @@
 								<option value={perm.value}>{perm.label}</option>
 							{/each}
 						</select>
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="viewLogsRoles"
+								multiple={true}
+								bind:value={viewLogsRoles}
+								placeholder={tr('settings.alsoRoles')}
+							/>
+						</div>
 					</div>
 				</div>
 
@@ -321,6 +364,15 @@
 								<option value={perm.value}>{perm.label}</option>
 							{/each}
 						</select>
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="manageAutomationsRoles"
+								multiple={true}
+								bind:value={manageAutomationsRoles}
+								placeholder={tr('settings.alsoRoles')}
+							/>
+						</div>
 					</div>
 				</div>
 
@@ -341,6 +393,15 @@
 								<option value={perm.value}>{perm.label}</option>
 							{/each}
 						</select>
+						<div class="permission-roles" onchange={autoSave}>
+							<RoleSelector
+								guildId={data.serverId}
+								name="manageCommandsRoles"
+								multiple={true}
+								bind:value={manageCommandsRoles}
+								placeholder={tr('settings.alsoRoles')}
+							/>
+						</div>
 					</div>
 				</div>
 
@@ -364,19 +425,14 @@
 						<span class="permission-desc">{tr('settings.localRunnerDesc')}</span>
 					</div>
 					<div class="permission-control">
-						<label class="runner-option-toggle">
-							<input
-								type="checkbox"
-								name="localRunnerEnabled"
-								bind:checked={localRunnerEnabled}
-								onchange={autoSave}
-							/>
-							<span
-								>{localRunnerEnabled
-									? tr('common.enabled')
-									: tr('common.disabled')}</span
-							>
-						</label>
+						<Switch
+							name="localRunnerEnabled"
+							bind:checked={localRunnerEnabled}
+							label={localRunnerEnabled
+								? tr('common.enabled')
+								: tr('common.disabled')}
+							onchange={autoSave}
+						/>
 					</div>
 				</div>
 
@@ -393,6 +449,32 @@
 							bind:value={localRunnerAllowedUsers}
 							onchange={autoSave}
 							placeholder="123456789012345678\n234567890123456789"></textarea>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Announcements -->
+		<section class="settings-section">
+			<h2>
+				<span class="section-icon">📣</span>
+				{tr('settings.announcements')}
+			</h2>
+
+			<div class="settings-card">
+				<div class="setting-row">
+					<div class="setting-info">
+						<span class="setting-label">{tr('settings.announcementChannel')}</span>
+						<span class="setting-desc">{tr('settings.announcementChannelDesc')}</span>
+					</div>
+					<div class="setting-control">
+						<ChannelSelector
+							guildId={data.serverId}
+							bind:value={announcementChannelId}
+							name="announcementChannelId"
+							placeholder={tr('settings.selectChannel')}
+							onchange={autoSave}
+						/>
 					</div>
 				</div>
 			</div>
@@ -858,19 +940,13 @@
 					{#if editingWebhook}
 						<div class="form-group form-group-inline">
 							<span class="form-label">{tr('settings.status')}</span>
-							<label class="toggle">
-								<input
-									type="checkbox"
-									name="webhookEnabled"
-									bind:checked={webhookEnabled}
-								/>
-								<span class="toggle-slider"></span>
-							</label>
-							<span class="toggle-label"
-								>{webhookEnabled
+							<Switch
+								name="webhookEnabled"
+								bind:checked={webhookEnabled}
+								label={webhookEnabled
 									? tr('common.enabled')
-									: tr('common.disabled')}</span
-							>
+									: tr('common.disabled')}
+							/>
 						</div>
 					{/if}
 				</div>
@@ -920,6 +996,68 @@
 		Manage incoming webhooks
 	</a>
 </section>
+
+<section class="api-keys-section">
+	<h2>
+		<span class="section-icon">🪪</span>
+		Bot name and image
+	</h2>
+	<p class="section-desc">
+		Let the bot use its own name and picture on this server. Defaults to your server's name and
+		icon.
+	</p>
+	<a href="/admin/{data.serverId}/bot-identity" class="btn btn-secondary">
+		<span class="btn-icon">🪪</span>
+		Set the bot's name and image
+	</a>
+</section>
+
+<section class="api-keys-section">
+	<h2>
+		<span class="section-icon">📈</span>
+		Stock charts
+	</h2>
+	<p class="section-desc">
+		Style the /chart command's charts. They pick up your server's colors on their own.
+	</p>
+	<a href="/admin/{data.serverId}/stock" class="btn btn-secondary">
+		<span class="btn-icon">📈</span>
+		Set up stock charts
+	</a>
+</section>
+
+<section class="api-keys-section">
+	<h2>
+		<span class="section-icon">🧹</span>
+		Voice chat cleanup
+	</h2>
+	<p class="section-desc">
+		Delete what a person posted in a voice channel's chat when they leave the channel.
+	</p>
+	<a href="/admin/{data.serverId}/voice-chat" class="btn btn-secondary">
+		<span class="btn-icon">🧹</span>
+		Set up voice chat cleanup
+	</a>
+</section>
+
+<!-- Danger zone: delete the server and its data, on its own page -->
+{#if data.isServerOwner}
+	<section class="settings-section" id="delete-server">
+		<h2>
+			<span class="section-icon">⚠️</span>
+			Delete this server
+		</h2>
+		<a class="listing-link-card danger-link" href="/admin/{data.serverId}/delete">
+			<div class="listing-link-text">
+				<strong>Delete the server and all its data</strong>
+				<span
+					>Removes everything SpaceBot holds about this server, and SpaceBot leaves it.</span
+				>
+			</div>
+			<span class="listing-link-go">Open →</span>
+		</a>
+	</section>
+{/if}
 
 <style>
 	.settings-page {
@@ -1075,6 +1213,10 @@
 		color: var(--color-text-muted);
 	}
 
+	.permission-roles {
+		margin-top: 0.5rem;
+	}
+
 	.permission-control {
 		flex-shrink: 0;
 	}
@@ -1174,7 +1316,7 @@
 		display: block;
 		font-size: 0.75rem;
 		color: var(--color-text-secondary);
-		margin-top: 0.375rem;
+		margin-top: 0.5rem;
 	}
 
 	.setting-control {
@@ -1199,60 +1341,6 @@
 	.setting-textarea:focus {
 		outline: none;
 		border-color: var(--color-primary);
-	}
-
-	/* Toggle Switch */
-	.toggle {
-		position: relative;
-		display: inline-block;
-		width: 48px;
-		height: 26px;
-		flex-shrink: 0;
-	}
-
-	.toggle input {
-		opacity: 0;
-		width: 0;
-		height: 0;
-	}
-
-	.toggle-slider {
-		position: absolute;
-		cursor: pointer;
-		top: 0;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		background-color: var(--color-surface-elevated);
-		border: 1px solid var(--color-border);
-		transition: 0.2s;
-		border-radius: 26px;
-	}
-
-	.toggle-slider:before {
-		position: absolute;
-		content: '';
-		height: 20px;
-		width: 20px;
-		left: 2px;
-		bottom: 2px;
-		background-color: var(--color-text-muted);
-		transition: 0.2s;
-		border-radius: 50%;
-	}
-
-	.toggle input:checked + .toggle-slider {
-		background-color: var(--color-primary);
-		border-color: var(--color-primary);
-	}
-
-	.toggle input:checked + .toggle-slider:before {
-		background-color: white;
-		transform: translateX(22px);
-	}
-
-	.toggle input:focus + .toggle-slider {
-		box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.3);
 	}
 
 	/* Webhooks Section */
@@ -1309,7 +1397,7 @@
 	.webhook-method {
 		font-size: 0.7rem;
 		font-weight: 600;
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		text-transform: uppercase;
 	}
@@ -1337,7 +1425,7 @@
 
 	.webhook-badge {
 		font-size: 0.7rem;
-		padding: 0.15rem 0.4rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		background: var(--color-surface);
 		color: var(--color-text-muted);
@@ -1486,14 +1574,14 @@
 		font-weight: 500;
 		font-size: 0.875rem;
 		color: var(--color-text);
-		margin-bottom: 0.375rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.form-input,
 	.form-select,
 	.form-textarea {
 		width: 100%;
-		padding: 0.625rem 0.75rem;
+		padding: 0.75rem 0.75rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-surface-elevated);
@@ -1520,16 +1608,6 @@
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 		margin-top: 0.25rem;
-	}
-
-	.form-group .toggle {
-		vertical-align: middle;
-	}
-
-	.toggle-label {
-		margin-left: 0.5rem;
-		font-size: 0.875rem;
-		color: var(--color-text);
 	}
 
 	/* Spinner */
@@ -1611,8 +1689,8 @@
 	.category-toggle {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
-		padding: 0.5rem 0.625rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1650,7 +1728,7 @@
 		font-size: 0.65rem;
 		font-weight: 600;
 		text-transform: uppercase;
-		padding: 0.125rem 0.375rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: var(--radius-sm);
 		flex-shrink: 0;
 	}
@@ -1682,7 +1760,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.5rem 0.625rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
@@ -1703,7 +1781,7 @@
 	.embed-color-info {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		flex: 1;
 		min-width: 0;
 	}
@@ -1754,7 +1832,7 @@
 		border-radius: var(--radius-sm);
 		color: var(--color-text-muted);
 		cursor: pointer;
-		padding: 0.2rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 		font-size: 0.75rem;
 		line-height: 1;
 		transition:
@@ -1769,7 +1847,7 @@
 
 	.btn-sm {
 		font-size: 0.75rem;
-		padding: 0.35rem 0.625rem;
+		padding: 0.25rem 0.75rem;
 	}
 
 	/* Public listing link card */
@@ -1793,7 +1871,7 @@
 	.listing-link-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 		font-size: 0.85rem;
 		color: var(--color-text-muted);
 	}
@@ -1801,7 +1879,7 @@
 	.listing-link-text strong {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		font-size: 0.95rem;
 		color: var(--color-text);
 	}
@@ -1815,6 +1893,10 @@
 
 	.listing-dot.live {
 		background: var(--color-success);
+	}
+
+	.danger-link {
+		border-color: var(--color-danger);
 	}
 
 	.listing-link-go {

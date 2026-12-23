@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
+	import Switch from '$lib/components/Switch.svelte';
 	import { getTranslator } from '$lib/i18n.js';
 	import { formatMemberCount, serverHue, serverInitials } from '$lib/server-listing-display.js';
 
@@ -155,14 +156,44 @@
 		queueSave(true);
 	}
 
+	// Where the caret is, kept current as the admin types. A save round trip can take the
+	// focus away; this is how the caret goes back to where they actually are.
+	let caret: { el: HTMLInputElement | HTMLTextAreaElement; start: number; end: number } | null =
+		null;
+	function trackCaret(event: Event) {
+		const el = event.target as HTMLInputElement | HTMLTextAreaElement;
+		if (el && typeof el.selectionStart === 'number' && typeof el.selectionEnd === 'number') {
+			caret = { el, start: el.selectionStart, end: el.selectionEnd };
+		}
+	}
+
 	const submitEnhance = () => {
 		saveState = 'saving';
 		listedAtSubmit = listed;
+		// SvelteKit moves focus to the page body after a form action, which would kick the
+		// cursor out of whatever the admin is typing in. Remember it and put it back.
+		const active = document.activeElement as HTMLElement | null;
+		const typing = active && formEl?.contains(active) ? active : null;
 		return async ({ result, update }: { result: any; update: (o?: any) => Promise<void> }) => {
 			// Refresh page data only when going live or going private, since that is when
 			// "is it actually visible" can change. Ordinary edits stay put.
 			const changedVisibility = listedAtSubmit !== Boolean(data.listing?.listed);
 			await update({ reset: false, invalidateAll: changedVisibility });
+			if (typing) {
+				// SvelteKit resets the selection a tick after the action settles, so wait it out.
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+			}
+			if (typing && typing.isConnected) {
+				if (document.activeElement !== typing) typing.focus({ preventScroll: true });
+				if (caret && caret.el === typing && typing.isConnected) {
+					try {
+						(typing as HTMLTextAreaElement).setSelectionRange(caret.start, caret.end);
+					} catch {
+						// Not a text field: nothing to restore.
+					}
+				}
+			}
 			if (result.type === 'success') {
 				saveState = 'saved';
 				savedAt = Date.now();
@@ -381,11 +412,16 @@
 			<a class="btn-main" href="/admin/{data.serverId}">{tr('lst.deniedBack')}</a>
 		</section>
 	{:else}
+		<!-- Bubbled events only, to remember the caret; the form itself is not interactive. -->
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<form
 			bind:this={formEl}
 			method="POST"
 			action="?/save"
 			use:enhance={submitEnhance}
+			oninput={trackCaret}
+			onkeyup={trackCaret}
+			onclick={trackCaret}
 			class="lst-grid"
 		>
 			<!-- What the server stores. Everything the visitor sees is edited below. -->
@@ -702,33 +738,25 @@
 						</div>
 					</header>
 
-					<label class="switch-row">
-						<span class="switch-text">
-							<strong>{tr('listing.showMembers')}</strong>
-							<span>{tr('listing.showMembersDesc')}</span>
-						</span>
-						<input
-							type="checkbox"
+					<div class="switch-row">
+						<Switch
 							name="show_member_count"
 							bind:checked={showMembers}
+							label={tr('listing.showMembers')}
+							description={tr('listing.showMembersDesc')}
 							onchange={() => queueSave()}
 						/>
-						<span class="switch" aria-hidden="true"></span>
-					</label>
+					</div>
 
-					<label class="switch-row">
-						<span class="switch-text">
-							<strong>{tr('listing.nsfw')}</strong>
-							<span>{tr('listing.nsfwDesc')}</span>
-						</span>
-						<input
-							type="checkbox"
+					<div class="switch-row">
+						<Switch
 							name="nsfw"
 							bind:checked={nsfw}
+							label={tr('listing.nsfw')}
+							description={tr('listing.nsfwDesc')}
 							onchange={() => queueSave()}
 						/>
-						<span class="switch" aria-hidden="true"></span>
-					</label>
+					</div>
 				</section>
 			</div>
 
@@ -922,8 +950,8 @@
 	.lst-save {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		padding: 0.4rem 0.8rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 		background: var(--color-surface);
@@ -1031,7 +1059,7 @@
 
 	.lst-status-badge {
 		display: inline-block;
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 		font-size: 0.7rem;
 		font-weight: 700;
 		letter-spacing: 0.08em;
@@ -1068,7 +1096,7 @@
 		border-radius: 999px;
 		background: var(--color-background-alt);
 		overflow: hidden;
-		margin-bottom: 0.9rem;
+		margin-bottom: 1rem;
 	}
 
 	.lst-progress-bar span {
@@ -1090,8 +1118,8 @@
 	.lst-check {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem 0.25rem 0.5rem;
 		border-radius: 999px;
 		border: 1px solid var(--color-border);
 		background: transparent;
@@ -1161,7 +1189,7 @@
 	}
 
 	.lst-card-head h2 {
-		margin: 0 0 0.2rem;
+		margin: 0 0 0.25rem;
 		font-size: 1.05rem;
 	}
 
@@ -1188,7 +1216,7 @@
 		padding: 0;
 		margin-top: 0;
 		/* A legend is not a flex item, so the field's gap does not reach it. */
-		margin-bottom: 0.55rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.lst .field .field-label-row label {
@@ -1218,7 +1246,7 @@
 	.input {
 		width: 100%;
 		box-sizing: border-box;
-		padding: 0.6rem 0.8rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-background-alt);
@@ -1276,8 +1304,8 @@
 		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 0.55rem;
-		padding: 0.55rem 0.75rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-background-alt);
@@ -1315,8 +1343,8 @@
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		padding: 0.45rem;
+		gap: 0.5rem;
+		padding: 0.5rem;
 		border-radius: var(--radius-md);
 		border: 1px solid var(--color-border);
 		background: var(--color-background-alt);
@@ -1328,8 +1356,8 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
-		padding: 0.2rem 0.35rem 0.2rem 0.7rem;
+		gap: 0.25rem;
+		padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--color-primary) 18%, transparent);
 		font-size: 0.82rem;
@@ -1364,20 +1392,20 @@
 		color: var(--color-text);
 		font: inherit;
 		font-size: 0.9rem;
-		padding: 0.25rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 	}
 
 	.ideas {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		align-items: center;
 		font-size: 0.78rem;
 		color: var(--color-text-muted);
 	}
 
 	.idea {
-		padding: 0.2rem 0.65rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: 999px;
 		border: 1px dashed var(--color-border);
 		background: transparent;
@@ -1397,73 +1425,12 @@
 		gap: 0.5rem;
 	}
 
-	/* Switches */
+	/* Switch rows. The control is the shared Switch component. */
 	.switch-row {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.25rem;
-		padding: 0.85rem 1rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background-alt);
-		cursor: pointer;
-	}
-
-	.switch-text {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		font-size: 0.82rem;
-		color: var(--color-text-muted);
-	}
-
-	.switch-text strong {
-		font-size: 0.9rem;
-		color: var(--color-text);
-	}
-
-	.switch-row input {
-		position: absolute;
-		opacity: 0;
-		inset: 0;
-		cursor: pointer;
-	}
-
-	.switch {
-		position: relative;
-		flex-shrink: 0;
-		width: 40px;
-		height: 22px;
-		border-radius: 999px;
-		background: var(--color-border);
-		transition: background 0.15s;
-	}
-
-	.switch::after {
-		content: '';
-		position: absolute;
-		top: 3px;
-		left: 3px;
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		background: var(--color-text);
-		transition: transform 0.15s;
-	}
-
-	.switch-row input:checked ~ .switch {
-		background: var(--color-primary);
-	}
-
-	.switch-row input:checked ~ .switch::after {
-		transform: translateX(18px);
-	}
-
-	.switch-row:has(input:focus-visible) {
-		outline: 2px solid var(--color-primary);
-		outline-offset: 2px;
 	}
 
 	/* Buttons */
@@ -1472,7 +1439,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0.55rem 1.1rem;
+		padding: 0.5rem 1rem;
 		border-radius: var(--radius-md);
 		font: inherit;
 		font-size: 0.88rem;
@@ -1503,7 +1470,7 @@
 	}
 
 	.small {
-		padding: 0.35rem 0.8rem;
+		padding: 0.25rem 0.75rem;
 		font-size: 0.82rem;
 	}
 
@@ -1518,7 +1485,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		align-items: center;
-		padding: 0.8rem 1rem;
+		padding: 0.75rem 1rem;
 		border-radius: var(--radius-md);
 		border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 		background: color-mix(in srgb, var(--color-primary) 9%, transparent);
@@ -1528,7 +1495,7 @@
 	.lst-draft div:first-child {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 	}
 
 	.lst-draft span {
@@ -1566,7 +1533,7 @@
 	}
 
 	.pv-tabs button {
-		padding: 0.25rem 0.8rem;
+		padding: 0.25rem 0.75rem;
 		border: 0;
 		border-radius: 999px;
 		background: transparent;
@@ -1622,8 +1589,8 @@
 	.pv-page-top {
 		display: flex;
 		align-items: flex-start;
-		gap: 0.7rem;
-		margin-top: -22px;
+		gap: 0.75rem;
+		margin-top: -24px;
 		/* Paint above the banner, which is positioned. */
 		position: relative;
 		z-index: 1;
@@ -1686,7 +1653,7 @@
 	}
 
 	.pv-headline {
-		margin: 0.8rem 0 0.6rem;
+		margin: 0.75rem 0 0.5rem;
 		font-size: 0.88rem;
 		line-height: 1.45;
 	}
@@ -1706,11 +1673,11 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 
 	.pv-tags li {
-		padding: 0.1rem 0.55rem;
+		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		background: var(--color-background-alt);
 		color: var(--color-text-muted);
@@ -1729,7 +1696,7 @@
 	.pv-stats {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.6rem;
+		gap: 0.5rem;
 		font-size: 0.74rem;
 		color: var(--color-text-muted);
 	}
@@ -1737,7 +1704,7 @@
 	.pv-stats span {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 
 	.d {
@@ -1756,7 +1723,7 @@
 	}
 
 	.pv-nsfw {
-		padding: 0 0.35rem;
+		padding: 0 0.25rem;
 		border-radius: 4px;
 		background: var(--color-danger-soft);
 		color: var(--color-danger);
@@ -1772,11 +1739,11 @@
 	}
 
 	.pv-page-top .pv-join {
-		margin-top: 0.15rem;
+		margin-top: 0.125rem;
 	}
 
 	.pv-join {
-		padding: 0.3rem 0.85rem;
+		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
@@ -1785,14 +1752,14 @@
 	}
 
 	.pv-page-body {
-		padding: 0 1.1rem 1.1rem;
+		padding: 0 1rem 1rem;
 	}
 
 	.pv-statbox {
 		display: flex;
 		gap: 1.5rem;
 		margin: 0.5rem 0 1rem;
-		padding: 0.7rem 0.9rem;
+		padding: 0.75rem 1rem;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		background: var(--color-background-alt);
@@ -1811,7 +1778,7 @@
 	}
 
 	.pv-page-body h3 {
-		margin: 0.5rem 0 0.35rem;
+		margin: 0.5rem 0 0.25rem;
 		font-size: 0.72rem;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
@@ -1819,7 +1786,7 @@
 	}
 
 	.pv-about {
-		margin: 0 0 0.9rem;
+		margin: 0 0 1rem;
 		font-size: 0.85rem;
 		line-height: 1.55;
 		white-space: pre-wrap;
@@ -1827,7 +1794,7 @@
 	}
 
 	.pv-note {
-		margin: 0.6rem 0 0;
+		margin: 0.5rem 0 0;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
 	}

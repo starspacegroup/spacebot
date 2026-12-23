@@ -13,6 +13,17 @@
 	let showLogs = $state(false);
 	let syncing = $state(false);
 	let processingId = $state(null);
+	// What the switch should show right now, per command id, while a save is in flight: the
+	// switch moves at once and the track pulses until the server has answered.
+	const optimistic = $state<Record<string, boolean>>({});
+	const isOn = (c: { id: string | number; enabled: any; name?: string }) =>
+		// A command every server keeps is on, whatever its stored flag says.
+		alwaysEnabled.includes(String(c.name))
+			? true
+			: String(c.id) in optimistic
+				? optimistic[String(c.id)]
+				: !!c.enabled;
+	const isPending = (c: { id: string | number }) => String(c.id) in optimistic;
 	// Built-ins a server cannot turn off. The server refuses the write too; this
 	// is so the dashboard does not offer a toggle that springs back.
 	const alwaysEnabled = ALWAYS_ENABLED_BUILT_INS;
@@ -320,7 +331,7 @@
 			<div class="command-grid">
 				{#each data.commands as command}
 					{@const actionInfo = getActionInfo(command.action_type)}
-					<div class="command-card {command.enabled ? '' : 'disabled'}">
+					<div class="command-card {isOn(command) ? '' : 'disabled'}">
 						<div class="command-header">
 							<div class="command-name-row">
 								<span class="command-slash">/</span>
@@ -331,13 +342,18 @@
 								action="?/toggle"
 								use:enhance={() => {
 									processingId = command.id;
+									optimistic[String(command.id)] = !isOn(command);
 									return async ({ result }) => {
-										processingId = null;
 										if (result.type === 'success') {
 											await invalidateAll();
 										} else if (result.type === 'failure') {
 											form = result.data as any;
+										} else {
+											toast.error(tr('commands.toggleFailed'));
 										}
+										// Reload first (on success), then let go of the guess: it is never left showing a lie.
+										delete optimistic[String(command.id)];
+										processingId = null;
 									};
 								}}
 							>
@@ -346,8 +362,15 @@
 								<input type="hidden" name="enabled" value={!command.enabled} />
 								<button
 									type="submit"
-									class="toggle-btn {command.enabled ? 'enabled' : ''}"
-									title={command.enabled
+									class="toggle-btn {isOn(command) ? 'enabled' : ''} {isPending(
+										command
+									)
+										? 'pending'
+										: ''}"
+									role="switch"
+									aria-checked={isOn(command)}
+									aria-busy={isPending(command)}
+									title={isOn(command)
 										? tr('commands.disable')
 										: tr('commands.enable')}
 									disabled={processingId === command.id}
@@ -455,134 +478,156 @@
 	</section>
 
 	<!-- Built-in Commands -->
-	{#if data.builtInCommands?.length > 0}
-		<section class="builtin-commands">
-			<h2 class="section-title">{tr('commands.builtinTitle')}</h2>
-			<p class="builtin-hint">{tr('commands.builtinHint')}</p>
-			<div class="command-grid">
-				{#each data.builtInCommands as command}
-					{@const actionInfo = getActionInfo(command.action_type)}
-					<div class="command-card builtin {command.enabled ? '' : 'disabled'}">
-						<div class="command-header">
-							<div class="command-name-row">
-								<span class="command-slash">/</span>
-								<span class="command-name">{command.name}</span>
-							</div>
-							<div class="builtin-header-actions">
-								<span class="builtin-badge">{tr('commands.builtinBadge')}</span>
-								{#if alwaysEnabled.includes(command.name)}
-									<span
-										class="builtin-badge always-on"
-										title="Every server keeps this one — it is how members find out what the bot can do."
-									>
-										Always on
-									</span>
-								{:else}
-									<form
-										method="POST"
-										action="?/toggle"
-										use:enhance={() => {
-											processingId = command.id;
-											return async ({ result }) => {
-												processingId = null;
-												if (result.type === 'success') {
-													await invalidateAll();
-												} else if (result.type === 'failure') {
-													form = result.data as any;
-												}
-											};
-										}}
-									>
-										<input type="hidden" name="id" value={command.id} />
-										<input
-											type="hidden"
-											name="guild_id"
-											value={selectedGuildId}
-										/>
-										<input type="hidden" name="is_built_in" value="true" />
-										<input
-											type="hidden"
-											name="enabled"
-											value={!command.enabled}
-										/>
-										<button
-											type="submit"
-											class="toggle-btn {command.enabled ? 'enabled' : ''}"
-											title={command.enabled
-												? tr('commands.disableForServer')
-												: tr('commands.enableForServer')}
-											disabled={processingId === command.id}
-										>
-											<span class="toggle-track">
-												<span class="toggle-thumb"></span>
-											</span>
-										</button>
-									</form>
-								{/if}
-							</div>
-						</div>
-						<div class="command-body">
-							<p class="command-description">{command.description}</p>
-
-							{#if command.options && command.options.length > 0}
-								<div class="command-options">
-									<span class="options-label">{tr('commands.optionsLabel')}</span>
-									{#each command.options as option}
-										<span class="option-tag" class:required={option.required}>
-											{option.name}
-											{#if option.required}<span class="required-star">*</span
-												>{/if}
-										</span>
-									{/each}
-								</div>
-							{/if}
-
-							<div class="command-config">
-								<div class="config-item">
-									<span class="config-icon">{actionInfo.icon}</span>
-									<span class="config-label">{actionInfo.name}</span>
-								</div>
-								<div class="config-item">
-									<span class="config-icon"
-										>{command.ephemeral_option
-											? '⚙️'
-											: command.ephemeral
-												? '👁️'
-												: '📢'}</span
-									>
-									<span class="config-label"
-										>{command.ephemeral_option
-											? tr('commands.perOption')
-											: command.ephemeral
-												? tr('commands.private')
-												: tr('commands.public')}</span
-									>
-								</div>
-							</div>
-						</div>
-
-						<div class="command-footer">
-							<div class="command-stats">
-								<span class="stat" title={tr('commands.timesUsed')}>
-									🔄 {command.use_count || 0}
+	{#snippet builtinCard(command)}
+		{@const actionInfo = getActionInfo(command.action_type)}
+		<div class="command-card builtin {isOn(command) ? '' : 'disabled'}">
+			<div class="command-header">
+				<div class="command-name-row">
+					<span class="command-slash">/</span>
+					<span class="command-name">{command.name}</span>
+				</div>
+				<div class="builtin-header-actions">
+					<span class="builtin-badge">{tr('commands.builtinBadge')}</span>
+					{#if alwaysEnabled.includes(command.name)}
+						<span
+							class="builtin-badge always-on"
+							title="Every server keeps this one — it is how members find out what the bot can do."
+						>
+							Always on
+						</span>
+					{:else}
+						<form
+							method="POST"
+							action="?/toggle"
+							use:enhance={() => {
+								processingId = command.id;
+								optimistic[String(command.id)] = !isOn(command);
+								return async ({ result }) => {
+									if (result.type === 'success') {
+										await invalidateAll();
+									} else if (result.type === 'failure') {
+										form = result.data as any;
+									} else {
+										toast.error(tr('commands.toggleFailed'));
+									}
+									// Reload first (on success), then let go of the guess: it is never left showing a lie.
+									delete optimistic[String(command.id)];
+									processingId = null;
+								};
+							}}
+						>
+							<input type="hidden" name="id" value={command.id} />
+							<input type="hidden" name="guild_id" value={selectedGuildId} />
+							<input type="hidden" name="is_built_in" value="true" />
+							<input type="hidden" name="enabled" value={!command.enabled} />
+							<button
+								type="submit"
+								class="toggle-btn {isOn(command) ? 'enabled' : ''} {isPending(
+									command
+								)
+									? 'pending'
+									: ''}"
+								role="switch"
+								aria-checked={isOn(command)}
+								aria-busy={isPending(command)}
+								title={isOn(command)
+									? tr('commands.disableForServer')
+									: tr('commands.enableForServer')}
+								disabled={processingId === command.id}
+							>
+								<span class="toggle-track">
+									<span class="toggle-thumb"></span>
 								</span>
-								<span class="stat" title={tr('commands.lastUsed')}>
-									🕐 {formatRelativeTime(command.last_used_at)}
-								</span>
-							</div>
-							<div class="command-actions">
-								<a
-									href="/admin/{selectedGuildId}/commands/{command.id}?builtin=true"
-									class="btn btn-sm btn-secondary"
-								>
-									🔐 {tr('commands.permissions')}
-								</a>
-							</div>
-						</div>
-					</div>
-				{/each}
+							</button>
+						</form>
+					{/if}
+				</div>
 			</div>
-		</section>
+			<div class="command-body">
+				<p class="command-description">{command.description}</p>
+
+				{#if command.options && command.options.length > 0}
+					<div class="command-options">
+						<span class="options-label">{tr('commands.optionsLabel')}</span>
+						{#each command.options as option}
+							<span class="option-tag" class:required={option.required}>
+								{option.name}
+								{#if option.required}<span class="required-star">*</span>{/if}
+							</span>
+						{/each}
+					</div>
+				{/if}
+
+				<div class="command-config">
+					<div class="config-item">
+						<span class="config-icon">{actionInfo.icon}</span>
+						<span class="config-label">{actionInfo.name}</span>
+					</div>
+					<div class="config-item">
+						<span class="config-icon"
+							>{command.ephemeral_option
+								? '⚙️'
+								: command.ephemeral
+									? '👁️'
+									: '📢'}</span
+						>
+						<span class="config-label"
+							>{command.ephemeral_option
+								? tr('commands.perOption')
+								: command.ephemeral
+									? tr('commands.private')
+									: tr('commands.public')}</span
+						>
+					</div>
+				</div>
+			</div>
+
+			<div class="command-footer">
+				<div class="command-stats">
+					<span class="stat" title={tr('commands.timesUsed')}>
+						🔄 {command.use_count || 0}
+					</span>
+					<span class="stat" title={tr('commands.lastUsed')}>
+						🕐 {formatRelativeTime(command.last_used_at)}
+					</span>
+				</div>
+				<div class="command-actions">
+					<a
+						href="/admin/{selectedGuildId}/commands/{command.id}?builtin=true"
+						class="btn btn-sm btn-secondary"
+					>
+						🔐 {tr('commands.permissions')}
+					</a>
+				</div>
+			</div>
+		</div>
+	{/snippet}
+
+	{#if data.builtInCommands?.length > 0}
+		{@const optional = data.builtInCommands.filter((c) => !alwaysEnabled.includes(c.name))}
+		{@const required = data.builtInCommands.filter((c) => alwaysEnabled.includes(c.name))}
+		{#if optional.length > 0}
+			<section class="builtin-commands">
+				<h2 class="section-title">{tr('commands.builtinTitle')}</h2>
+				<p class="builtin-hint">{tr('commands.builtinHint')}</p>
+				<div class="command-grid">
+					{#each optional as command (command.id)}
+						{@render builtinCard(command)}
+					{/each}
+				</div>
+			</section>
+		{/if}
+		{#if required.length > 0}
+			<section class="builtin-commands">
+				<h2 class="section-title">{tr('commands.alwaysOnTitle')}</h2>
+				<p class="builtin-hint">{tr('commands.alwaysOnHint')}</p>
+				<div class="command-grid">
+					{#each required as command (command.id)}
+						{@render builtinCard(command)}
+					{/each}
+				</div>
+			</section>
+		{/if}
 	{/if}
 </div>
 
@@ -736,7 +781,7 @@
 
 	.builtin-badge {
 		font-size: 0.7rem;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--accent-color, #5865f2);
 		color: var(--color-fixed-text-bright);
 		border-radius: 4px;
@@ -832,6 +877,27 @@
 		transition: transform 0.2s;
 	}
 
+	.toggle-btn.pending .toggle-track {
+		animation: toggle-pulse 1s ease-in-out infinite;
+	}
+
+	.toggle-btn.pending {
+		cursor: progress;
+	}
+
+	@keyframes toggle-pulse {
+		50% {
+			opacity: 0.55;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toggle-btn.pending .toggle-track {
+			animation: none;
+			opacity: 0.6;
+		}
+	}
+
 	.toggle-btn.enabled .toggle-thumb {
 		transform: translateX(20px);
 	}
@@ -883,7 +949,7 @@
 	.config-item {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.25rem 0.5rem;
 		background: var(--bg-tertiary, #36393f);
 		border-radius: 4px;
@@ -1038,7 +1104,7 @@
 	.log-detail-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.375rem;
+		gap: 0.5rem;
 	}
 
 	.log-detail-json {

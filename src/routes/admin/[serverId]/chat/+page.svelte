@@ -914,7 +914,7 @@
 		border: none;
 		color: var(--color-text-secondary);
 		cursor: pointer;
-		padding: 0.35rem;
+		padding: 0.25rem;
 		border-radius: var(--radius-md, 0.375rem);
 	}
 
@@ -929,7 +929,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
-		padding: 0.6rem 1rem;
+		padding: 0.5rem 1rem;
 		background: var(--color-primary-button);
 		color: var(--color-primary-button-text);
 		border: none;
@@ -954,7 +954,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.75rem 0.5rem 0.35rem;
+		padding: 0.75rem 0.5rem 0.25rem;
 	}
 
 	.sidebar-divider span {
@@ -992,8 +992,8 @@
 		flex: 1;
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
-		padding: 0.6rem 0.65rem;
+		gap: 0.5rem;
+		padding: 0.5rem 0.75rem;
 		background: none;
 		border: none;
 		border-radius: var(--radius-md, 0.375rem);
@@ -1049,7 +1049,7 @@
 	.session-actions {
 		display: flex;
 		gap: 2px;
-		padding-right: 0.35rem;
+		padding-right: 0.25rem;
 		opacity: 0;
 		transition: opacity 0.15s;
 	}
@@ -1059,7 +1059,7 @@
 		border: none;
 		color: var(--color-text-secondary);
 		cursor: pointer;
-		padding: 0.3rem;
+		padding: 0.25rem;
 		border-radius: var(--radius-sm, 0.25rem);
 		display: flex;
 		align-items: center;
@@ -1076,12 +1076,12 @@
 
 	.rename-form {
 		flex: 1;
-		padding: 0.3rem;
+		padding: 0.25rem;
 	}
 
 	.rename-input {
 		width: 100%;
-		padding: 0.4rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-primary);
 		border-radius: var(--radius-sm, 0.25rem);
 		background: var(--color-surface);
@@ -1102,7 +1102,7 @@
 		color: var(--color-text-secondary);
 		text-decoration: none;
 		font-size: 0.8rem;
-		padding: 0.4rem 0.5rem;
+		padding: 0.5rem 0.5rem;
 		border-radius: var(--radius-md, 0.375rem);
 		transition: all 0.1s;
 	}
@@ -1131,7 +1131,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.65rem 1rem;
+		padding: 0.75rem 1rem;
 		border-bottom: 1px solid var(--color-border);
 		background: var(--color-surface);
 		flex-shrink: 0;
@@ -1143,7 +1143,7 @@
 	.chat-meta-bar {
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		padding: 0.5rem 1rem;
 		border-bottom: 1px solid var(--color-border);
 		background: var(--color-bg, var(--color-surface));
@@ -1154,7 +1154,7 @@
 	.meta-chip {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: var(--radius-full, 999px);
 		font-size: 0.7rem;
 		font-weight: 600;
@@ -1166,7 +1166,7 @@
 	.meta-note {
 		font-size: 0.7rem;
 		color: var(--color-text-secondary);
-		margin-left: 0.2rem;
+		margin-left: 0.25rem;
 	}
 
 	.menu-btn {
@@ -1175,7 +1175,7 @@
 		border: none;
 		color: var(--color-text-secondary);
 		cursor: pointer;
-		padding: 0.35rem;
+		padding: 0.25rem;
 		border-radius: var(--radius-md, 0.375rem);
 	}
 
@@ -1202,7 +1202,7 @@
 	.chat-header-sub {
 		font-size: 12px;
 		color: var(--color-text-secondary);
-		margin: 0.1rem 0 0;
+		margin: 0.125rem 0 0;
 		line-height: 1.2;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1214,7 +1214,7 @@
 		border: 1px solid var(--color-border);
 		color: var(--color-text-secondary);
 		cursor: pointer;
-		padding: 0.4rem;
+		padding: 0.5rem;
 		border-radius: var(--radius-md, 0.375rem);
 		display: flex;
 		align-items: center;
@@ -1255,7 +1255,7 @@
 		padding: 0.75rem 1rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.125rem;
 	}
 
 	/* Loading */
@@ -1289,18 +1289,18 @@
 
 	.chat-empty-icon {
 		font-size: 2.5rem;
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.5rem;
 	}
 	.chat-empty h3 {
 		color: var(--color-text);
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.5rem;
 		font-size: 1.1rem;
 	}
 	.chat-empty p {
 		color: var(--color-text-secondary);
 		max-width: 400px;
 		line-height: 1.5;
-		margin-bottom: 0.9rem;
+		margin-bottom: 1rem;
 		font-size: 0.9rem;
 	}
 
@@ -1315,7 +1315,7 @@
 		background: var(--color-surface-elevated);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md, 0.5rem);
-		padding: 0.5rem 0.85rem;
+		padding: 0.5rem 0.75rem;
 		font-size: 0.8rem;
 		color: var(--color-text);
 		cursor: pointer;
@@ -1332,7 +1332,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		margin: 0.75rem 0 0.35rem;
+		margin: 0.75rem 0 0.25rem;
 	}
 
 	.date-divider::before,
@@ -1355,8 +1355,8 @@
 	/* Messages */
 	.message {
 		display: flex;
-		gap: 0.65rem;
-		padding: 0.45rem 0;
+		gap: 0.75rem;
+		padding: 0.5rem 0;
 	}
 
 	.message-avatar {
@@ -1404,8 +1404,8 @@
 	.message-meta {
 		display: flex;
 		align-items: baseline;
-		gap: 0.4rem;
-		margin-bottom: 0.1rem;
+		gap: 0.5rem;
+		margin-bottom: 0.125rem;
 	}
 
 	.message-author {
@@ -1445,7 +1445,7 @@
 	.typing-dots {
 		display: inline-flex;
 		gap: 4px;
-		padding: 0.3rem 0;
+		padding: 0.25rem 0;
 	}
 
 	.typing-dots span {
@@ -1482,7 +1482,7 @@
 		bottom: 0;
 		z-index: 20;
 		border-top: 1px solid var(--color-border);
-		padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
+		padding: 0.75rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
 		background: var(--color-surface);
 		flex-shrink: 0;
 	}
@@ -1494,7 +1494,7 @@
 		background: var(--color-bg, var(--color-surface));
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg, 0.75rem);
-		padding: 0.45rem 0.65rem;
+		padding: 0.5rem 0.75rem;
 		transition: border-color 0.15s ease;
 	}
 
@@ -1511,7 +1511,7 @@
 		font-family: inherit;
 		resize: none;
 		outline: none;
-		padding: 0.2rem 0;
+		padding: 0.25rem 0;
 		min-height: 1.4em;
 		max-height: 84px;
 		line-height: 1.4;
@@ -1548,7 +1548,7 @@
 		text-align: center;
 		font-size: 11px;
 		color: var(--color-text-light);
-		margin: 0.3rem 0 0;
+		margin: 0.25rem 0 0;
 	}
 
 	/* Keep composer visible under oversized fonts / short viewports */
@@ -1562,7 +1562,7 @@
 		}
 
 		.chat-header {
-			padding: 0.45rem 0.75rem;
+			padding: 0.5rem 0.75rem;
 			min-height: 44px;
 		}
 
@@ -1571,7 +1571,7 @@
 		}
 
 		.chat-input-area {
-			padding: 0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
+			padding: 0.5rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom));
 		}
 
 		.chat-disclaimer {
@@ -1593,7 +1593,7 @@
 		}
 
 		.new-chat-header-btn {
-			padding: 0.3rem;
+			padding: 0.25rem;
 		}
 
 		.chat-header-info h1 {
@@ -1655,7 +1655,7 @@
 		}
 
 		.chat-meta-bar {
-			padding: 0.45rem 0.75rem;
+			padding: 0.5rem 0.75rem;
 		}
 
 		.meta-note {

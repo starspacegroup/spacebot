@@ -5,6 +5,7 @@
 	 * Mobile-first responsive design with drag-and-drop reordering
 	 */
 	import ActionFlowBuilder from './ActionFlowBuilder.svelte';
+	import Switch from './Switch.svelte';
 
 	let {
 		value = $bindable([]),
@@ -403,20 +404,17 @@
 										</div>
 									{/if}
 									<div class="config-field">
-										<label class="checkbox-label">
-											<input
-												type="checkbox"
-												checked={btn.disabled || false}
-												onchange={(e) =>
-													updateButton(
-														rowIndex,
-														btnIndex,
-														'disabled',
-														(e.target as HTMLInputElement).checked
-													)}
-											/>
-											<span>Disabled</span>
-										</label>
+										<Switch
+											checked={btn.disabled || false}
+											label="Disabled"
+											onchange={(checked) =>
+												updateButton(
+													rowIndex,
+													btnIndex,
+													'disabled',
+													checked
+												)}
+										/>
 									</div>
 								</div>
 
@@ -500,12 +498,12 @@
 
 	.preview-row {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.25rem;
 		flex-wrap: wrap;
 	}
 
 	.preview-btn {
-		padding: 0.35rem 0.75rem;
+		padding: 0.25rem 0.75rem;
 		border: none;
 		border-radius: 0.25rem;
 		font-size: 0.8rem;
@@ -513,7 +511,7 @@
 		cursor: default;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		transition: opacity 0.15s;
 		line-height: 1.3;
 	}
@@ -634,7 +632,7 @@
 		cursor: grab;
 		color: var(--color-text-light);
 		font-size: 0.85rem;
-		padding: 0.2rem;
+		padding: 0.25rem;
 		user-select: none;
 		touch-action: none;
 	}
@@ -644,7 +642,7 @@
 	}
 
 	.button-chip {
-		padding: 0.25rem 0.6rem;
+		padding: 0.25rem 0.5rem;
 		border-radius: 0.25rem;
 		font-size: 0.8rem;
 		font-weight: 500;
@@ -667,7 +665,7 @@
 		cursor: pointer;
 		font-size: 0.75rem;
 		color: var(--color-text-muted);
-		padding: 0.2rem 0.35rem;
+		padding: 0.25rem 0.25rem;
 		border-radius: 0.2rem;
 		transition: all 0.15s;
 	}
@@ -724,7 +722,7 @@
 
 	.config-field input[type='text'],
 	.config-field input[type='url'] {
-		padding: 0.4rem 0.6rem;
+		padding: 0.5rem 0.5rem;
 		border: 1px solid var(--color-border);
 		border-radius: 0.35rem;
 		background: var(--color-surface);
@@ -751,7 +749,7 @@
 	}
 
 	.style-option {
-		padding: 0.2rem 0.5rem;
+		padding: 0.25rem 0.5rem;
 		border: 2px solid transparent;
 		border-radius: 0.25rem;
 		font-size: 0.7rem;
@@ -770,14 +768,6 @@
 	}
 
 	/* Checkbox */
-	.checkbox-label {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.85rem;
-		cursor: pointer;
-	}
-
 	/* Button Actions Section */
 	.button-actions-section {
 		margin-top: 0.75rem;

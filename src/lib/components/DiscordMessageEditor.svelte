@@ -916,7 +916,7 @@
 	}
 
 	.compact-dropdown .dropdown-item {
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 	}
 
 	.format-icon {
@@ -1006,7 +1006,7 @@
 	.variable-category-name {
 		display: flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.5rem;
 		padding: 0.5rem 0.75rem 0.25rem;
 		color: var(--color-text-secondary, #b9bbbe);
 		font-size: 0.7rem;
@@ -1024,7 +1024,7 @@
 		flex-direction: row;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0.75rem;
+		padding: 0.5rem 0.75rem;
 		border-radius: 4px;
 		flex-wrap: wrap;
 	}
@@ -1157,7 +1157,7 @@
 	}
 
 	.preview-content :global(.preview-code) {
-		padding: 0.1rem 0.3rem;
+		padding: 0.125rem 0.25rem;
 		background: var(--color-surface, #2f3136);
 		border-radius: 3px;
 		font-family: 'Consolas', 'Monaco', monospace;
@@ -1261,7 +1261,7 @@
 	}
 
 	.preview-content :global(.preview-variable) {
-		padding: 0.1rem 0.3rem;
+		padding: 0.125rem 0.25rem;
 		background: rgba(88, 101, 242, 0.2);
 		border-radius: 3px;
 		color: var(--color-primary, #5865f2);
@@ -1311,7 +1311,7 @@
 
 	.editor-help kbd {
 		display: inline-block;
-		padding: 0.1rem 0.3rem;
+		padding: 0.125rem 0.25rem;
 		background: var(--color-surface, #2f3136);
 		border-radius: 3px;
 		font-family: 'Consolas', 'Monaco', monospace;
