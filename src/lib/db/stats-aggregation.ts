@@ -1656,22 +1656,23 @@ ${guildFilter}
 		// Voice time from sessionsoverlapping the current hour.
 		// Include sessions that started in previous hours and continued into this one,
 		// while still capping to a 24h lookback to avoid stale orphaned sessions.
+		// An open session always counts: at exactly HH:00:00 "now" is not after the hour start.
 		const voiceStats = await db
 			.prepare(
 				`
-      SELECT 
+      SELECT
         COUNT(DISTINCT user_id) as unique_users,
         COALESCE(SUM(
           CAST(
-            (julianday(MIN(COALESCE(left_at, datetime('now')), datetime('now'))) - 
-             julianday(MAX(joined_at, strftime('%Y-%m-%d %H:00:00', 'now')))) 
-            * 86400 
+            (julianday(MIN(COALESCE(left_at, datetime('now')), datetime('now'))) -
+             julianday(MAX(joined_at, strftime('%Y-%m-%d %H:00:00', 'now'))))
+            * 86400
           AS INTEGER)
         ), 0) as total_seconds
       FROM voice_sessions
       WHERE joined_at < datetime('now')
         AND joined_at >= datetime('now', '-24 hours')
-        AND COALESCE(left_at, datetime('now')) > strftime('%Y-%m-%d %H:00:00', 'now')
+        AND (left_at IS NULL OR left_at > strftime('%Y-%m-%d %H:00:00', 'now'))
         AND joined_at < datetime('now')
         ${guildFilter}
     `

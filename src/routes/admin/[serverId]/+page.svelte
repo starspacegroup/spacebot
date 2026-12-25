@@ -458,7 +458,8 @@
 											src="/logo.webp"
 											alt=""
 											class="inline-logo"
-										/>{:else if item.iconHtml}<!-- eslint-disable-next-line svelte/no-at-html-tags -- item.iconHtml is a trusted constant from dashboard-guide.ts -->{@html item.iconHtml}{:else}{item.icon}{/if}
+										/>{:else if item.iconHtml}<!-- eslint-disable-next-line svelte/no-at-html-tags -- item.iconHtml is a trusted constant from dashboard-guide.ts -->
+										{@html item.iconHtml}{:else}{item.icon}{/if}
 								</span>
 								<span class="link-info">
 									<span class="link-title">{tr(`adash.links.${item.id}`)}</span>

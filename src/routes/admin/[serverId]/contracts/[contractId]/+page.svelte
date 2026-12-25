@@ -101,7 +101,7 @@
 
 	const done =
 		() =>
-		async ({ result, update }: any) => {
+		async ({ result }: any) => {
 			if (result.type === 'redirect') return (window.location.href = result.location);
 			const d = result.data ?? {};
 			if (result.type === 'success') {

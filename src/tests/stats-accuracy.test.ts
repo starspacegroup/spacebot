@@ -88,6 +88,17 @@ describe('the hour in progress', () => {
 		expect(today.totalMinutes).toBeGreaterThanOrEqual(0);
 		expect(today.peakConcurrent).toBeGreaterThanOrEqual(1);
 	});
+
+	it('a visit in progress still counts in the first second of an hour', async () => {
+		const { db, session } = setup();
+		await session('u1', 130, null);
+		// SQLite's clock, held at exactly HH:00:00.
+		const onTheHour = {
+			prepare: (query: string) => db.prepare(query.replaceAll("'now'", `'${thisHour()}'`)),
+		};
+		const rows = await getVoiceActivityChart(onTheHour, G, '7d', null);
+		expect(rows[rows.length - 1].peakConcurrent).toBe(1);
+	});
 });
 
 describe('message chart', () => {
