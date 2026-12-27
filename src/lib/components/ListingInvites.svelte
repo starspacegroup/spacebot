@@ -117,7 +117,7 @@
 		{/if}
 
 		<div class="new">
-			<select class="input" bind:value={channelId} aria-label={tr('listing.invitesChannel')}>
+			<select bind:value={channelId} aria-label={tr('listing.invitesChannel')}>
 				<option value="">{tr('listing.invitesAnyChannel')}</option>
 				{#each channels as channel (channel.id)}
 					<option value={channel.id}>#{channel.name}</option>
@@ -220,7 +220,23 @@
 	.what span {
 		color: var(--color-text-secondary);
 	}
+	select {
+		min-width: 14rem;
+		max-width: 100%;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-background-alt);
+		color: var(--color-text);
+		font: inherit;
+		padding: var(--space-2) var(--space-3);
+		cursor: pointer;
+	}
+	select:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 1px;
+	}
 	.act {
+		font: inherit;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
 		background: transparent;
