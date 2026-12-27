@@ -77,8 +77,8 @@ export interface BotInvite {
 	url: string;
 	channelId: string | null;
 	channelName: string | null;
-	/** People who joined through this link. */
-	uses: number;
+	/** People who joined through this link. Null when Discord does not say. */
+	uses: number | null;
 	createdAt: string | null;
 	/** Null for a link that never expires. */
 	expiresAt: string | null;
@@ -145,7 +145,7 @@ function toBotInvite(i: any): BotInvite {
 		url: inviteUrlFromCode(i.code)!,
 		channelId: i.channel?.id ?? null,
 		channelName: i.channel?.name ?? null,
-		uses: Number(i.uses || 0),
+		uses: typeof i.uses === 'number' ? i.uses : null,
 		createdAt: i.created_at ?? null,
 		expiresAt:
 			maxAge > 0 && !Number.isNaN(created)

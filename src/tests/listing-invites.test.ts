@@ -14,7 +14,6 @@ vi.mock('$lib/discord/guilds.js', () => ({
 	verifyGuildAdmin: async () => ({ authorized: h.admin.authorized, guild: {} }),
 	hasFullAdminPermission: () => h.admin.full,
 }));
-vi.mock('$lib/db/server-listings.js', () => ({ getGuildListing: async () => h.listing }));
 vi.mock('$lib/db/guild-metadata.js', () => ({ getGuildMetadata: async () => null }));
 vi.mock('$lib/server/rate-limit.js', () => ({ consumeQuota: async () => true }));
 
@@ -114,7 +113,12 @@ describe('the invite endpoint', () => {
 				DISCORD_BOT_TOKEN: 't',
 				DB: {
 					prepare: () => ({
-						bind: () => ({ first: async () => ({ total: 9, recent: 4 }) }),
+						bind: () => ({
+							first: async () => {
+								if (h.listing === null) throw new Error('db down');
+								return { total: 9, recent: 4, ...h.listing };
+							},
+						}),
 					}),
 				},
 			},
@@ -141,6 +145,12 @@ describe('the invite endpoint', () => {
 		expect(body.invites.map((i: any) => i.code)).toEqual(['ours']);
 		expect(body.channels).toEqual([{ id: `c${G}`, name: 'welcome' }]);
 		expect(body.presses).toEqual({ total: 9, recent: 4 });
+	});
+
+	it('deletes nothing when the listing cannot be read', async () => {
+		h.listing = null;
+		expect((await DELETE(event({ code: 'ours' }))).status).toBe(503);
+		expect(writes).toEqual([]);
 	});
 
 	it('keeps the invite the listing uses', async () => {

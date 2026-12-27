@@ -7,7 +7,7 @@
 		code: string;
 		url: string;
 		channelName: string | null;
-		uses: number;
+		uses: number | null;
 		createdAt: string | null;
 		expiresAt: string | null;
 	}
@@ -137,7 +137,7 @@
 						>
 						<span>
 							{invite.channelName ? `#${invite.channelName} · ` : ''}
-							{tr('listing.invitesUses', { count: invite.uses })}
+							{tr('listing.invitesUses', { count: invite.uses ?? '?' })}
 							{invite.createdAt ? ` · ${day(invite.createdAt)}` : ''}
 							{invite.expiresAt
 								? ` · ${tr('listing.invitesExpires', { date: day(invite.expiresAt) })}`

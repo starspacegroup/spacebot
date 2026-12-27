@@ -18,7 +18,6 @@ import {
 	revokeBotInvite,
 } from '$lib/discord/invites.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
-import { getGuildListing } from '$lib/db/server-listings.js';
 import { requireListingAdmin } from '$lib/server/listing-assist-auth.js';
 import { consumeQuota } from '$lib/server/rate-limit.js';
 import { log } from '$lib/db/logger.js';
@@ -110,8 +109,21 @@ export async function DELETE(event: any) {
 
 	const body = await event.request.json().catch(() => ({}));
 	const code = String(body?.code || '');
-	const listing = db ? await getGuildListing(db, serverId!) : null;
-	if (code && String(listing?.invite_url || '').endsWith(`/${code}`)) {
+	// Read directly: a failed read must refuse the delete, not look like "no listing".
+	let saved = '';
+	try {
+		const row = await db
+			.prepare('SELECT invite_url FROM guild_listings WHERE guild_id = ?')
+			.bind(serverId)
+			.first();
+		saved = String(row?.invite_url || '');
+	} catch {
+		return json(
+			{ error: 'Could not check which invite the listing uses. Try again.' },
+			{ status: 503 }
+		);
+	}
+	if (code && saved.endsWith(`/${code}`)) {
 		return json(
 			{ error: 'The server browser uses this invite. Choose another one first.' },
 			{ status: 409 }

@@ -332,6 +332,8 @@
 		draftPending = false;
 		draftBackup = null;
 		saveState = 'idle';
+		// An invite chosen while the draft was pending still has to be saved.
+		if (invite !== (data.listing?.invite_url || '')) queueSave();
 	}
 
 	function takeInvite(url: string) {
