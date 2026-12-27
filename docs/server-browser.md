@@ -63,21 +63,23 @@ call), so a failed parse retries once with a blunter instruction before giving u
 Requests are capped per guild (10 per 10 minutes) via `consumeQuota`, independent of the
 global `RATE_LIMIT_ENABLED` flag, because completions cost money.
 
-### Generate invite
+### Invites made by SpaceBot
 
-**Generate invite** (`POST /api/admin/[serverId]/listing/invite`) has the bot produce a
-permanent invite, so the Join button can't be broken by an admin pasting a 7-day link. It
-prefers what already exists before creating anything:
+The invite card lists every invite SpaceBot made in the server, with the number of people who
+joined through each one (Discord's own count) and the number of Join button presses. An owner
+or administrator can:
 
-1. the guild's **vanity URL**, if it has one — permanent, branded, and costs no API call;
-2. an **existing permanent invite** (`max_age` and `max_uses` both 0), preferring one the
-   bot made, so clicking twice doesn't litter the server's invite list;
-3. otherwise it **creates** one with `max_age: 0, max_uses: 0`, walking channels in a
-   sensible order — rules channel, then system channel, then plain text by position.
+- make a new permanent invite, in a chosen channel or the best one (rules, then system, then
+  the first text channel);
+- choose which invite the server browser uses, which saves through the page's normal form;
+- delete an invite. The one the saved listing uses cannot be deleted.
 
-Rather than computing permission overwrites, creation attempts each candidate and moves on
-when a channel refuses; Discord is the authority. Failures are translated into something an
-admin can act on ("check that the bot is still a member") instead of a bare `401`.
+A new invite is always a separate link, so its count belongs to it alone. Only invites SpaceBot
+made are listed or deleted. A link typed into the field still works, but it has no count here.
+The list needs the bot to have Manage Server; making an invite needs Create Invite.
+
+The endpoint is `GET` / `POST` / `DELETE /api/admin/[serverId]/listing/invite`, behind the same
+full-administrator guard as the page. Creating and deleting share a limit of 10 per 10 minutes.
 
 ## What visitors see
 
@@ -206,7 +208,7 @@ so "recently listed" ordering doesn't reshuffle every time an admin fixes a typo
 | ---------------------------------------------- | ----------------------------------------------------------- |
 | `src/lib/db/server-listings.ts`                | Validation, CRUD, public queries, public projection, health |
 | `src/lib/ai/listing-draft.ts`                  | AI draft prompt, JSON parsing, retry                        |
-| `src/lib/discord/invites.ts`                   | Permanent-invite resolution (vanity → existing → create)    |
+| `src/lib/discord/invites.ts`                   | Bot-made invites: list, create, revoke                      |
 | `src/routes/api/admin/[serverId]/listing/*`    | Draft + invite endpoints (full-admin gated, quota'd)        |
 | `src/lib/server-listing-display.ts`            | Shared presentation helpers (initials, hue, counts)         |
 | `src/routes/admin/superadmin/+page.*`          | Operator health panel                                       |

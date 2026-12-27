@@ -1,63 +1,122 @@
 /**
- * POST /api/admin/[serverId]/listing/invite
+ * The invites SpaceBot made for this server, for the listing page.
  *
- * Has the bot produce a permanent invite for this guild, so an admin never has
- * to paste one — the most likely way for a listing's Join button to break is a
- * hand-pasted invite that expires.
+ * GET    the invites with their use counts, the channels a new one can point at, and how
+ *        often the browser's Join button was pressed.
+ * POST   make a new invite ({ channelId? }).
+ * DELETE revoke one ({ code }). The invite the listing uses cannot be revoked.
  *
- * Returns the URL for the form to fill; it is not saved here.
+ * Every method takes the listing page's own guard. Which invite the listing uses is saved by
+ * that page's form, not here.
  */
 
 import { json } from '@sveltejs/kit';
-import { resolvePermanentInvite } from '$lib/discord/invites.js';
+import {
+	createBotInvite,
+	listBotInvites,
+	listInviteChannels,
+	revokeBotInvite,
+} from '$lib/discord/invites.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
+import { getGuildListing } from '$lib/db/server-listings.js';
 import { requireListingAdmin } from '$lib/server/listing-assist-auth.js';
 import { consumeQuota } from '$lib/server/rate-limit.js';
 import { log } from '$lib/db/logger.js';
 import { getEnv } from '$lib/env.js';
 
-/** Creating invites is a real side effect on someone's server — keep it bounded. */
+/** Creating and deleting invites changes someone's server, so keep it bounded. */
 const QUOTA = { max: 10, windowSeconds: 600 };
 
-export async function POST({ params, cookies, platform }) {
+async function setup({ params, cookies, platform }: any) {
 	const denied = await requireListingAdmin({ params, cookies, platform });
+	if (denied) return { denied };
+	const botToken = getEnv('DISCORD_BOT_TOKEN', platform);
+	if (!botToken) {
+		return {
+			denied: json(
+				{ error: 'The bot token is not configured on this deployment.' },
+				{ status: 503 }
+			),
+		};
+	}
+	return { serverId: params.serverId as string, db: platform?.env?.DB, botToken };
+}
+
+const refuse = (result: { error?: string; status?: number }) =>
+	json({ error: result.error }, { status: result.status || 502 });
+
+async function overQuota(db: any, serverId: string, platform: any) {
+	if (await consumeQuota(db, 'listing-invite', serverId, QUOTA, platform)) return null;
+	return json(
+		{ error: 'Too many invite changes for this server just now. Try again in a few minutes.' },
+		{ status: 429 }
+	);
+}
+
+export async function GET(event: any) {
+	const { denied, serverId, db, botToken } = await setup(event);
 	if (denied) return denied;
 
-	const serverId = params.serverId;
-	const env = (platform as any)?.env || {};
-	const db = env.DB;
-	const botToken = getEnv('DISCORD_BOT_TOKEN', platform);
+	const metadata = db ? await getGuildMetadata(db, serverId!) : null;
+	const [invites, channels, presses] = await Promise.all([
+		listBotInvites(botToken!, serverId!),
+		listInviteChannels(botToken!, serverId!, {
+			rulesChannelId: metadata?.rules_channel_id,
+			systemChannelId: metadata?.system_channel_id,
+		}),
+		db
+			?.prepare(
+				`SELECT COALESCE(SUM(joins), 0) AS total,
+					COALESCE(SUM(CASE WHEN day >= date('now', '-29 days') THEN joins END), 0) AS recent
+				 FROM site_listing_daily WHERE guild_id = ?`
+			)
+			.bind(serverId)
+			.first(),
+	]);
+	if (!invites.ok) return refuse(invites);
 
-	if (!botToken) {
-		return json(
-			{ error: 'The bot token is not configured on this deployment.' },
-			{ status: 503 }
-		);
-	}
+	return json({
+		invites: invites.value,
+		channels: channels.value ?? [],
+		presses: { total: Number(presses?.total || 0), recent: Number(presses?.recent || 0) },
+	});
+}
 
-	const allowance = await consumeQuota(db, 'listing-invite', serverId, QUOTA, platform);
-	if (!allowance) {
-		return json(
-			{
-				error: 'Too many invite requests for this server just now. Try again in a few minutes.',
-			},
-			{ status: 429 }
-		);
-	}
+export async function POST(event: any) {
+	const { denied, serverId, db, botToken } = await setup(event);
+	if (denied) return denied;
+	const limited = await overQuota(db, serverId!, event.platform);
+	if (limited) return limited;
 
-	const metadata = db ? await getGuildMetadata(db, serverId) : null;
-
-	const result = await resolvePermanentInvite(botToken, serverId, {
-		vanityUrlCode: metadata?.vanity_url_code,
+	const body = await event.request.json().catch(() => ({}));
+	const metadata = db ? await getGuildMetadata(db, serverId!) : null;
+	const result = await createBotInvite(botToken!, serverId!, {
+		channelId: typeof body?.channelId === 'string' && body.channelId ? body.channelId : null,
 		rulesChannelId: metadata?.rules_channel_id,
 		systemChannelId: metadata?.system_channel_id,
-		botUserId: getEnv('DISCORD_CLIENT_ID', platform),
 	});
-
-	if (result.ok && result.url) {
-		return json({ invite_url: result.url, source: result.source });
+	if (!result.ok) {
+		log.warn(`[ListingInvite] No invite for guild ${serverId}: ${result.error}`);
+		return refuse(result);
 	}
+	return json({ invite: result.value });
+}
 
-	log.warn(`[ListingInvite] Could not resolve an invite for guild ${serverId}: ${result.error}`);
-	return json({ error: result.error || 'Could not create an invite.' }, { status: 502 });
+export async function DELETE(event: any) {
+	const { denied, serverId, db, botToken } = await setup(event);
+	if (denied) return denied;
+	const limited = await overQuota(db, serverId!, event.platform);
+	if (limited) return limited;
+
+	const body = await event.request.json().catch(() => ({}));
+	const code = String(body?.code || '');
+	const listing = db ? await getGuildListing(db, serverId!) : null;
+	if (code && String(listing?.invite_url || '').endsWith(`/${code}`)) {
+		return json(
+			{ error: 'The server browser uses this invite. Choose another one first.' },
+			{ status: 409 }
+		);
+	}
+	const result = await revokeBotInvite(botToken!, serverId!, code);
+	return result.ok ? json({ deleted: code }) : refuse(result);
 }

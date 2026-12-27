@@ -1,10 +1,9 @@
 /**
- * Permanent guild invites for the public server browser.
+ * The invites SpaceBot makes for a server, chiefly for the public server browser.
  *
- * The listing's Join button is only as good as its invite, and the single most
- * likely way for a listing to rot is an admin pasting a 7-day invite. So the bot
- * makes the link itself: it prefers something that already exists and is
- * permanent, and only mints a new one as a last resort.
+ * Every invite made here is new (`unique`), so Discord's use count on it is the number of
+ * people who joined through that one link. Only invites the bot itself made are listed or
+ * revoked: a server's other invites are never shown or touched.
  */
 
 const API_BASE = 'https://discord.com/api/v10';
@@ -42,43 +41,9 @@ async function discordFetch(botToken: string, path: string, init: Record<string,
 	return res.status === 204 ? null : res.json();
 }
 
-/**
- * Flat rather than a discriminated union: this codebase's TS config doesn't
- * narrow `{ok:true}|{ok:false}` at the call sites, and a result shape that
- * fights its consumers isn't worth the extra precision.
- */
-export interface InviteResult {
-	ok: boolean;
-	url?: string;
-	source?: 'vanity' | 'existing' | 'created';
-	error?: string;
-}
-
 export function inviteUrlFromCode(code: string | null | undefined): string | null {
 	const clean = String(code || '').trim();
 	return /^[A-Za-z0-9-]{1,64}$/.test(clean) ? `https://discord.gg/${clean}` : null;
-}
-
-/** A permanent invite never expires and has unlimited uses. */
-export function isPermanentInvite(invite: Record<string, any>): boolean {
-	return Number(invite?.max_age ?? -1) === 0 && Number(invite?.max_uses ?? -1) === 0;
-}
-
-/**
- * Pick the best existing permanent invite.
- *
- * Prefers one the bot made itself (we know its settings and can explain it),
- * then any other permanent one, so a guild that already has a public invite
- * keeps using the link its members recognise.
- */
-export function pickExistingInvite(
-	invites: Record<string, any>[],
-	botUserId?: string | null
-): Record<string, any> | null {
-	const permanent = (invites || []).filter(isPermanentInvite);
-	if (permanent.length === 0) return null;
-	const ours = botUserId && permanent.find((i) => i.inviter?.id === botUserId);
-	return ours || permanent[0];
 }
 
 /**
@@ -107,99 +72,185 @@ export function pickInviteChannels(
 	);
 }
 
+export interface BotInvite {
+	code: string;
+	url: string;
+	channelId: string | null;
+	channelName: string | null;
+	/** People who joined through this link. */
+	uses: number;
+	createdAt: string | null;
+	/** Null for a link that never expires. */
+	expiresAt: string | null;
+}
+
+/** Flat, because this codebase's TS config does not narrow a discriminated union. */
+export interface InviteResult<T> {
+	ok: boolean;
+	value?: T;
+	status?: number;
+	error?: string;
+}
+
+const SNOWFLAKE = /^\d{17,20}$/;
+const bad = (error: string, status: number) => ({ ok: false, error, status });
+
+/** Discord's own wording ("Missing Access") tells an admin nothing, so say what to do. */
+function explain(error: any, needs: string) {
+	const status = Number(error?.status || 0);
+	if (status === 401) {
+		return bad(
+			'SpaceBot could not authenticate with Discord. The operator needs to check the bot token.',
+			502
+		);
+	}
+	if (status === 403 || status === 404) {
+		return bad(`SpaceBot needs the ${needs} permission in this server.`, 409);
+	}
+	return bad(`Discord refused the request (${error?.message || 'unknown error'}).`, 502);
+}
+
+async function botUserId(botToken: string): Promise<string> {
+	const me: any = await discordFetch(botToken, '/users/@me');
+	return String(me?.id || '');
+}
+
+/** This guild's invites that the bot made, newest first. */
+export async function listBotInvites(
+	botToken: string,
+	guildId: string
+): Promise<InviteResult<BotInvite[]>> {
+	if (!SNOWFLAKE.test(guildId)) return bad('Invalid server id.', 400);
+	try {
+		const [me, invites] = await Promise.all([
+			botUserId(botToken),
+			discordFetch(botToken, `/guilds/${guildId}/invites`) as Promise<any>,
+		]);
+		const ours = ((invites || []) as any[]).filter(
+			(i) => me && i?.inviter?.id === me && inviteUrlFromCode(i.code)
+		);
+		const value = ours.map(toBotInvite);
+		value.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+		return { ok: true, value };
+	} catch (error) {
+		return explain(error, 'Manage Server');
+	}
+}
+
+function toBotInvite(i: any): BotInvite {
+	const maxAge = Number(i.max_age || 0);
+	const created = i.created_at ? Date.parse(i.created_at) : NaN;
+	return {
+		code: String(i.code),
+		url: inviteUrlFromCode(i.code)!,
+		channelId: i.channel?.id ?? null,
+		channelName: i.channel?.name ?? null,
+		uses: Number(i.uses || 0),
+		createdAt: i.created_at ?? null,
+		expiresAt:
+			maxAge > 0 && !Number.isNaN(created)
+				? new Date(created + maxAge * 1000).toISOString()
+				: null,
+	};
+}
+
+/** The channels of this guild an invite can point at, best first. */
+export async function listInviteChannels(
+	botToken: string,
+	guildId: string,
+	preferred: { rulesChannelId?: string | null; systemChannelId?: string | null } = {}
+): Promise<InviteResult<{ id: string; name: string }[]>> {
+	if (!SNOWFLAKE.test(guildId)) return bad('Invalid server id.', 400);
+	try {
+		const channels = (await discordFetch(botToken, `/guilds/${guildId}/channels`)) as any;
+		return {
+			ok: true,
+			value: pickInviteChannels(channels || [], preferred).map((c) => ({
+				id: String(c.id),
+				name: String(c.name || c.id),
+			})),
+		};
+	} catch (error) {
+		return explain(error, 'View Channels');
+	}
+}
+
 /**
- * Resolve a permanent invite for a guild, creating one only if needed.
- *
- * Order: the guild's own vanity URL (permanent and branded, and costs nothing)
- * → an existing permanent invite → a freshly minted one. Creation walks the
- * ranked channel list and lets Discord be the authority on permissions: rather
- * than trying to compute overwrites ourselves, we attempt and move on when a
- * channel says no.
+ * Make a new permanent invite. A chosen channel must belong to this guild; with none chosen,
+ * the ranked channels are tried in turn and Discord decides which ones the bot may use.
  */
-export async function resolvePermanentInvite(
+export async function createBotInvite(
 	botToken: string,
 	guildId: string,
 	{
-		vanityUrlCode = null,
+		channelId = null,
 		rulesChannelId = null,
 		systemChannelId = null,
-		botUserId = null,
 		maxAttempts = 5,
 	}: {
-		vanityUrlCode?: string | null;
+		channelId?: string | null;
 		rulesChannelId?: string | null;
 		systemChannelId?: string | null;
-		botUserId?: string | null;
 		maxAttempts?: number;
 	} = {}
-): Promise<InviteResult> {
-	if (!botToken) return { ok: false, error: 'Bot token is not configured.' };
-	if (!/^\d{17,20}$/.test(String(guildId || ''))) {
-		return { ok: false, error: 'Invalid guild id.' };
-	}
-
-	const vanity = inviteUrlFromCode(vanityUrlCode);
-	if (vanity) return { ok: true, url: vanity, source: 'vanity' as const };
-
-	// Reuse before creating — clicking the button twice shouldn't litter the
-	// server's invite list. Needs MANAGE_GUILD; if we can't read them, carry on.
-	try {
-		const existing = (await discordFetch(botToken, `/guilds/${guildId}/invites`)) as any[];
-		const reusable = pickExistingInvite(existing || [], botUserId);
-		const url = inviteUrlFromCode(reusable?.code);
-		if (url) return { ok: true, url, source: 'existing' as const };
-	} catch {
-		// No MANAGE_GUILD, or the call failed — fall through to creation.
-	}
-
-	let channels: any[];
-	try {
-		channels = ((await discordFetch(botToken, `/guilds/${guildId}/channels`)) as any[]) || [];
-	} catch (error: any) {
-		// Discord's own wording here ("401: Unauthorized", "Missing Access") tells an
-		// admin nothing about what to do, so translate the cases they can act on.
-		const status = Number(error?.status || 0);
-		if (status === 401) {
-			return {
-				ok: false,
-				error: 'SpaceBot could not authenticate with Discord. The operator needs to check the bot token.',
-			};
-		}
-		if (status === 403 || status === 404) {
-			return {
-				ok: false,
-				error: 'SpaceBot cannot see this server. Check that the bot is still a member, then try again.',
-			};
-		}
-		return {
-			ok: false,
-			error: `Could not read this server’s channels (${error?.message || 'unknown error'}).`,
-		};
-	}
-
-	const candidates = pickInviteChannels(channels, { rulesChannelId, systemChannelId });
+): Promise<InviteResult<BotInvite>> {
+	const channels = await listInviteChannels(botToken, guildId, {
+		rulesChannelId,
+		systemChannelId,
+	});
+	if (!channels.ok) return { ok: false, error: channels.error, status: channels.status };
+	const candidates = channelId
+		? channels.value!.filter((c) => c.id === channelId)
+		: channels.value!.slice(0, maxAttempts);
 	if (candidates.length === 0) {
-		return { ok: false, error: 'This server has no channel an invite can point at.' };
+		return bad(
+			channelId
+				? 'That channel is not in this server, or cannot take an invite.'
+				: 'This server has no channel an invite can point at.',
+			400
+		);
 	}
 
-	let lastError = 'SpaceBot could not create an invite in any channel.';
-	for (const channel of candidates.slice(0, maxAttempts)) {
+	let failure: unknown;
+	for (const channel of candidates) {
 		try {
 			const invite: any = await discordFetch(botToken, `/channels/${channel.id}/invites`, {
 				method: 'POST',
-				body: { max_age: 0, max_uses: 0, temporary: false, unique: false },
-				reason: 'Permanent invite for the SpaceBot public server browser',
+				body: { max_age: 0, max_uses: 0, temporary: false, unique: true },
+				reason: 'SpaceBot invite made from the dashboard',
 			});
-			const url = inviteUrlFromCode(invite?.code);
-			if (url) return { ok: true, url, source: 'created' as const };
-		} catch (error: any) {
-			// 50013 = Missing Permissions on that channel; try the next one.
-			lastError = error?.message || lastError;
+			if (inviteUrlFromCode(invite?.code)) {
+				return {
+					ok: true,
+					value: toBotInvite({ channel, ...invite }),
+				};
+			}
+		} catch (error) {
+			// No permission on this channel: try the next one.
+			failure = error;
 		}
 	}
+	return explain(failure, 'Create Invite');
+}
 
-	return {
-		ok: false,
-		error: `${lastError} Give SpaceBot the "Create Invite" permission in a channel and try again.`,
-	};
+/** Delete one invite the bot made in this guild. Any other code is refused. */
+export async function revokeBotInvite(
+	botToken: string,
+	guildId: string,
+	code: string
+): Promise<InviteResult<string>> {
+	const list = await listBotInvites(botToken, guildId);
+	if (!list.ok) return { ok: false, error: list.error, status: list.status };
+	if (!list.value!.some((i) => i.code === code)) {
+		return bad('SpaceBot did not make that invite in this server.', 404);
+	}
+	try {
+		await discordFetch(botToken, `/invites/${code}`, {
+			method: 'DELETE',
+			reason: 'Invite deleted from the SpaceBot dashboard',
+		});
+		return { ok: true, value: code };
+	} catch (error) {
+		return explain(error, 'Manage Server');
+	}
 }

@@ -6,13 +6,7 @@ import {
 	generateListingDraft,
 	parseListingDraft,
 } from '../lib/ai/listing-draft.js';
-import {
-	inviteUrlFromCode,
-	isPermanentInvite,
-	pickExistingInvite,
-	pickInviteChannels,
-	resolvePermanentInvite,
-} from '../lib/discord/invites.js';
+import { inviteUrlFromCode, pickInviteChannels } from '../lib/discord/invites.js';
 import { MAX_DESCRIPTION, MAX_HEADLINE, MAX_TAGS } from '../lib/db/server-listings.js';
 
 describe('buildListingPrompt', () => {
@@ -152,27 +146,6 @@ describe('invite helpers', () => {
 		expect(inviteUrlFromCode('a/b')).toBeNull();
 	});
 
-	it('treats only never-expiring unlimited invites as permanent', () => {
-		expect(isPermanentInvite({ max_age: 0, max_uses: 0 })).toBe(true);
-		expect(isPermanentInvite({ max_age: 86400, max_uses: 0 })).toBe(false);
-		expect(isPermanentInvite({ max_age: 0, max_uses: 5 })).toBe(false);
-		expect(isPermanentInvite({})).toBe(false);
-	});
-
-	it('reuses a permanent invite, preferring one the bot made', () => {
-		const invites = [
-			{ code: 'temp', max_age: 3600, max_uses: 0 },
-			{ code: 'theirs', max_age: 0, max_uses: 0, inviter: { id: '999' } },
-			{ code: 'ours', max_age: 0, max_uses: 0, inviter: { id: 'bot' } },
-		];
-		expect(pickExistingInvite(invites, 'bot')!.code).toBe('ours');
-		expect(pickExistingInvite(invites, null)!.code).toBe('theirs');
-		expect(
-			pickExistingInvite([{ code: 'temp', max_age: 3600, max_uses: 0 }], 'bot')
-		).toBeNull();
-		expect(pickExistingInvite([], 'bot')).toBeNull();
-	});
-
 	it('prefers rules, then system, then plain text channels', () => {
 		const channels = [
 			{ id: '3', type: 0, position: 0, name: 'general' },
@@ -264,65 +237,5 @@ describe('generateListingDraft retry', () => {
 		} finally {
 			stub.restore();
 		}
-	});
-});
-
-describe('resolvePermanentInvite error messages', () => {
-	function stubFetch(status: number, body: any = {}) {
-		const original = globalThis.fetch;
-		globalThis.fetch = (async () => ({
-			ok: false,
-			status,
-			json: async () => body,
-		})) as any;
-		return () => (globalThis.fetch = original);
-	}
-
-	it('tells the operator, not the admin, when the bot token is rejected', async () => {
-		const restore = stubFetch(401, { message: 'Unauthorized' });
-		try {
-			const r = await resolvePermanentInvite('token', '111111111111111111');
-			expect(r.ok).toBe(false);
-			// The admin can't act on "401: Unauthorized".
-			expect(r.error).not.toMatch(/^401/);
-			expect(r.error).toMatch(/bot token/i);
-		} finally {
-			restore();
-		}
-	});
-
-	it('tells the admin to check bot membership on a 403/404', async () => {
-		const restore = stubFetch(403, { message: 'Missing Access' });
-		try {
-			const r = await resolvePermanentInvite('token', '111111111111111111');
-			expect(r.error).toMatch(/still a member/i);
-		} finally {
-			restore();
-		}
-	});
-
-	it('uses a guild vanity URL without calling Discord at all', async () => {
-		const original = globalThis.fetch;
-		globalThis.fetch = (async () => {
-			throw new Error('should not be called');
-		}) as any;
-		try {
-			const r = await resolvePermanentInvite('token', '111111111111111111', {
-				vanityUrlCode: 'coworking',
-			});
-			expect(r).toMatchObject({
-				ok: true,
-				url: 'https://discord.gg/coworking',
-				source: 'vanity',
-			});
-		} finally {
-			globalThis.fetch = original;
-		}
-	});
-
-	it('rejects a malformed guild id before touching the network', async () => {
-		const r = await resolvePermanentInvite('token', 'nope');
-		expect(r.ok).toBe(false);
-		expect(r.error).toMatch(/guild id/i);
 	});
 });

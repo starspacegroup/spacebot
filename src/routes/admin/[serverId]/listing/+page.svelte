@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
 	import Switch from '$lib/components/Switch.svelte';
+	import ListingInvites from '$lib/components/ListingInvites.svelte';
 	import { getTranslator } from '$lib/i18n.js';
 	import { formatMemberCount, serverHue, serverInitials } from '$lib/server-listing-display.js';
 
@@ -333,30 +334,9 @@
 		saveState = 'idle';
 	}
 
-	let inviteLoading = $state(false);
-
-	async function generateInvite() {
-		if (inviteLoading) return;
-		inviteLoading = true;
-		try {
-			const res = await fetch(`/api/admin/${data.serverId}/listing/invite`, {
-				method: 'POST',
-			});
-			const body = await res.json().catch(() => ({}));
-			if (!res.ok || !body?.invite_url) {
-				toast.error(body?.error || tr('listing.inviteFailed'));
-				return;
-			}
-			invite = body.invite_url;
-			queueSave();
-			toast.success(
-				body.source === 'created' ? tr('listing.inviteCreated') : tr('listing.inviteFound')
-			);
-		} catch {
-			toast.error(tr('listing.inviteFailed'));
-		} finally {
-			inviteLoading = false;
-		}
+	function takeInvite(url: string) {
+		invite = url;
+		queueSave(true);
 	}
 
 	// ----------------------------------------------------------------- preview
@@ -701,16 +681,6 @@
 								autocomplete="off"
 								spellcheck="false"
 							/>
-							<button
-								type="button"
-								class="btn-quiet"
-								onclick={generateInvite}
-								disabled={inviteLoading}
-							>
-								{inviteLoading
-									? tr('listing.inviteWorking')
-									: tr('listing.inviteButton')}
-							</button>
 						</div>
 						{#if inviteError}
 							<p class="field-error">{inviteError}</p>
@@ -727,6 +697,8 @@
 							<p class="field-hint">{tr('lst.inviteTip')}</p>
 						{/if}
 					</div>
+
+					<ListingInvites serverId={data.serverId} current={invite} onuse={takeInvite} />
 				</section>
 
 				<!-- Privacy ------------------------------------------------------------ -->
