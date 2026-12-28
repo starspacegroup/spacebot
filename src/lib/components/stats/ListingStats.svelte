@@ -35,7 +35,7 @@
 					{
 						label: 'Card views',
 						value: data.totals.impressions,
-						note: 'Seen in the browser list',
+						note: 'On a list page that loaded',
 					},
 					{
 						label: 'Page views',
@@ -45,7 +45,7 @@
 					{
 						label: 'Join clicks',
 						value: data.totals.clicks,
-						note: 'From your card in the list or your page',
+						note: 'Presses of the Join link, not people',
 					},
 					{
 						label: 'Joined',
@@ -111,10 +111,12 @@
 		{/each}
 	</div>
 
-	<p class="note">
-		Your card in the browser list has its own Join button, so people can click Join without
-		opening your page. Join clicks count button presses, not people.
-	</p>
+	{#if data.listed}
+		<p class="note">
+			Your card in the browser list has its own Join button, so people can click Join without
+			opening your page.
+		</p>
+	{/if}
 
 	<p class="note">
 		Days are UTC. {#if data.countedSince}Joins are counted from {data.countedSince}, and a new
