@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ChartTooltip from './ChartTooltip.svelte';
+	import { axisTicks, labelIndices } from './axis.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -51,13 +52,15 @@
 		tooltip.visible = false;
 	}
 
-	// Responsive chart dimensions - using viewBox for scaling
-	const viewBoxWidth = 800;
-	const viewBoxHeight = 200;
-	const padding = { top: 20, right: 20, bottom: 35, left: 50 };
+	// The viewBox follows the measured width, one unit per CSS pixel, so axis
+	// text keeps its size in a narrow card instead of shrinking with the drawing.
+	let measuredWidth = $state(0);
+	const viewBoxWidth = $derived(measuredWidth || 800);
+	const viewBoxHeight = $derived(viewBoxWidth >= 600 ? 260 : 220);
+	const padding = { top: 16, right: 24, bottom: 32, left: 44 };
 
-	const innerWidth = viewBoxWidth - padding.left - padding.right;
-	const innerHeight = viewBoxHeight - padding.top - padding.bottom;
+	const innerWidth = $derived(viewBoxWidth - padding.left - padding.right);
+	const innerHeight = $derived(viewBoxHeight - padding.top - padding.bottom);
 
 	// Compute chart data
 	const chartData = $derived.by(() => {
@@ -88,17 +91,16 @@
 			curveCommands +
 			` L ${points[points.length - 1]?.x || padding.left} ${padding.top + innerHeight} Z`;
 
-		// Grid lines (5 horizontal)
-		const gridLines = [0, 0.25, 0.5, 0.75, 1].map((tick) => ({
-			y: padding.top + innerHeight * (1 - tick),
-			value: Math.round(minValue + range * tick),
-			label: formatAxisValue(minValue + range * tick),
-		}));
+		const gridLines = axisTicks(minValue, range, values.every(Number.isInteger)).map(
+			(value) => ({
+				y: padding.top + innerHeight * (1 - (value - minValue) / range),
+				label: formatAxisValue(value),
+			})
+		);
 
-		// X-axis labels (show ~7 labels max)
-		const labelInterval = Math.max(1, Math.ceil(data.length / 7));
-		const xLabels = points.filter(
-			(_, i) => i === 0 || i === points.length - 1 || i % labelInterval === 0
+		// One date label per 70px of width.
+		const xLabels = labelIndices(points.length, Math.floor(innerWidth / 70)).map(
+			(i) => points[i]
 		);
 
 		return {
@@ -177,7 +179,12 @@
 	}
 </script>
 
-<div class="chart-wrapper" style:--chart-color={color} style:--chart-height={height}>
+<div
+	class="chart-wrapper"
+	bind:clientWidth={measuredWidth}
+	style:--chart-color={color}
+	style:--chart-height={height}
+>
 	<ChartTooltip {tooltip} />
 	{#if loading}
 		<div class="chart-skeleton" aria-hidden="true">
@@ -313,7 +320,7 @@
 					x={point.x}
 					y={viewBoxHeight - 8}
 					class="axis-label x-label"
-					text-anchor="middle"
+					text-anchor={point.x >= viewBoxWidth - padding.right - 1 ? 'end' : 'middle'}
 				>
 					{point.label || formatDate(point.date)}
 				</text>
@@ -465,19 +472,6 @@
 		display: block;
 		width: 100%;
 		height: var(--chart-height, auto);
-		min-height: 180px;
-	}
-
-	@container (min-width: 400px) {
-		.area-chart {
-			min-height: 220px;
-		}
-	}
-
-	@container (min-width: 600px) {
-		.area-chart {
-			min-height: 260px;
-		}
 	}
 
 	.grid-line {
@@ -488,18 +482,13 @@
 	}
 
 	.axis-label {
-		fill: var(--color-text-muted, rgba(255, 255, 255, 0.5));
-		font-size: 11px;
+		fill: var(--color-text-secondary, rgba(255, 255, 255, 0.7));
+		font-size: 12px;
 		font-family: var(--font-sans, system-ui, sans-serif);
 	}
 
 	.y-label {
-		font-size: 10px;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.x-label {
-		font-size: 10px;
 	}
 
 	.chart-area {

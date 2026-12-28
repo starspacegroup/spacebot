@@ -45,12 +45,14 @@
 					{
 						label: 'Join clicks',
 						value: data.totals.clicks,
-						note: 'Join button pressed',
+						note: 'Button presses, not people',
 					},
 					{
 						label: 'Joined',
 						value: data.counting || data.totals.joined ? data.totals.joined : null,
-						note: 'Came in through the invite',
+						note: data.countedSince
+							? `Through the invite, since ${data.countedSince}`
+							: 'Came in through the invite',
 					},
 				]
 			: []
