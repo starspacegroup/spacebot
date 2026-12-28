@@ -16,3 +16,23 @@ export function labelIndices(count: number, fits: number): number[] {
 	if (shown < 2) return count === 1 ? [0] : [];
 	return Array.from({ length: shown }, (_, i) => Math.round((i * (count - 1)) / (shown - 1)));
 }
+
+/**
+ * Short labels for axis values ("1.2K"). Decimals are added until no two
+ * different values read the same.
+ */
+export function axisLabels(values: number[]): string[] {
+	const short = (value: number, decimals: number) => {
+		if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(decimals)}M`;
+		if (value >= 1000) return `${(value / 1000).toFixed(decimals)}K`;
+		return Math.round(value).toString();
+	};
+	for (let decimals = 1; decimals <= 6; decimals++) {
+		const labels = values.map((v) => short(v, decimals));
+		if (new Set(labels).size === new Set(values.map(Math.round)).size) return labels;
+	}
+	return values.map((v) => Math.round(v).toLocaleString('en-US'));
+}
+
+/** Pixels a 12px label needs, rounded up so that nothing is cut off. */
+export const labelWidth = (text: string) => text.length * 7.5;

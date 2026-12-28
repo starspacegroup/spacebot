@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { axisTicks, labelIndices } from './axis.js';
+import { axisLabels, axisTicks, labelIndices } from './axis.js';
 
 describe('axisTicks', () => {
 	it('gives whole, distinct, in-range values for counts', () => {
@@ -35,5 +35,20 @@ describe('labelIndices', () => {
 				}
 			)
 		);
+	});
+});
+
+describe('axisLabels', () => {
+	it('never prints two count ticks the same way', () => {
+		fc.assert(
+			fc.property(fc.nat(5_000_000), fc.integer({ min: 1, max: 100000 }), (min, range) => {
+				const labels = axisLabels(axisTicks(min, range, true));
+				expect(new Set(labels).size).toBe(labels.length);
+			})
+		);
+	});
+
+	it('stays short when short is already distinct', () => {
+		expect(axisLabels([0, 1500, 3000])).toEqual(['0', '1.5K', '3.0K']);
 	});
 });

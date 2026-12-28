@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChartTooltip from './ChartTooltip.svelte';
-	import { axisTicks, labelIndices } from './axis.js';
+	import { axisLabels, axisTicks, labelIndices, labelWidth } from './axis.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -57,7 +57,17 @@
 	let measuredWidth = $state(0);
 	const viewBoxWidth = $derived(measuredWidth || 800);
 	const viewBoxHeight = $derived(viewBoxWidth >= 600 ? 260 : 220);
-	const padding = { top: 16, right: 24, bottom: 32, left: 44 };
+	// The left margin fits the longest value label with its unit.
+	const axis = $derived.by(() => {
+		const values = data.map((d) => d.value || 0);
+		const min = values.length ? Math.min(...values) : 0;
+		const range = Math.max(...values, 1) - min || 1;
+		const ticks = axisTicks(min, range, values.every(Number.isInteger));
+		const labels = axisLabels(ticks);
+		const widest = Math.max(...labels.map((label) => labelWidth(label + unit)));
+		return { ticks, labels, left: Math.max(44, Math.ceil(widest) + 14) };
+	});
+	const padding = $derived({ top: 16, right: 24, bottom: 32, left: axis.left });
 
 	const innerWidth = $derived(viewBoxWidth - padding.left - padding.right);
 	const innerHeight = $derived(viewBoxHeight - padding.top - padding.bottom);
@@ -91,15 +101,17 @@
 			curveCommands +
 			` L ${points[points.length - 1]?.x || padding.left} ${padding.top + innerHeight} Z`;
 
-		const gridLines = axisTicks(minValue, range, values.every(Number.isInteger)).map(
-			(value) => ({
-				y: padding.top + innerHeight * (1 - (value - minValue) / range),
-				label: formatAxisValue(value),
-			})
-		);
+		const gridLines = axis.ticks.map((value, i) => ({
+			y: padding.top + innerHeight * (1 - (value - minValue) / range),
+			label: axis.labels[i],
+		}));
 
-		// One date label per 70px of width.
-		const xLabels = labelIndices(points.length, Math.floor(innerWidth / 70)).map(
+		// Room for each date label: its own width and a gap, never under 70px.
+		const slot = Math.max(
+			70,
+			...points.map((p) => labelWidth(p.label || formatDate(p.date)) + 24)
+		);
+		const xLabels = labelIndices(points.length, Math.floor(innerWidth / slot)).map(
 			(i) => points[i]
 		);
 
@@ -162,13 +174,6 @@
 		}
 
 		return path;
-	}
-
-	// Format axis values nicely
-	function formatAxisValue(value) {
-		if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
-		if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
-		return Math.round(value).toString();
 	}
 
 	// Format date for labels
@@ -320,7 +325,11 @@
 					x={point.x}
 					y={viewBoxHeight - 8}
 					class="axis-label x-label"
-					text-anchor={point.x >= viewBoxWidth - padding.right - 1 ? 'end' : 'middle'}
+					text-anchor={point.x >= viewBoxWidth - padding.right - 1
+						? 'end'
+						: point.x <= padding.left + 1
+							? 'start'
+							: 'middle'}
 				>
 					{point.label || formatDate(point.date)}
 				</text>
