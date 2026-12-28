@@ -64,7 +64,7 @@ describe('findMissingChannels', () => {
 				fc.array(fc.constantFrom(HERE, THREAD, DELETED, ELSEWHERE, HIDDEN)),
 				async (ids) => {
 					const found = (await run({ channel_ids: ids }))[1] ?? [];
-					expect(found.every((id) => ids.includes(id))).toBe(true);
+					expect(found.every((id) => (ids as string[]).includes(id))).toBe(true);
 					expect(found).not.toContain(HERE);
 					expect(found).not.toContain(THREAD);
 					expect(found.includes(DELETED)).toBe(ids.includes(DELETED));
