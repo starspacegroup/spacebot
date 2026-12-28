@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DiscordLogo from '$lib/components/DiscordLogo.svelte';
 	import { getTranslator } from '$lib/i18n.js';
 	import { page } from '$app/state';
 	import SocialMeta from '$lib/components/SocialMeta.svelte';
@@ -87,7 +88,9 @@
 							class="btn-join"
 							href="/servers/{listing.guild_id}/join"
 							target="_blank"
-							rel="noopener noreferrer nofollow ugc">{tr('browse.joinServer')}</a
+							rel="noopener noreferrer nofollow ugc"
+						>
+							<DiscordLogo />{tr('browse.joinServer')}</a
 						>
 					{/if}
 				</div>
@@ -268,6 +271,10 @@
 	}
 
 	.btn-join {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
 		padding: 0.5rem 1.25rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);

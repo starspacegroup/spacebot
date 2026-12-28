@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DiscordLogo from '$lib/components/DiscordLogo.svelte';
 	import { enhance } from '$app/forms';
 	import { toast } from '$lib/toast.svelte.js';
 	import Switch from '$lib/components/Switch.svelte';
@@ -830,7 +831,9 @@
 									<strong class="lg">{server?.name}</strong>
 									<span>{categoryLabel}</span>
 								</div>
-								<span class="pv-join">{tr('browse.joinServer')}</span>
+								<span class="pv-join"
+									><DiscordLogo size={14} />{tr('browse.joinServer')}</span
+								>
 							</div>
 							<p class="pv-headline lg" class:empty={!headline.trim()}>
 								{headline.trim() || tr('lst.previewNoHeadline')}
@@ -1717,6 +1720,9 @@
 	}
 
 	.pv-join {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
 		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
