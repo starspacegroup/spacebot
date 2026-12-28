@@ -10,11 +10,39 @@ export function axisTicks(min: number, range: number, wholeNumbers: boolean): nu
 	return ticks;
 }
 
-/** Which of `count` points get a date label: evenly spread, first and last included. */
-export function labelIndices(count: number, fits: number): number[] {
-	const shown = Math.min(count, Math.max(2, fits));
-	if (shown < 2) return count === 1 ? [0] : [];
-	return Array.from({ length: shown }, (_, i) => Math.round((i * (count - 1)) / (shown - 1)));
+export type DateLabel = { index: number; anchor: 'start' | 'middle' | 'end' };
+
+/**
+ * Which points get a date label. `xs` are the points' pixel positions and
+ * `widths` their label widths. The last date always shows. The first shows
+ * when it clears the last, and others fill in, evenly spread, only where their
+ * box stays clear of every box already placed.
+ */
+export function dateLabels(xs: number[], widths: number[], gap = 8): DateLabel[] {
+	const last = xs.length - 1;
+	if (last < 0) return [];
+	if (last === 0) return [{ index: 0, anchor: 'middle' }];
+	const box = ({ index, anchor }: DateLabel) => {
+		const shift = anchor === 'start' ? 0 : anchor === 'end' ? 1 : 0.5;
+		const from = xs[index] - widths[index] * shift;
+		return [from, from + widths[index]];
+	};
+	const placed: DateLabel[] = [{ index: last, anchor: 'end' }];
+	const place = (label: DateLabel) => {
+		const [from, to] = box(label);
+		const clear = placed.every((other) => {
+			const [a, b] = box(other);
+			return to + gap <= a || b + gap <= from;
+		});
+		if (clear) placed.push(label);
+	};
+	place({ index: 0, anchor: 'start' });
+	const slot = Math.max(70, Math.max(...widths) + gap);
+	const fits = Math.min(xs.length, Math.floor((xs[last] - xs[0]) / slot) + 1);
+	for (let i = 1; i < fits - 1; i++) {
+		place({ index: Math.round((i * last) / (fits - 1)), anchor: 'middle' });
+	}
+	return placed.sort((a, b) => a.index - b.index);
 }
 
 /**

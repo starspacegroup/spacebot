@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChartTooltip from './ChartTooltip.svelte';
-	import { axisLabels, axisTicks, labelIndices, labelWidth } from './axis.js';
+	import { axisLabels, axisTicks, dateLabels, labelWidth } from './axis.js';
 	import { getTranslator } from '$lib/i18n.js';
 
 	const tr = getTranslator();
@@ -106,14 +106,10 @@
 			label: axis.labels[i],
 		}));
 
-		// Room for each date label: its own width and a gap, never under 70px.
-		const slot = Math.max(
-			70,
-			...points.map((p) => labelWidth(p.label || formatDate(p.date)) + 24)
-		);
-		const xLabels = labelIndices(points.length, Math.floor(innerWidth / slot)).map(
-			(i) => points[i]
-		);
+		const xLabels = dateLabels(
+			points.map((p) => p.x),
+			points.map((p) => labelWidth(p.label || formatDate(p.date)))
+		).map(({ index, anchor }) => ({ ...points[index], anchor }));
 
 		return {
 			points,
@@ -325,11 +321,7 @@
 					x={point.x}
 					y={viewBoxHeight - 8}
 					class="axis-label x-label"
-					text-anchor={point.x >= viewBoxWidth - padding.right - 1
-						? 'end'
-						: point.x <= padding.left + 1
-							? 'start'
-							: 'middle'}
+					text-anchor={point.anchor}
 				>
 					{point.label || formatDate(point.date)}
 				</text>
