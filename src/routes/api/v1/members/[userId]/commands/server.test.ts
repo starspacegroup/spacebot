@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -88,9 +89,23 @@ describe('GET /api/v1/members/:userId/commands', () => {
 		]);
 	});
 
+	it('lists the role ids Discord reports', async () => {
+		await fc.assert(
+			fc.asyncProperty(
+				fc.uniqueArray(fc.stringMatching(/^[1-9]\d{5,17}$/)),
+				async (roles) => {
+					discord(200, roles);
+					expect(
+						((await (await call()).json()) as { role_ids: string[] }).role_ids
+					).toEqual(roles);
+				}
+			)
+		);
+	});
+
 	it('answers member: false for somebody not in the server', async () => {
 		discord(404);
-		expect(await (await call()).json()).toEqual({ member: false, commands: [] });
+		expect(await (await call()).json()).toEqual({ member: false, role_ids: [], commands: [] });
 	});
 
 	it('is an error, not a guess, when Discord fails', async () => {

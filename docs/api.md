@@ -32,7 +32,8 @@ Errors return JSON with a top-level `error` string. Rate-limited requests return
   own counts — see below.
 - `GET /api/v1/members/:userId/commands` requires `members:read` and
   `commands:read`. The commands that member can run, as `/help` would list them:
-  `{ member, commands: [{ name, description, subcommands, source, restricted }] }`.
+  `{ member, role_ids, commands: [{ name, description, subcommands, source, restricted }] }`.
+  `role_ids` lists the roles they hold, without @everyone.
   `restricted` marks one that a member with only @everyone cannot run. As with
   the endpoint above, the caller must know the person asking owns the account.
 - `GET /api/v1/settings` requires `settings:read`.

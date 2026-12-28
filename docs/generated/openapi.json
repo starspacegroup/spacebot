@@ -492,7 +492,7 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Membership and the commands they can run"
+						"description": "Membership, role ids and the commands they can run"
 					},
 					"400": {
 						"description": "Invalid user id"
