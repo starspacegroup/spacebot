@@ -45,7 +45,7 @@
 					{
 						label: 'Join clicks',
 						value: data.totals.clicks,
-						note: 'Button presses, not people',
+						note: 'From your card in the list or your page',
 					},
 					{
 						label: 'Joined',
@@ -58,6 +58,7 @@
 			: []
 	);
 	const charts = [
+		{ key: 'impressions', title: 'Card views', color: '#EB459E' },
 		{ key: 'views', title: 'Page views', color: '#FEE75C' },
 		{ key: 'clicks', title: 'Join clicks', color: '#5865F2' },
 		{ key: 'joined', title: 'Joined', color: '#57F287' },
@@ -111,6 +112,11 @@
 	</div>
 
 	<p class="note">
+		Your card in the browser list has its own Join button, so people can click Join without
+		opening your page. Join clicks count button presses, not people.
+	</p>
+
+	<p class="note">
 		Days are UTC. {#if data.countedSince}Joins are counted from {data.countedSince}, and a new
 			one can take 15 minutes to show.{/if}
 	</p>
@@ -136,7 +142,7 @@
 	}
 	.charts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
 		gap: var(--space-3);
 		margin-bottom: var(--space-4);
 	}

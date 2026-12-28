@@ -87,7 +87,8 @@ and add no storage: voice from `voice_sessions`, text from the `MESSAGE_CREATE` 
 The **Server browser** tab shows one server's public listing over the chosen range: card views,
 listing page views, Join clicks, and people who joined. Its admins read it from
 `GET /api/admin/[serverId]/listing-stats`. A server that is not listed gets a link to the listing
-page.
+page. Join is also a button on the card in the list, so Join clicks can be higher than page views.
+The tab says so.
 
 - The first three come from the browser's daily counters (`site_listing_daily`).
 - **Joined** comes from the use count of the listing's invite, and only when SpaceBot made that
