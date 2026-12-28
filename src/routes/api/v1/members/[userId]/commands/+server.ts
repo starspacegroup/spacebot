@@ -5,12 +5,13 @@
  *
  * The same answer `/help` gives that member: the guild's commands, filtered by
  * their permissions and the role rules. Roles are read from Discord on each
- * call and are not returned. `restricted` is true for a command that a member
+ * call; `role_ids` lists the ones held (not @everyone), so a caller can gate on
+ * one. `restricted` is true for a command that a member
  * with only @everyone could not run.
  *
  * As with `/api/v1/members/:userId`, the caller is trusted to have established
  * that the person asking owns the account. A user who is not in the server
- * answers `member: false` with no commands. Any Discord failure is an error,
+ * answers `member: false` with no roles or commands. Any Discord failure is an error,
  * never a guess.
  *
  * Requires scopes: members:read and commands:read
@@ -59,7 +60,7 @@ export async function GET({ request, platform, params }) {
 
 		const memberRes = await discord(`${guildPath}/members/${userId}`);
 		if (memberRes.status === 404) {
-			return json({ member: false, commands: [] }, { headers: HEADERS });
+			return json({ member: false, role_ids: [], commands: [] }, { headers: HEADERS });
 		}
 		const guildRes = await discord(guildPath);
 		if (!memberRes.ok || !guildRes.ok) {
@@ -90,7 +91,7 @@ export async function GET({ request, platform, params }) {
 			restricted: !open.has(c.name),
 		}));
 
-		return json({ member: true, commands }, { headers: HEADERS });
+		return json({ member: true, role_ids: member.roles, commands }, { headers: HEADERS });
 	} catch (error) {
 		log.error('[API v1] Error resolving member commands:', error);
 		return json({ error: 'Failed to resolve commands' }, { status: 500 });

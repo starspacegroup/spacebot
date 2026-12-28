@@ -302,7 +302,7 @@ export const openApiDocument = {
 					{ name: 'userId', in: 'path', required: true, schema: { type: 'string' } },
 				],
 				responses: {
-					'200': { description: 'Membership and the commands they can run' },
+					'200': { description: 'Membership, role ids and the commands they can run' },
 					'400': { description: 'Invalid user id' },
 					'403': { description: 'Missing scope' },
 					'502': { description: 'Discord did not answer' },
