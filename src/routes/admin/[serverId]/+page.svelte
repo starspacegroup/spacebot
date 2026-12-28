@@ -51,7 +51,11 @@
 
 	$effect(() => {
 		const serverId = data.serverId;
-		if (!data.loadMeta?.needsHotload || statsServerId === serverId) return;
+		if (!data.loadMeta?.needsHotload || statsServerId === serverId) {
+			// Numbers that need no refresh carry no failure from another server.
+			if (!data.loadMeta?.needsHotload) statsFailed = false;
+			return;
+		}
 
 		statsLoading = true;
 		statsFailed = false;

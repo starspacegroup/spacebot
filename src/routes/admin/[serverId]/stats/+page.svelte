@@ -120,6 +120,8 @@
 			.catch((err) => {
 				if (err?.name === 'AbortError') return; // left the page; load again on return
 				console.error('[Stats] Failed to load live stats:', err);
+				// Another range's numbers must not stay up under this one.
+				liveStats = null;
 				statsKey = key; // stop retrying automatically; fall back to the shell defaults below
 				statsFailed = true;
 			})
