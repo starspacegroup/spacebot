@@ -583,6 +583,15 @@ export async function getPublicListing(db: any, guildId: string) {
 	}
 }
 
+/** Whether the public list shows this guild now: the same rule the list itself uses. */
+export async function isInBrowser(db: any, guildId: string): Promise<boolean> {
+	const row = await db
+		.prepare(`SELECT 1 AS hit ${PUBLIC_FROM} AND l.guild_id = ?`)
+		.bind(guildId)
+		.first();
+	return Boolean(row);
+}
+
 /**
  * Which of these guilds are live in the public browser right now (opted in and not
  * hidden by the operator). One query, however many servers someone manages.

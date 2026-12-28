@@ -26,7 +26,11 @@ const sync = () => syncListingJoins(db, 't', G, NOW);
 const joined = async () => (await listingStats(db, G, 7, NOW)).totals.joined;
 
 beforeEach(() => {
-	db = d1(['migrations/0059_public_server_listings.sql', 'migrations/0133_listing_joins.sql']);
+	db = d1([
+		'migrations/0022_guild_metadata.sql',
+		'migrations/0059_public_server_listings.sql',
+		'migrations/0133_listing_joins.sql',
+	]);
 	db.raw.exec(`CREATE TABLE site_listing_daily (day TEXT, guild_id TEXT,
 		impressions INTEGER, views INTEGER, joins INTEGER)`);
 	discord.uses = {};
@@ -118,6 +122,21 @@ describe('listing join counting', () => {
 		expect(s.totals).toEqual({ impressions: 4, views: 2, clicks: 1, joined: 0 });
 		expect(s.series).toHaveLength(7);
 		expect(s.listed).toBe(false);
+	});
+
+	it('says live only when the public list shows the server', async () => {
+		const live = async () => (await listingStats(db, G, 7, NOW)).live;
+		use('ours');
+		expect(await live()).toBe(false); // no guild details
+		db.raw.exec(`INSERT INTO guild_metadata (guild_id, name, fetched_at)
+			VALUES ('${G}', 'A', datetime('now'))`);
+		for (const status of ['approved', 'pending', 'rejected']) {
+			db.raw.exec(`UPDATE guild_listings SET review_status = '${status}'`);
+			expect(await live()).toBe(status === 'approved');
+		}
+		db.raw.exec(`UPDATE guild_listings SET review_status = 'approved'`);
+		db.raw.exec(`UPDATE guild_metadata SET fetched_at = datetime('now', '-60 days')`);
+		expect(await live()).toBe(false);
 	});
 
 	it('sweeps a listed server once per interval', async () => {

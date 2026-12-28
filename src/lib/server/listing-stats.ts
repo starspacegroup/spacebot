@@ -6,6 +6,7 @@
  * last one, and only the writer that moved the stored count may add, so two reads at once
  * cannot count a person twice.
  */
+import { isInBrowser } from '$lib/db/server-listings.js';
 import { listBotInvites } from '$lib/discord/invites.js';
 import { utcDay } from '$lib/server/site-traffic.js';
 import { log } from '$lib/db/logger.js';
@@ -127,8 +128,9 @@ export async function sweepListingJoins(db: Db, botToken: string) {
 /** One server's listing numbers over the last `days` UTC days. */
 export async function listingStats(db: Db, guildId: string, days: number, now = new Date()) {
 	const since = utcDay(new Date(now.getTime() - (days - 1) * 86_400_000));
-	const [listing, state, mine, joined] = await Promise.all([
+	const [listing, live, state, mine, joined] = await Promise.all([
 		db.prepare('SELECT listed FROM guild_listings WHERE guild_id = ?').bind(guildId).first(),
+		isInBrowser(db, guildId),
 		db
 			.prepare('SELECT code, counted_since FROM listing_invite_state WHERE guild_id = ?')
 			.bind(guildId)
@@ -164,6 +166,7 @@ export async function listingStats(db: Db, guildId: string, days: number, now = 
 		series.reduce((total, d) => total + d[k], 0);
 	return {
 		listed: Boolean(listing?.listed),
+		live,
 		counting: Boolean(state?.code),
 		countedSince: (state?.counted_since as string) ?? null,
 		totals: {

@@ -50,9 +50,10 @@
 					{
 						label: 'Joined',
 						value: data.counting || data.totals.joined ? data.totals.joined : null,
-						note: data.countedSince
-							? `Through the invite, since ${data.countedSince}`
-							: 'Came in through the invite',
+						note:
+							data.counting && data.countedSince
+								? `Through the invite, since ${data.countedSince}`
+								: 'Came in through the invite',
 					},
 				]
 			: []
@@ -78,11 +79,16 @@
 			<p>This server is not in the server browser, so people cannot find it there.</p>
 			<a href="/admin/{serverId}/listing">Add it to the server browser</a>
 		</div>
+	{:else if !data.live}
+		<div class="callout">
+			<p>This server is listed, but the server browser does not show it now.</p>
+			<a href="/admin/{serverId}/listing">Open the listing page</a>
+		</div>
 	{:else if !data.counting}
 		<div class="callout">
 			<p>
-				Joins are not being counted yet. They are counted only for an invite SpaceBot made
-				and your listing uses.
+				Joins are not being counted. They are counted only for an invite SpaceBot made and
+				your listing uses.
 			</p>
 			<a href="/admin/{serverId}/listing">Open the listing page</a>
 		</div>
@@ -111,7 +117,7 @@
 		{/each}
 	</div>
 
-	{#if data.listed}
+	{#if data.live}
 		<p class="note">
 			Your card in the browser list has its own Join button, so people can click Join without
 			opening your page.
@@ -119,8 +125,8 @@
 	{/if}
 
 	<p class="note">
-		Days are UTC. {#if data.countedSince}Joins are counted from {data.countedSince}, and a new
-			one can take 15 minutes to show.{/if}
+		Days are UTC. {#if data.counting && data.countedSince}Joins are counted from {data.countedSince},
+			and a new one can take 15 minutes to show.{/if}
 	</p>
 {/if}
 
