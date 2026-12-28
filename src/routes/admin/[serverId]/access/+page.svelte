@@ -39,7 +39,7 @@
 
 <svelte:head><title>Your access · {data.guild.name ?? 'Server'}</title></svelte:head>
 
-<main class="access">
+<main class="access app-page">
 	<h1>{data.guild.name ?? 'This server'}</h1>
 	<p class="lead">
 		A role you hold here lets you in to part of the dashboard. Server settings, billing and the
@@ -66,11 +66,6 @@
 </main>
 
 <style>
-	.access {
-		max-width: 40rem;
-		margin: 2rem auto;
-		padding: 0 1rem;
-	}
 	h1 {
 		margin: 0 0 0.5rem;
 	}
@@ -84,7 +79,8 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 0.75rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+		gap: var(--space-4);
 	}
 	.card {
 		display: grid;
@@ -102,5 +98,10 @@
 	}
 	.card span {
 		color: var(--color-text-muted);
+	}
+
+	.lead,
+	.empty {
+		max-width: 80ch;
 	}
 </style>

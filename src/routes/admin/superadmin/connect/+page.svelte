@@ -103,7 +103,7 @@
 	{#if data.clients.length === 0}
 		<p class="muted empty">No applications registered.</p>
 	{:else}
-		<div class="list">
+		<div class="list card-grid">
 			{#each data.clients as client (client.client_id)}
 				<div class="card client" class:disabled={!client.enabled}>
 					<div class="client-head">
@@ -164,12 +164,6 @@
 </div>
 
 <style>
-	.page {
-		max-width: 860px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	h1 {
 		margin: 0 0 0.5rem 0;
 		font-size: 1.4rem;
@@ -351,5 +345,10 @@
 		padding: 0.125rem 0.25rem;
 		border-radius: 4px;
 		font-size: 0.85em;
+	}
+
+	/* The register form stays a readable width; the registered apps use the rest. */
+	form.card {
+		max-width: 60rem;
 	}
 </style>

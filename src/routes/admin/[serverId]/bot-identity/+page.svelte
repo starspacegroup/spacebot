@@ -43,7 +43,7 @@
 	<title>Bot name and image · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a href="/admin/{data.serverId}/settings" class="back">← Settings</a>
 	<h1>🪪 Bot name and image</h1>
 	<p class="desc">
@@ -55,7 +55,7 @@
 		method="POST"
 		action="?/save"
 		enctype="multipart/form-data"
-		class="card"
+		class="card identity"
 		use:enhance={() => {
 			busy = true;
 			return async ({ update }) => {
@@ -64,21 +64,23 @@
 			};
 		}}
 	>
-		<Switch
-			name="enabled"
-			bind:checked={enabled}
-			label="Use a custom name and image on this server"
-		/>
+		<div>
+			<Switch
+				name="enabled"
+				bind:checked={enabled}
+				label="Use a custom name and image on this server"
+			/>
 
-		<div class="preview" class:off={!enabled}>
-			{#if shownImage}
-				<img src={shownImage} alt="" width="56" height="56" />
-			{:else}
-				<div class="ph">🤖</div>
-			{/if}
-			<div>
-				<strong>{enabled ? shownName : 'SpaceBot'}</strong>
-				<span class="bot-tag">BOT</span>
+			<div class="preview" class:off={!enabled}>
+				{#if shownImage}
+					<img src={shownImage} alt="" width="56" height="56" />
+				{:else}
+					<div class="ph">🤖</div>
+				{/if}
+				<div>
+					<strong>{enabled ? shownName : 'SpaceBot'}</strong>
+					<span class="bot-tag">BOT</span>
+				</div>
 			</div>
 		</div>
 
@@ -117,10 +119,13 @@
 			</div>
 		</fieldset>
 
-		<p class="note">
-			The bot needs the <strong>Change Nickname</strong> permission on this server to set its name.
-		</p>
-		<button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+		<div>
+			<p class="note">
+				The bot needs the <strong>Change Nickname</strong> permission on this server to set its
+				name.
+			</p>
+			<button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+		</div>
 	</form>
 
 	{#if data.identity.last_error}
@@ -135,11 +140,6 @@
 </div>
 
 <style>
-	.page {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 1rem;
-	}
 	.back {
 		color: var(--color-primary);
 		text-decoration: none;
@@ -238,5 +238,21 @@
 	.btn:disabled {
 		opacity: 0.5;
 		cursor: wait;
+	}
+
+	.desc {
+		max-width: 80ch;
+	}
+	.identity {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+		gap: var(--space-6);
+		align-items: start;
+	}
+	.identity input[name='name'] {
+		max-width: 32rem;
+	}
+	.card.err {
+		max-width: 48rem;
 	}
 </style>

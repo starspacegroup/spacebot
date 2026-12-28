@@ -374,9 +374,10 @@
 
 <style>
 	.fields {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-items: start;
 	}
 	fieldset {
 		border: 1px solid var(--color-border);

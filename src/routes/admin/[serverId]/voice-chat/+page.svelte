@@ -17,7 +17,7 @@
 	<title>Voice chat cleanup · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a href="/admin/{data.serverId}/settings" class="back">← Settings</a>
 	<h1>🧹 Voice chat cleanup</h1>
 	<p class="desc">
@@ -45,17 +45,19 @@
 				No voice channels found yet. Only channels everyone can see are listed here.
 			</p>
 		{/if}
-		{#each data.voiceChannels as c (c.id)}
-			<label class="toggle">
-				<input
-					type="checkbox"
-					name="channel"
-					value={c.id}
-					checked={data.enabled.includes(c.id)}
-				/>
-				<span>🔊 {c.name}{c.parent ? ` · ${c.parent}` : ''}</span>
-			</label>
-		{/each}
+		<div class="channels">
+			{#each data.voiceChannels as c (c.id)}
+				<label class="toggle">
+					<input
+						type="checkbox"
+						name="channel"
+						value={c.id}
+						checked={data.enabled.includes(c.id)}
+					/>
+					<span>🔊 {c.name}{c.parent ? ` · ${c.parent}` : ''}</span>
+				</label>
+			{/each}
+		</div>
 		<small>
 			The bot needs Manage Messages and Read Message History on the channel. Messages from
 			before the bot saw the person leave are removed too, up to the latest 500 in the chat.
@@ -65,11 +67,6 @@
 </div>
 
 <style>
-	.page {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
-	}
 	.back {
 		display: inline-block;
 		margin-bottom: 0.75rem;
@@ -92,5 +89,18 @@
 	}
 	small {
 		opacity: 0.7;
+	}
+
+	.desc,
+	small {
+		max-width: 80ch;
+	}
+	.channels {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+		gap: var(--space-3) var(--space-4);
+	}
+	.card .btn {
+		align-self: flex-start;
 	}
 </style>

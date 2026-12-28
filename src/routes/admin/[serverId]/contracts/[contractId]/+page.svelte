@@ -128,7 +128,7 @@
 	<title>{c.title} · {tr('contracts.title')}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a class="back" href="/admin/{data.serverId}/contracts">← {tr('contracts.title')}</a>
 	<header class="head">
 		<h1>{c.title}</h1>
@@ -187,184 +187,187 @@
 				</label>
 			</section>
 
-			<section class="card">
-				<h2>{tr('contracts.signers')} ({signers.length}/{data.limits.signers})</h2>
-				<div class="row">
-					<label class="field">
-						<span>{tr('contracts.order')}</span>
-						<select name="order" value={c.order}>
-							<option value="parallel">{tr('contracts.orderParallel')}</option>
-							<option value="sequential">{tr('contracts.orderSequential')}</option>
-						</select>
-					</label>
-				</div>
-				{#each signers as s, i (i)}
-					<fieldset class="signer">
-						<legend>{i + 1}</legend>
-						<div class="row">
-							<label class="field">
-								<span>{tr('contracts.signerName')}</span>
-								<input bind:value={s.name} maxlength="80" required />
-							</label>
-							<label class="field">
-								<span>{tr('contracts.signerRole')}</span>
-								<input bind:value={s.roleLabel} maxlength="60" />
-							</label>
-						</div>
-						<div class="row">
-							<label class="field">
-								<span>{tr('contracts.discordMember')}</span>
-								<select
-									value={s.discordUserId}
-									onchange={(e) => pick(i, e.currentTarget.value)}
+			<div class="col">
+				<section class="card">
+					<h2>{tr('contracts.signers')} ({signers.length}/{data.limits.signers})</h2>
+					<div class="row">
+						<label class="field">
+							<span>{tr('contracts.order')}</span>
+							<select name="order" value={c.order}>
+								<option value="parallel">{tr('contracts.orderParallel')}</option>
+								<option value="sequential">{tr('contracts.orderSequential')}</option
 								>
-									<option value="">{tr('contracts.noDiscord')}</option>
-									{#each data.members as m (m.id)}<option value={m.id}
-											>{m.name}</option
-										>{/each}
-								</select>
-							</label>
-							<label class="field">
-								<span>{tr('contracts.discordId')}</span>
-								<input
-									bind:value={s.discordUserId}
-									inputmode="numeric"
-									maxlength="20"
-									pattern="[0-9]*"
-								/>
-							</label>
-						</div>
-						<Switch
-							checked={s.requireLogin}
-							onchange={(v: boolean) => (s.requireLogin = v)}
-							label={tr('contracts.requireLogin')}
-							description={tr('contracts.requireLoginHelp')}
-						/>
-						<div class="inline">
-							<button
-								type="button"
-								class="ghost"
-								onclick={() => move(i, -1)}
-								disabled={i === 0}>↑</button
-							>
-							<button
-								type="button"
-								class="ghost"
-								onclick={() => move(i, 1)}
-								disabled={i === signers.length - 1}>↓</button
-							>
-							<button type="button" class="danger" onclick={() => dropSigner(i)}
+							</select>
+						</label>
+					</div>
+					{#each signers as s, i (i)}
+						<fieldset class="signer">
+							<legend>{i + 1}</legend>
+							<div class="row">
+								<label class="field">
+									<span>{tr('contracts.signerName')}</span>
+									<input bind:value={s.name} maxlength="80" required />
+								</label>
+								<label class="field">
+									<span>{tr('contracts.signerRole')}</span>
+									<input bind:value={s.roleLabel} maxlength="60" />
+								</label>
+							</div>
+							<div class="row">
+								<label class="field">
+									<span>{tr('contracts.discordMember')}</span>
+									<select
+										value={s.discordUserId}
+										onchange={(e) => pick(i, e.currentTarget.value)}
+									>
+										<option value="">{tr('contracts.noDiscord')}</option>
+										{#each data.members as m (m.id)}<option value={m.id}
+												>{m.name}</option
+											>{/each}
+									</select>
+								</label>
+								<label class="field">
+									<span>{tr('contracts.discordId')}</span>
+									<input
+										bind:value={s.discordUserId}
+										inputmode="numeric"
+										maxlength="20"
+										pattern="[0-9]*"
+									/>
+								</label>
+							</div>
+							<Switch
+								checked={s.requireLogin}
+								onchange={(v: boolean) => (s.requireLogin = v)}
+								label={tr('contracts.requireLogin')}
+								description={tr('contracts.requireLoginHelp')}
+							/>
+							<div class="inline">
+								<button
+									type="button"
+									class="ghost"
+									onclick={() => move(i, -1)}
+									disabled={i === 0}>↑</button
+								>
+								<button
+									type="button"
+									class="ghost"
+									onclick={() => move(i, 1)}
+									disabled={i === signers.length - 1}>↓</button
+								>
+								<button type="button" class="danger" onclick={() => dropSigner(i)}
+									>{tr('contracts.remove')}</button
+								>
+							</div>
+						</fieldset>
+					{/each}
+					<button
+						type="button"
+						class="ghost"
+						onclick={addSigner}
+						disabled={signers.length >= data.limits.signers}
+					>
+						+ {tr('contracts.addSigner')}
+					</button>
+				</section>
+
+				<section class="card">
+					<h2>{tr('contracts.fields')} ({fields.length}/{data.limits.fields})</h2>
+					<p class="muted">{tr('contracts.fieldsHelp')}</p>
+					{#each fields as f, i (i)}
+						<fieldset class="signer">
+							<div class="row">
+								<label class="field">
+									<span>{tr('contracts.fieldLabel')}</span>
+									<input bind:value={f.label} maxlength="80" required />
+								</label>
+								<label class="field">
+									<span>{tr('contracts.fieldKind')}</span>
+									<select bind:value={f.kind}>
+										{#each KINDS as k (k)}<option value={k}
+												>{tr(`contracts.kind.${k}`)}</option
+											>{/each}
+									</select>
+								</label>
+								<label class="field">
+									<span>{tr('contracts.fieldFor')}</span>
+									<select bind:value={f.signerPosition}>
+										<option value={-1}>{tr('contracts.everyone')}</option>
+										{#each signers as s, j (j)}<option value={j}
+												>{j + 1}. {s.name || '…'}</option
+											>{/each}
+									</select>
+								</label>
+							</div>
+							{#if f.kind === 'dropdown'}
+								<label class="field">
+									<span>{tr('contracts.options')}</span>
+									<input bind:value={f.options} placeholder="A, B, C" />
+								</label>
+							{/if}
+							<Switch
+								checked={f.required}
+								onchange={(v: boolean) => (f.required = v)}
+								label={tr('contracts.required')}
+							/>
+							<button type="button" class="danger" onclick={() => fields.splice(i, 1)}
 								>{tr('contracts.remove')}</button
 							>
-						</div>
-					</fieldset>
-				{/each}
-				<button
-					type="button"
-					class="ghost"
-					onclick={addSigner}
-					disabled={signers.length >= data.limits.signers}
-				>
-					+ {tr('contracts.addSigner')}
-				</button>
-			</section>
+						</fieldset>
+					{/each}
+					<button
+						type="button"
+						class="ghost"
+						onclick={addField}
+						disabled={fields.length >= data.limits.fields}
+					>
+						+ {tr('contracts.addField')}
+					</button>
+				</section>
 
-			<section class="card">
-				<h2>{tr('contracts.fields')} ({fields.length}/{data.limits.fields})</h2>
-				<p class="muted">{tr('contracts.fieldsHelp')}</p>
-				{#each fields as f, i (i)}
-					<fieldset class="signer">
-						<div class="row">
-							<label class="field">
-								<span>{tr('contracts.fieldLabel')}</span>
-								<input bind:value={f.label} maxlength="80" required />
-							</label>
-							<label class="field">
-								<span>{tr('contracts.fieldKind')}</span>
-								<select bind:value={f.kind}>
-									{#each KINDS as k (k)}<option value={k}
-											>{tr(`contracts.kind.${k}`)}</option
-										>{/each}
-								</select>
-							</label>
-							<label class="field">
-								<span>{tr('contracts.fieldFor')}</span>
-								<select bind:value={f.signerPosition}>
-									<option value={-1}>{tr('contracts.everyone')}</option>
-									{#each signers as s, j (j)}<option value={j}
-											>{j + 1}. {s.name || '…'}</option
-										>{/each}
-								</select>
-							</label>
-						</div>
-						{#if f.kind === 'dropdown'}
-							<label class="field">
-								<span>{tr('contracts.options')}</span>
-								<input bind:value={f.options} placeholder="A, B, C" />
-							</label>
-						{/if}
-						<Switch
-							checked={f.required}
-							onchange={(v: boolean) => (f.required = v)}
-							label={tr('contracts.required')}
-						/>
-						<button type="button" class="danger" onclick={() => fields.splice(i, 1)}
-							>{tr('contracts.remove')}</button
-						>
-					</fieldset>
-				{/each}
-				<button
-					type="button"
-					class="ghost"
-					onclick={addField}
-					disabled={fields.length >= data.limits.fields}
-				>
-					+ {tr('contracts.addField')}
-				</button>
-			</section>
-
-			<section class="card">
-				<h2>{tr('contracts.delivery')}</h2>
-				<div class="row">
-					<label class="field">
-						<span>{tr('contracts.expiryDays')}</span>
-						<input
-							name="expiryDays"
-							type="number"
-							min="0"
-							max="365"
-							value={c.expiryDays ?? ''}
-						/>
-						<small>{tr('contracts.expiryHelp')}</small>
-					</label>
-					<label class="field">
-						<span>{tr('contracts.reminderDays')}</span>
-						<input
-							name="reminderDays"
-							type="number"
-							min="0"
-							max="30"
-							value={c.reminderDays}
-						/>
-						<small>{tr('contracts.reminderHelp')}</small>
-					</label>
-					<label class="field">
-						<span>{tr('contracts.notifyChannel')}</span>
-						<select name="notifyChannelId" value={c.notifyChannelId ?? ''}>
-							<option value="">{tr('contracts.notifyDm')}</option>
-							{#each data.channels as ch (ch.id)}<option value={ch.id}
-									>#{ch.name}</option
-								>{/each}
-						</select>
-					</label>
-				</div>
-				<Switch
-					name="captureNetwork"
-					checked={c.captureNetwork}
-					label={tr('contracts.captureNetwork')}
-					description={tr('contracts.captureNetworkHelp')}
-				/>
-			</section>
+				<section class="card">
+					<h2>{tr('contracts.delivery')}</h2>
+					<div class="row">
+						<label class="field">
+							<span>{tr('contracts.expiryDays')}</span>
+							<input
+								name="expiryDays"
+								type="number"
+								min="0"
+								max="365"
+								value={c.expiryDays ?? ''}
+							/>
+							<small>{tr('contracts.expiryHelp')}</small>
+						</label>
+						<label class="field">
+							<span>{tr('contracts.reminderDays')}</span>
+							<input
+								name="reminderDays"
+								type="number"
+								min="0"
+								max="30"
+								value={c.reminderDays}
+							/>
+							<small>{tr('contracts.reminderHelp')}</small>
+						</label>
+						<label class="field">
+							<span>{tr('contracts.notifyChannel')}</span>
+							<select name="notifyChannelId" value={c.notifyChannelId ?? ''}>
+								<option value="">{tr('contracts.notifyDm')}</option>
+								{#each data.channels as ch (ch.id)}<option value={ch.id}
+										>#{ch.name}</option
+									>{/each}
+							</select>
+						</label>
+					</div>
+					<Switch
+						name="captureNetwork"
+						checked={c.captureNetwork}
+						label={tr('contracts.captureNetwork')}
+						description={tr('contracts.captureNetworkHelp')}
+					/>
+				</section>
+			</div>
 
 			{#if data.missing.length}
 				<p class="notice">{tr('contracts.beforeSend')} {data.missing.join(' ')}</p>
@@ -396,117 +399,117 @@
 			<button class="danger" type="submit">{tr('contracts.deleteDraft')}</button>
 		</form>
 	{:else}
-		<section class="card">
-			<h2>{tr('contracts.signers')}</h2>
-			<ul class="signed">
-				{#each data.signers as s (s.id)}
-					<li>
-						<div class="grow">
-							<strong>{s.position + 1}. {s.name}</strong>
-							{#if s.roleLabel}<span class="meta">{s.roleLabel}</span>{/if}
-							<span class="meta">
-								<span class="badge s-{s.status}"
-									>{tr(`contracts.signer.${s.status}`)}</span
-								>
-								{#if s.signedAt}· {stamp(s.signedAt)}{/if}
-								{#if s.viewedAt && !s.signedAt}· {tr('contracts.opened')}
-									{stamp(s.viewedAt)}{/if}
-								{#if s.declineReason}· “{s.declineReason}”{/if}
-							</span>
-						</div>
-						{#if c.status === 'sent' && open(s)}
-							<div class="inline">
-								{#if s.discordUserId}
-									<form method="POST" action="?/remind" use:enhance={done}>
+		<div class="card-grid record">
+			<section class="card">
+				<h2>{tr('contracts.signers')}</h2>
+				<ul class="signed">
+					{#each data.signers as s (s.id)}
+						<li>
+							<div class="grow">
+								<strong>{s.position + 1}. {s.name}</strong>
+								{#if s.roleLabel}<span class="meta">{s.roleLabel}</span>{/if}
+								<span class="meta">
+									<span class="badge s-{s.status}"
+										>{tr(`contracts.signer.${s.status}`)}</span
+									>
+									{#if s.signedAt}· {stamp(s.signedAt)}{/if}
+									{#if s.viewedAt && !s.signedAt}· {tr('contracts.opened')}
+										{stamp(s.viewedAt)}{/if}
+									{#if s.declineReason}· “{s.declineReason}”{/if}
+								</span>
+							</div>
+							{#if c.status === 'sent' && open(s)}
+								<div class="inline">
+									{#if s.discordUserId}
+										<form method="POST" action="?/remind" use:enhance={done}>
+											<input type="hidden" name="signerId" value={s.id} />
+											<button class="ghost" type="submit"
+												>{tr('contracts.remind')}</button
+											>
+										</form>
+									{/if}
+									<form method="POST" action="?/newLink" use:enhance={done}>
 										<input type="hidden" name="signerId" value={s.id} />
 										<button class="ghost" type="submit"
-											>{tr('contracts.remind')}</button
+											>{tr('contracts.newLink')}</button
 										>
 									</form>
-								{/if}
-								<form method="POST" action="?/newLink" use:enhance={done}>
-									<input type="hidden" name="signerId" value={s.id} />
-									<button class="ghost" type="submit"
-										>{tr('contracts.newLink')}</button
-									>
-								</form>
-							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
 
-		<section class="card">
-			<h2>{tr('contracts.actions')}</h2>
-			<div class="inline">
-				{#if c.status !== 'draft'}
-					<a class="ghost" href="{base}/certificate.pdf">{tr('contracts.certificate')}</a>
-					<a class="ghost" href="{base}/signers.csv">{tr('contracts.csv')}</a>
+			<section class="card">
+				<h2>{tr('contracts.actions')}</h2>
+				<div class="inline">
+					{#if c.status !== 'draft'}
+						<a class="ghost" href="{base}/certificate.pdf"
+							>{tr('contracts.certificate')}</a
+						>
+						<a class="ghost" href="{base}/signers.csv">{tr('contracts.csv')}</a>
+					{/if}
+					<form method="POST" action="?/duplicate" use:enhance={done}>
+						<button class="ghost" type="submit">{tr('contracts.duplicate')}</button>
+					</form>
+				</div>
+				<form class="inline" method="POST" action="?/saveTemplate" use:enhance={done}>
+					<input
+						name="name"
+						placeholder={tr('contracts.templateName')}
+						maxlength="80"
+						required
+					/>
+					<button class="ghost" type="submit">{tr('contracts.saveTemplate')}</button>
+				</form>
+				{#if c.status === 'sent'}
+					<form
+						class="inline"
+						method="POST"
+						action="?/void"
+						use:enhance={done}
+						onsubmit={(e) => {
+							if (!confirm(tr('contracts.voidConfirm'))) e.preventDefault();
+						}}
+					>
+						<input
+							name="reason"
+							placeholder={tr('contracts.voidReason')}
+							maxlength="500"
+						/>
+						<button class="danger" type="submit">{tr('contracts.void')}</button>
+					</form>
 				{/if}
-				<form method="POST" action="?/duplicate" use:enhance={done}>
-					<button class="ghost" type="submit">{tr('contracts.duplicate')}</button>
-				</form>
-			</div>
-			<form class="inline" method="POST" action="?/saveTemplate" use:enhance={done}>
-				<input
-					name="name"
-					placeholder={tr('contracts.templateName')}
-					maxlength="80"
-					required
-				/>
-				<button class="ghost" type="submit">{tr('contracts.saveTemplate')}</button>
-			</form>
-			{#if c.status === 'sent'}
-				<form
-					class="inline"
-					method="POST"
-					action="?/void"
-					use:enhance={done}
-					onsubmit={(e) => {
-						if (!confirm(tr('contracts.voidConfirm'))) e.preventDefault();
-					}}
-				>
-					<input name="reason" placeholder={tr('contracts.voidReason')} maxlength="500" />
-					<button class="danger" type="submit">{tr('contracts.void')}</button>
-				</form>
-			{/if}
-		</section>
+			</section>
 
-		<section class="card">
-			<h2>{tr('contracts.trail')}</h2>
-			<ol class="trail">
-				{#each data.events as e (e.id)}
-					<li>
-						<time>{stamp(e.createdAt)}</time>
-						<span>
-							{tr(`contracts.event.${e.action}`)}
-							{#if e.signerId}— {data.signers.find((s) => s.id === e.signerId)
-									?.name ?? ''}{/if}
-							{#if e.detail}<em>({e.detail})</em>{/if}
-						</span>
-					</li>
-				{/each}
-			</ol>
-		</section>
+			<section class="card">
+				<h2>{tr('contracts.trail')}</h2>
+				<ol class="trail">
+					{#each data.events as e (e.id)}
+						<li>
+							<time>{stamp(e.createdAt)}</time>
+							<span>
+								{tr(`contracts.event.${e.action}`)}
+								{#if e.signerId}— {data.signers.find((s) => s.id === e.signerId)
+										?.name ?? ''}{/if}
+								{#if e.detail}<em>({e.detail})</em>{/if}
+							</span>
+						</li>
+					{/each}
+				</ol>
+			</section>
 
-		<section class="card">
-			<h2>{tr('contracts.body')}</h2>
-			<pre class="text">{c.body}</pre>
-			{#if c.bodyHash}<small class="muted">SHA-256 <code>{c.bodyHash}</code></small>{/if}
-		</section>
+			<section class="card">
+				<h2>{tr('contracts.body')}</h2>
+				<pre class="text">{c.body}</pre>
+				{#if c.bodyHash}<small class="muted">SHA-256 <code>{c.bodyHash}</code></small>{/if}
+			</section>
+		</div>
 	{/if}
 </div>
 
 <style>
-	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
 	.stack {
 		display: flex;
 		flex-direction: column;
@@ -701,5 +704,40 @@
 		border-radius: var(--radius-md);
 		cursor: pointer;
 		align-self: flex-start;
+	}
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+
+	.stack {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+		align-items: start;
+	}
+	.stack > *,
+	.col,
+	.record > * {
+		min-width: 0;
+	}
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+	.record {
+		--card-min: 30rem;
+	}
+	@media (min-width: 1200px) {
+		.stack {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.stack > .notice,
+		.stack > .sticky {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

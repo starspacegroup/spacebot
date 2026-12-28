@@ -95,7 +95,7 @@
 	<title>{who.name} - Member | SpaceBot</title>
 </svelte:head>
 
-<div class="mp">
+<div class="app-page mp">
 	<a class="mp-back" href="/admin/{data.serverId}/stats?tab=voice">← Statistics</a>
 
 	<header class="mp-head">
@@ -366,9 +366,6 @@
 
 <style>
 	.mp {
-		max-width: 76rem;
-		margin: 0 auto;
-		padding: 1.25rem 1rem 3rem;
 		display: grid;
 		gap: 1rem;
 	}
@@ -506,7 +503,7 @@
 	}
 	.mp-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
 		gap: 1rem;
 	}
 	.mp-card {

@@ -797,7 +797,7 @@
 	</svg>
 {/snippet}
 
-<div class="stats-page">
+<div class="app-page stats-page">
 	<header class="sp-head">
 		<div class="sp-head-main">
 			<a href="/admin/{data.serverId}" class="sp-back">← Dashboard</a>
@@ -1495,120 +1495,122 @@
 			</div>
 		</section>
 
-		<!-- Server Members Overview -->
-		{#if liveData.memberStats?.latest}
+		<div class="member-charts">
+			<!-- Server Members Overview -->
+			{#if liveData.memberStats?.latest}
+				<section class="chart-section">
+					<ChartCard
+						title={showBotsInMemberChart ? 'Server Members' : 'Human Members'}
+						subtitle={liveData.memberStats?.latest?.recorded_at
+							? `Updated ${formatRelativeTime(liveData.memberStats.latest.recorded_at)}`
+							: 'Current'}
+						icon="👥"
+						loading={isStatisticsLoading}
+						stats={[
+							{
+								icon: '👤',
+								value: formatNumber(
+									showBotsInMemberChart
+										? liveData.memberStats?.latest?.member_count || 0
+										: (liveData.memberStats?.latest?.human_count ??
+												liveData.memberStats?.latest?.member_count ??
+												0)
+								),
+								label: showBotsInMemberChart ? 'Total Members' : 'Human Members',
+								color: '#5865F2',
+							},
+						]}
+					>
+						{#snippet headerAction()}
+							<Switch
+								size="sm"
+								bind:checked={showBotsInMemberChart}
+								label="🤖"
+								title="Toggle to include bots in member count"
+							/>
+						{/snippet}
+						<AreaChart
+							data={memberCountHistory}
+							color="#5865F2"
+							gradientId="memberCountGradient"
+							title="Member Count"
+							loading={isStatisticsLoading}
+							emptyMessage="Member count history will appear as data is collected over time."
+						/>
+					</ChartCard>
+				</section>
+			{/if}
+
+			<!-- Member Growth Chart Section -->
 			<section class="chart-section">
 				<ChartCard
-					title={showBotsInMemberChart ? 'Server Members' : 'Human Members'}
-					subtitle={liveData.memberStats?.latest?.recorded_at
-						? `Updated ${formatRelativeTime(liveData.memberStats.latest.recorded_at)}`
-						: 'Current'}
-					icon="👥"
+					title="Member Growth"
+					subtitle={selectedPeriodLabel}
+					icon="📈"
 					loading={isStatisticsLoading}
-					stats={[
-						{
-							icon: '👤',
-							value: formatNumber(
-								showBotsInMemberChart
-									? liveData.memberStats?.latest?.member_count || 0
-									: (liveData.memberStats?.latest?.human_count ??
-											liveData.memberStats?.latest?.member_count ??
-											0)
-							),
-							label: showBotsInMemberChart ? 'Total Members' : 'Human Members',
-							color: '#5865F2',
-						},
-					]}
-				>
-					{#snippet headerAction()}
-						<Switch
-							size="sm"
-							bind:checked={showBotsInMemberChart}
-							label="🤖"
-							title="Toggle to include bots in member count"
-						/>
-					{/snippet}
-					<AreaChart
-						data={memberCountHistory}
-						color="#5865F2"
-						gradientId="memberCountGradient"
-						title="Member Count"
-						loading={isStatisticsLoading}
-						emptyMessage="Member count history will appear as data is collected over time."
-					/>
-				</ChartCard>
-			</section>
-		{/if}
-
-		<!-- Member Growth Chart Section -->
-		<section class="chart-section">
-			<ChartCard
-				title="Member Growth"
-				subtitle={selectedPeriodLabel}
-				icon="📈"
-				loading={isStatisticsLoading}
-				stats={memberGrowthStats
-					? [
-							{
-								icon: '➕',
-								value: `+${formatNumber(memberGrowthStats.totalJoins)}`,
-								label: 'Joined',
-								color: '#22c55e',
-							},
-							{
-								icon: '➖',
-								value: `-${formatNumber(memberGrowthStats.totalLeaves)}`,
-								label: 'Left',
-								color: '#ef4444',
-							},
-							{
-								icon: '📊',
-								value: formatChange(memberGrowthStats.netChange),
-								label: 'Net Change',
-								color:
-									memberGrowthStats.netChange > 0
-										? '#22c55e'
-										: memberGrowthStats.netChange < 0
-											? '#ef4444'
-											: undefined,
-							},
-						]
-					: liveData.memberGrowth
+					stats={memberGrowthStats
 						? [
 								{
 									icon: '➕',
-									value: `+${formatNumber(liveData.memberGrowth.joins)}`,
+									value: `+${formatNumber(memberGrowthStats.totalJoins)}`,
 									label: 'Joined',
 									color: '#22c55e',
 								},
 								{
 									icon: '➖',
-									value: `-${formatNumber(liveData.memberGrowth.leaves)}`,
+									value: `-${formatNumber(memberGrowthStats.totalLeaves)}`,
 									label: 'Left',
 									color: '#ef4444',
 								},
 								{
 									icon: '📊',
-									value: formatChange(liveData.memberGrowth.netChange),
+									value: formatChange(memberGrowthStats.netChange),
 									label: 'Net Change',
 									color:
-										liveData.memberGrowth.netChange > 0
+										memberGrowthStats.netChange > 0
 											? '#22c55e'
-											: liveData.memberGrowth.netChange < 0
+											: memberGrowthStats.netChange < 0
 												? '#ef4444'
 												: undefined,
 								},
 							]
-						: []}
-			>
-				<BarChart
-					data={memberGrowthBarData}
-					title="Member Growth"
-					loading={isStatisticsLoading}
-					emptyMessage="No member growth data yet. Stats are collected when members join or leave."
-				/>
-			</ChartCard>
-		</section>
+						: liveData.memberGrowth
+							? [
+									{
+										icon: '➕',
+										value: `+${formatNumber(liveData.memberGrowth.joins)}`,
+										label: 'Joined',
+										color: '#22c55e',
+									},
+									{
+										icon: '➖',
+										value: `-${formatNumber(liveData.memberGrowth.leaves)}`,
+										label: 'Left',
+										color: '#ef4444',
+									},
+									{
+										icon: '📊',
+										value: formatChange(liveData.memberGrowth.netChange),
+										label: 'Net Change',
+										color:
+											liveData.memberGrowth.netChange > 0
+												? '#22c55e'
+												: liveData.memberGrowth.netChange < 0
+													? '#ef4444'
+													: undefined,
+									},
+								]
+							: []}
+				>
+					<BarChart
+						data={memberGrowthBarData}
+						title="Member Growth"
+						loading={isStatisticsLoading}
+						emptyMessage="No member growth data yet. Stats are collected when members join or leave."
+					/>
+				</ChartCard>
+			</section>
+		</div>
 
 		<!-- Roles & Boosts -->
 		<div class="server-info-grid">
@@ -2264,13 +2266,6 @@
 </div>
 
 <style>
-	.stats-page {
-		width: 100%;
-		max-width: 1320px;
-		margin: 0 auto;
-		padding: 1.25rem 1rem 3rem;
-	}
-
 	@keyframes pulse {
 		0%,
 		100% {
@@ -2278,18 +2273,6 @@
 		}
 		50% {
 			opacity: 1;
-		}
-	}
-
-	@media (min-width: 640px) {
-		.stats-page {
-			padding: 1.5rem 1.5rem 3.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.stats-page {
-			padding: 1.75rem 2.5rem 4rem;
 		}
 	}
 
@@ -2780,6 +2763,18 @@
 	/* Chart Section */
 	.chart-section {
 		margin-bottom: 2rem;
+	}
+
+	/* Member count and growth share a row on a wide screen. */
+	.member-charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(40rem, 100%), 1fr));
+		column-gap: var(--space-4);
+		align-items: start;
+	}
+
+	.member-charts > section {
+		min-width: 0;
 	}
 
 	.server-info-grid {

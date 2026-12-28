@@ -36,19 +36,19 @@
 
 <svelte:head><title>Status page · Superadmin</title></svelte:head>
 
-<div class="sa-status">
-	<h1>Status page</h1>
-	<p class="muted">
+<div class="sa-status card-grid">
+	<h1 class="span-all">Status page</h1>
+	<p class="muted span-all">
 		What people see at <a href="/status" target="_blank" rel="noopener">/status</a>. The checks
 		open and close their own incidents; use this page to post one yourself (a planned move, a
 		cause, a fix) or to add an update to any open incident.
 	</p>
 
 	{#if form?.error}
-		<p class="err" role="alert">{form.error}</p>
+		<p class="err span-all" role="alert">{form.error}</p>
 	{/if}
 	{#if form?.created}
-		<p class="ok" role="status">Incident posted.</p>
+		<p class="ok span-all" role="status">Incident posted.</p>
 	{/if}
 
 	{#if snap}
@@ -177,7 +177,7 @@
 							<textarea name="message" rows="2" maxlength="2000" required></textarea>
 						</label>
 						{#if form?.incident === inc.id && form?.error}
-							<p class="err" role="alert">{form.error}</p>
+							<p class="err span-all" role="alert">{form.error}</p>
 						{/if}
 						<button type="submit">Post update</button>
 					</form>
@@ -209,9 +209,7 @@
 
 <style>
 	.sa-status {
-		max-width: 820px;
-		display: grid;
-		gap: 1.25rem;
+		--card-min: 40rem;
 	}
 	h1 {
 		margin: 0;

@@ -542,8 +542,8 @@
 	<title>{tr('runners.metaTitle')}</title>
 </svelte:head>
 
-<div class="runners-page">
-	<header class="page-header">
+<div class="runners-page app-page">
+	<header class="page-header span-all">
 		<a href="/account" class="back-link">{tr('runners.backToAccount')}</a>
 		<div class="header-content">
 			<h1>
@@ -698,7 +698,7 @@
 			</div>
 
 			{#if workflows.length > 0}
-				<div class="workflow-list">
+				<div class="workflow-list card-grid">
 					{#each workflows as workflow (workflow.id)}
 						<div class="workflow-row" class:workflow-disabled={!workflow.enabled}>
 							<div class="workflow-main">
@@ -804,7 +804,7 @@
 				{tr('runners.allHidden')}
 			</div>
 		{:else}
-			<div class="runners-list">
+			<div class="runners-list card-grid">
 				{#each visibleRunnerTokens() as t (t.id)}
 					<div class="runner-card" class:revoked={t.revoked}>
 						<div class="runner-card-header">
@@ -998,12 +998,6 @@
 </div>
 
 <style>
-	.runners-page {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
-	}
-
 	.page-header {
 		margin-bottom: 1.5rem;
 	}
@@ -1548,6 +1542,16 @@
 		.runner-card-header {
 			flex-direction: column;
 			align-items: flex-start;
+		}
+	}
+
+	/* Wide screens: preferences in a side column, the automation hub beside them. */
+	@media (min-width: 1100px) {
+		.runners-page {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+			column-gap: var(--space-8);
+			align-items: start;
 		}
 	}
 </style>

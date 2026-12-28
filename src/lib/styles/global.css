@@ -557,3 +557,46 @@ optgroup {
 		animation: none !important;
 	}
 }
+
+/*
+ * Dashboard pages (/admin, /account) use the whole window. The page wrapper takes
+ * .app-page; its sections sit side by side with one of the two helpers below, so a
+ * wide screen shows more at once instead of stretching one column.
+ */
+.app-page {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	padding: var(--space-4);
+}
+
+@media (min-width: 640px) {
+	.app-page {
+		padding: var(--space-6);
+	}
+}
+
+/* Equal columns, for cards that belong in rows (lists of items, forms with dropdowns). */
+.card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min, 26rem), 100%), 1fr));
+	gap: var(--space-4);
+	align-items: start;
+}
+
+/* Packed columns, for independent panels of very different heights. */
+.card-columns {
+	columns: var(--card-min, 30rem);
+	column-gap: var(--space-4);
+}
+
+.card-columns > * {
+	break-inside: avoid;
+	margin-bottom: var(--space-4);
+}
+
+/* A child that spans the whole row or all columns: page headings, wide tables. */
+.span-all {
+	grid-column: 1 / -1;
+	column-span: all;
+}

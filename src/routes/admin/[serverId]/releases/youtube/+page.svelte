@@ -73,7 +73,7 @@
 	<title>{tr('youtube.title')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<a class="back" href="/admin/{data.serverId}/releases">← {tr('releases.title')}</a>
 		<h1>▶️ {tr('youtube.title')}</h1>
@@ -86,111 +86,118 @@
 		</p>{/if}
 	{#if connectError}<p class="notice bad" role="alert">{connectError}</p>{/if}
 
-	{#if !data.configured}
-		<section class="card">
-			<h2>{tr('youtube.notConfigured')}</h2>
-			<p>{tr('youtube.notConfiguredHelp')}</p>
-			<p>{tr('youtube.missing')}: <code>{data.missing.join(', ')}</code></p>
-			<ol class="steps">
-				<li>{tr('youtube.setup.1')}</li>
-				<li>{tr('youtube.setup.2')}</li>
-				<li>{tr('youtube.setup.3', { scope: data.scope })}</li>
-				<li>{tr('youtube.setup.4')} <code class="block">{data.redirectUri}</code></li>
-				<li>{tr('youtube.setup.5')}</li>
-				<li>
-					{tr('youtube.setup.6')}
-					<code class="block"
-						>wrangler pages secret put GOOGLE_CLIENT_ID<br />wrangler pages secret put
-						GOOGLE_CLIENT_SECRET<br />wrangler pages secret put YOUTUBE_TOKEN_KEY</code
-					>
-					<small>{tr('youtube.setup.key')} <code>openssl rand -base64 32</code></small>
-				</li>
-			</ol>
-			<p class="hint">{tr('youtube.setup.docs')}</p>
-		</section>
-	{/if}
-
-	<section class="card">
-		<h2>{tr('youtube.channels')}</h2>
-		<p class="sub">{tr('youtube.channelsHelp')}</p>
-		{#each data.connections as c (c.id)}
-			<div class="channel">
-				{#if c.channelThumb}
-					<img
-						src={c.channelThumb}
-						alt=""
-						width="48"
-						height="48"
-						loading="lazy"
-						referrerpolicy="no-referrer"
-					/>
-				{:else}
-					<span class="avatar" aria-hidden="true">▶</span>
-				{/if}
-				<div class="grow">
-					<strong
-						><a href={channelLink(c)} target="_blank" rel="noopener noreferrer"
-							>{c.channelTitle || c.channelId}</a
-						></strong
-					>
-					<span class="badges">
-						{#if c.isDefault}<span class="badge info">{tr('youtube.default')}</span
-							>{/if}
-						{#if c.status !== 'active'}<span class="badge bad"
-								>{tr('youtube.needsReconnect')}</span
-							>{/if}
-					</span>
-					<span class="meta"
-						>{tr('youtube.scopes')}: {c.scopes.map(shortScope).join(', ') || '-'} · {tr(
-							'youtube.connectedOn',
-							{ when: when(c.createdAt) }
-						)}</span
-					>
-				</div>
-				<div class="actions">
-					{#if !c.isDefault && c.status === 'active'}
-						<form method="POST" action="?/makeDefault" use:enhance={done()}>
-							<input type="hidden" name="id" value={c.id} />
-							<button class="ghost" type="submit">{tr('youtube.makeDefault')}</button>
-						</form>
-					{/if}
-					<form method="POST" action="?/connect">
-						<button class="ghost" type="submit" disabled={!data.configured}
-							>{tr('youtube.reconnect')}</button
+	<div class="card-grid top">
+		{#if !data.configured}
+			<section class="card">
+				<h2>{tr('youtube.notConfigured')}</h2>
+				<p>{tr('youtube.notConfiguredHelp')}</p>
+				<p>{tr('youtube.missing')}: <code>{data.missing.join(', ')}</code></p>
+				<ol class="steps">
+					<li>{tr('youtube.setup.1')}</li>
+					<li>{tr('youtube.setup.2')}</li>
+					<li>{tr('youtube.setup.3', { scope: data.scope })}</li>
+					<li>{tr('youtube.setup.4')} <code class="block">{data.redirectUri}</code></li>
+					<li>{tr('youtube.setup.5')}</li>
+					<li>
+						{tr('youtube.setup.6')}
+						<code class="block"
+							>wrangler pages secret put GOOGLE_CLIENT_ID<br />wrangler pages secret
+							put GOOGLE_CLIENT_SECRET<br />wrangler pages secret put
+							YOUTUBE_TOKEN_KEY</code
 						>
-					</form>
-					{#if confirmDisconnect === c.id}
-						<form method="POST" action="?/disconnect" use:enhance={done()}>
-							<input type="hidden" name="id" value={c.id} />
-							<button class="danger" type="submit"
-								>{tr('youtube.disconnectSure')}</button
+						<small>{tr('youtube.setup.key')} <code>openssl rand -base64 32</code></small
+						>
+					</li>
+				</ol>
+				<p class="hint">{tr('youtube.setup.docs')}</p>
+			</section>
+		{/if}
+
+		<section class="card">
+			<h2>{tr('youtube.channels')}</h2>
+			<p class="sub">{tr('youtube.channelsHelp')}</p>
+			{#each data.connections as c (c.id)}
+				<div class="channel">
+					{#if c.channelThumb}
+						<img
+							src={c.channelThumb}
+							alt=""
+							width="48"
+							height="48"
+							loading="lazy"
+							referrerpolicy="no-referrer"
+						/>
+					{:else}
+						<span class="avatar" aria-hidden="true">▶</span>
+					{/if}
+					<div class="grow">
+						<strong
+							><a href={channelLink(c)} target="_blank" rel="noopener noreferrer"
+								>{c.channelTitle || c.channelId}</a
+							></strong
+						>
+						<span class="badges">
+							{#if c.isDefault}<span class="badge info">{tr('youtube.default')}</span
+								>{/if}
+							{#if c.status !== 'active'}<span class="badge bad"
+									>{tr('youtube.needsReconnect')}</span
+								>{/if}
+						</span>
+						<span class="meta"
+							>{tr('youtube.scopes')}: {c.scopes.map(shortScope).join(', ') || '-'} · {tr(
+								'youtube.connectedOn',
+								{ when: when(c.createdAt) }
+							)}</span
+						>
+					</div>
+					<div class="actions">
+						{#if !c.isDefault && c.status === 'active'}
+							<form method="POST" action="?/makeDefault" use:enhance={done()}>
+								<input type="hidden" name="id" value={c.id} />
+								<button class="ghost" type="submit"
+									>{tr('youtube.makeDefault')}</button
+								>
+							</form>
+						{/if}
+						<form method="POST" action="?/connect">
+							<button class="ghost" type="submit" disabled={!data.configured}
+								>{tr('youtube.reconnect')}</button
 							>
 						</form>
-						<button
-							class="ghost"
-							type="button"
-							onclick={() => (confirmDisconnect = null)}>{tr('youtube.no')}</button
-						>
-					{:else}
-						<button
-							class="danger"
-							type="button"
-							onclick={() => (confirmDisconnect = c.id)}
-							>{tr('youtube.disconnect')}</button
-						>
-					{/if}
+						{#if confirmDisconnect === c.id}
+							<form method="POST" action="?/disconnect" use:enhance={done()}>
+								<input type="hidden" name="id" value={c.id} />
+								<button class="danger" type="submit"
+									>{tr('youtube.disconnectSure')}</button
+								>
+							</form>
+							<button
+								class="ghost"
+								type="button"
+								onclick={() => (confirmDisconnect = null)}
+								>{tr('youtube.no')}</button
+							>
+						{:else}
+							<button
+								class="danger"
+								type="button"
+								onclick={() => (confirmDisconnect = c.id)}
+								>{tr('youtube.disconnect')}</button
+							>
+						{/if}
+					</div>
 				</div>
-			</div>
-		{:else}
-			<p class="muted">{tr('youtube.noChannels')}</p>
-		{/each}
-		<form method="POST" action="?/connect">
-			<button class="primary" type="submit" disabled={!data.configured}
-				>+ {tr('youtube.connect')}</button
-			>
-		</form>
-		<small>{tr('youtube.connectHelp')}</small>
-	</section>
+			{:else}
+				<p class="muted">{tr('youtube.noChannels')}</p>
+			{/each}
+			<form method="POST" action="?/connect">
+				<button class="primary" type="submit" disabled={!data.configured}
+					>+ {tr('youtube.connect')}</button
+				>
+			</form>
+			<small>{tr('youtube.connectHelp')}</small>
+		</section>
+	</div>
 
 	<form class="card" method="POST" action="?/saveDefaults" use:enhance={done()}>
 		<h2>{tr('youtube.defaults')}</h2>
@@ -302,146 +309,154 @@
 
 	<section class="card">
 		<h2>{tr('youtube.history')}</h2>
-		{#each data.uploads as u (u.id)}
-			<article class="up">
-				<div class="up-head">
-					<div class="grow">
-						<strong>{u.title}</strong>
-						<span class="meta">
-							{tr(`youtube.output.${u.output}`)} · {u.channel || '-'} · {tr(
-								`youtube.privacy.${u.privacy}`
-							)}
-							{#if u.publishAt}· {tr('youtube.scheduled', {
-									when: new Date(u.publishAt).toLocaleString(),
-								})}{/if}
-							· {when(u.createdAt)}
-						</span>
-					</div>
-					<span class="badge s-{u.status}">{tr(`youtube.status.${u.status}`)}</span>
-				</div>
-				{#if u.status === 'uploading' || u.status === 'processing'}
-					<progress max="100" value={pct(u)} aria-label={tr('youtube.progress')}
-					></progress>
-					<span class="meta"
-						>{pct(u)}% · {tr('youtube.sentOf', {
-							sent: (u.bytesSent / 1048576).toFixed(1),
-							total: (u.bytesTotal / 1048576).toFixed(1),
-						})}{#if u.cancelRequested}
-							· {tr('youtube.cancelAsked')}{/if}</span
-					>
-				{/if}
-				{#if u.error}<p class={u.status === 'failed' ? 'err' : 'note'}>{u.error}</p>{/if}
-				{#if u.videoId && u.status !== 'deleted'}
-					<a
-						class="link"
-						href={videoLink(u.videoId)}
-						target="_blank"
-						rel="noopener noreferrer">{tr('youtube.open')} ↗</a
-					>
-				{/if}
-
-				<div class="actions wrap">
-					{#if u.status === 'approved' || u.status === 'uploading' || u.status === 'processing'}
-						<form method="POST" action="?/cancel" use:enhance={done()}>
-							<input type="hidden" name="id" value={u.id} />
-							<button class="ghost" type="submit">{tr('youtube.cancel')}</button>
-						</form>
-					{/if}
-					{#if u.status === 'failed'}
-						<form method="POST" action="?/retry" use:enhance={done()}>
-							<input type="hidden" name="id" value={u.id} />
-							<button class="ghost" type="submit">{tr('youtube.retry')}</button>
-						</form>
-					{/if}
-					{#if u.status !== 'approved' && u.status !== 'uploading' && u.status !== 'processing'}
-						<form method="POST" action="?/remove" use:enhance={done()}>
-							<input type="hidden" name="id" value={u.id} />
-							<button class="ghost" type="submit">{tr('youtube.remove')}</button>
-						</form>
-					{/if}
-				</div>
-
-				{#if u.status === 'done' && u.videoId}
-					<details class="manage">
-						<summary>{tr('youtube.manage')}</summary>
-						<YoutubeEdit row={u} categories={data.options.categories} submit={done()} />
-						<div class="manage-row">
-							<form
-								class="inline-row"
-								method="POST"
-								action="?/setPrivacy"
-								use:enhance={done()}
-							>
-								<input type="hidden" name="id" value={u.id} />
-								<select name="privacy" aria-label={tr('youtube.f.privacy')}>
-									{#each data.options.privacy as p (p)}
-										<option value={p} selected={p === u.privacy}
-											>{tr(`youtube.privacy.${p}`)}</option
-										>
-									{/each}
-								</select>
-								<button class="ghost" type="submit"
-									>{tr('youtube.changePrivacy')}</button
-								>
-							</form>
-							<form
-								class="inline-row"
-								method="POST"
-								action="?/addToPlaylist"
-								use:enhance={done()}
-							>
-								<input type="hidden" name="id" value={u.id} />
-								<select
-									name="playlistId"
-									aria-label={tr('youtube.f.playlist')}
-									required
-								>
-									<option value="">{tr('youtube.f.noPlaylist')}</option>
-									{#each data.playlists as p (p.id)}<option value={p.id}
-											>{p.title}</option
-										>{/each}
-								</select>
-								<button class="ghost" type="submit"
-									>{tr('youtube.addPlaylist')}</button
-								>
-							</form>
+		<div class="card-grid">
+			{#each data.uploads as u (u.id)}
+				<article class="up">
+					<div class="up-head">
+						<div class="grow">
+							<strong>{u.title}</strong>
+							<span class="meta">
+								{tr(`youtube.output.${u.output}`)} · {u.channel || '-'} · {tr(
+									`youtube.privacy.${u.privacy}`
+								)}
+								{#if u.publishAt}· {tr('youtube.scheduled', {
+										when: new Date(u.publishAt).toLocaleString(),
+									})}{/if}
+								· {when(u.createdAt)}
+							</span>
 						</div>
-						{#if confirmDelete === u.id}
-							<form
-								class="warnbox"
-								method="POST"
-								action="?/deleteVideo"
-								use:enhance={done()}
-							>
+						<span class="badge s-{u.status}">{tr(`youtube.status.${u.status}`)}</span>
+					</div>
+					{#if u.status === 'uploading' || u.status === 'processing'}
+						<progress max="100" value={pct(u)} aria-label={tr('youtube.progress')}
+						></progress>
+						<span class="meta"
+							>{pct(u)}% · {tr('youtube.sentOf', {
+								sent: (u.bytesSent / 1048576).toFixed(1),
+								total: (u.bytesTotal / 1048576).toFixed(1),
+							})}{#if u.cancelRequested}
+								· {tr('youtube.cancelAsked')}{/if}</span
+						>
+					{/if}
+					{#if u.error}<p class={u.status === 'failed' ? 'err' : 'note'}>
+							{u.error}
+						</p>{/if}
+					{#if u.videoId && u.status !== 'deleted'}
+						<a
+							class="link"
+							href={videoLink(u.videoId)}
+							target="_blank"
+							rel="noopener noreferrer">{tr('youtube.open')} ↗</a
+						>
+					{/if}
+
+					<div class="actions wrap">
+						{#if u.status === 'approved' || u.status === 'uploading' || u.status === 'processing'}
+							<form method="POST" action="?/cancel" use:enhance={done()}>
 								<input type="hidden" name="id" value={u.id} />
-								<input type="hidden" name="confirm" value="delete" />
-								<strong>{tr('youtube.deleteAsk')}</strong>
-								<div class="actions wrap">
-									<button class="danger" type="submit"
-										>{tr('youtube.deleteYes')}</button
-									>
-									<button
-										class="ghost"
-										type="button"
-										onclick={() => (confirmDelete = null)}
-										>{tr('youtube.no')}</button
-									>
-								</div>
+								<button class="ghost" type="submit">{tr('youtube.cancel')}</button>
 							</form>
-						{:else}
-							<button
-								class="danger"
-								type="button"
-								onclick={() => (confirmDelete = u.id)}
-								>{tr('youtube.deleteVideo')}</button
-							>
 						{/if}
-					</details>
-				{/if}
-			</article>
-		{:else}
-			<p class="muted">{tr('youtube.noHistory')}</p>
-		{/each}
+						{#if u.status === 'failed'}
+							<form method="POST" action="?/retry" use:enhance={done()}>
+								<input type="hidden" name="id" value={u.id} />
+								<button class="ghost" type="submit">{tr('youtube.retry')}</button>
+							</form>
+						{/if}
+						{#if u.status !== 'approved' && u.status !== 'uploading' && u.status !== 'processing'}
+							<form method="POST" action="?/remove" use:enhance={done()}>
+								<input type="hidden" name="id" value={u.id} />
+								<button class="ghost" type="submit">{tr('youtube.remove')}</button>
+							</form>
+						{/if}
+					</div>
+
+					{#if u.status === 'done' && u.videoId}
+						<details class="manage">
+							<summary>{tr('youtube.manage')}</summary>
+							<YoutubeEdit
+								row={u}
+								categories={data.options.categories}
+								submit={done()}
+							/>
+							<div class="manage-row">
+								<form
+									class="inline-row"
+									method="POST"
+									action="?/setPrivacy"
+									use:enhance={done()}
+								>
+									<input type="hidden" name="id" value={u.id} />
+									<select name="privacy" aria-label={tr('youtube.f.privacy')}>
+										{#each data.options.privacy as p (p)}
+											<option value={p} selected={p === u.privacy}
+												>{tr(`youtube.privacy.${p}`)}</option
+											>
+										{/each}
+									</select>
+									<button class="ghost" type="submit"
+										>{tr('youtube.changePrivacy')}</button
+									>
+								</form>
+								<form
+									class="inline-row"
+									method="POST"
+									action="?/addToPlaylist"
+									use:enhance={done()}
+								>
+									<input type="hidden" name="id" value={u.id} />
+									<select
+										name="playlistId"
+										aria-label={tr('youtube.f.playlist')}
+										required
+									>
+										<option value="">{tr('youtube.f.noPlaylist')}</option>
+										{#each data.playlists as p (p.id)}<option value={p.id}
+												>{p.title}</option
+											>{/each}
+									</select>
+									<button class="ghost" type="submit"
+										>{tr('youtube.addPlaylist')}</button
+									>
+								</form>
+							</div>
+							{#if confirmDelete === u.id}
+								<form
+									class="warnbox"
+									method="POST"
+									action="?/deleteVideo"
+									use:enhance={done()}
+								>
+									<input type="hidden" name="id" value={u.id} />
+									<input type="hidden" name="confirm" value="delete" />
+									<strong>{tr('youtube.deleteAsk')}</strong>
+									<div class="actions wrap">
+										<button class="danger" type="submit"
+											>{tr('youtube.deleteYes')}</button
+										>
+										<button
+											class="ghost"
+											type="button"
+											onclick={() => (confirmDelete = null)}
+											>{tr('youtube.no')}</button
+										>
+									</div>
+								</form>
+							{:else}
+								<button
+									class="danger"
+									type="button"
+									onclick={() => (confirmDelete = u.id)}
+									>{tr('youtube.deleteVideo')}</button
+								>
+							{/if}
+						</details>
+					{/if}
+				</article>
+			{:else}
+				<p class="muted span-all">{tr('youtube.noHistory')}</p>
+			{/each}
+		</div>
 	</section>
 
 	<section class="card">
@@ -458,9 +473,6 @@
 
 <style>
 	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
 		display: flex;
 		flex-direction: column;
 		gap: 1.25rem;
@@ -733,5 +745,25 @@
 	input,
 	select {
 		max-width: 100%;
+	}
+
+	.top {
+		--card-min: 30rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr));
+	}
+	.sub,
+	.consent,
+	.who small {
+		max-width: 80ch;
+	}
+	.inline-row input,
+	.inline-row select {
+		max-width: 32rem;
+	}
+
+	.plain {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr));
+		gap: var(--space-2) var(--space-8);
 	}
 </style>

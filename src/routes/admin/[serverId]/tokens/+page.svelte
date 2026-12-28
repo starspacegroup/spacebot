@@ -14,7 +14,7 @@
 	<title>{tr('tokens.title')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<div>
 			<h1>🪙 {tr('tokens.title')}</h1>
@@ -34,7 +34,7 @@
 			<a class="primary" href="/admin/{data.serverId}/tokens/new">{tr('tokens.emptyCta')}</a>
 		</section>
 	{:else}
-		<ul class="list">
+		<ul class="list card-grid">
 			{#each data.tokens as t (t.id)}
 				<li class="token" class:off={!t.enabled}>
 					<div class="top">
@@ -116,14 +116,6 @@
 </div>
 
 <style>
-	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
 	.head {
 		display: flex;
 		justify-content: space-between;
@@ -174,13 +166,6 @@
 	.empty p {
 		margin: 0;
 		max-width: 44rem;
-	}
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 1rem;
 	}
 	.token {
 		display: flex;
@@ -264,5 +249,17 @@
 	}
 	.state.on {
 		color: var(--color-success);
+	}
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
 </style>

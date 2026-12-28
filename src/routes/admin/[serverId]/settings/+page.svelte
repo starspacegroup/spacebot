@@ -270,7 +270,7 @@
 	>
 </svelte:head>
 
-<div class="settings-page">
+<div class="app-page settings-page">
 	<header class="page-header">
 		<a href="/admin/{data.serverId}" class="back-link">{tr('account.backToDashboard')}</a>
 		<div class="header-content">
@@ -293,6 +293,7 @@
 				await update({ reset: false, invalidateAll: true });
 			};
 		}}
+		class="settings-columns"
 	>
 		<!-- Dashboard Access Permissions - Most Important! -->
 		<section class="settings-section permissions-section">
@@ -523,628 +524,667 @@
 			</div>
 		</section>
 
-		<!-- Announcements -->
-		<section class="settings-section">
-			<h2>
-				<span class="section-icon">📣</span>
-				{tr('settings.announcements')}
-			</h2>
+		<div class="settings-column">
+			<!-- Announcements -->
+			<section class="settings-section">
+				<h2>
+					<span class="section-icon">📣</span>
+					{tr('settings.announcements')}
+				</h2>
 
-			<div class="settings-card">
-				<div class="setting-row">
-					<div class="setting-info">
-						<span class="setting-label">{tr('settings.announcementChannel')}</span>
-						<span class="setting-desc">{tr('settings.announcementChannelDesc')}</span>
-					</div>
-					<div class="setting-control">
-						<ChannelSelector
-							guildId={data.serverId}
-							bind:value={announcementChannelId}
-							name="announcementChannelId"
-							placeholder={tr('settings.selectChannel')}
-							onchange={autoSave}
-						/>
+				<div class="settings-card">
+					<div class="setting-row">
+						<div class="setting-info">
+							<span class="setting-label">{tr('settings.announcementChannel')}</span>
+							<span class="setting-desc"
+								>{tr('settings.announcementChannelDesc')}</span
+							>
+						</div>
+						<div class="setting-control">
+							<ChannelSelector
+								guildId={data.serverId}
+								bind:value={announcementChannelId}
+								name="announcementChannelId"
+								placeholder={tr('settings.selectChannel')}
+								onchange={autoSave}
+							/>
+						</div>
 					</div>
 				</div>
-			</div>
-		</section>
+			</section>
 
-		<!-- Logging Settings -->
-		<section class="settings-section">
-			<h2>
-				<span class="section-icon">📊</span>
-				{tr('settings.logging')}
-			</h2>
+			<!-- Logging Settings -->
+			<section class="settings-section">
+				<h2>
+					<span class="section-icon">📊</span>
+					{tr('settings.logging')}
+				</h2>
 
-			<div class="settings-card">
-				<div class="setting-row">
-					<div class="setting-info">
-						<span class="setting-label">{tr('adash.loggingChannel')}</span>
-						<span class="setting-desc">{tr('settings.loggingChannelDesc')}</span>
-					</div>
-					<div class="setting-control">
-						<ChannelSelector
-							guildId={data.serverId}
-							bind:value={loggingChannelId}
-							name="loggingChannelId"
-							placeholder={tr('settings.selectChannel')}
-							onchange={autoSave}
-						/>
+				<div class="settings-card">
+					<div class="setting-row">
+						<div class="setting-info">
+							<span class="setting-label">{tr('adash.loggingChannel')}</span>
+							<span class="setting-desc">{tr('settings.loggingChannelDesc')}</span>
+						</div>
+						<div class="setting-control">
+							<ChannelSelector
+								guildId={data.serverId}
+								bind:value={loggingChannelId}
+								name="loggingChannelId"
+								placeholder={tr('settings.selectChannel')}
+								onchange={autoSave}
+							/>
+						</div>
 					</div>
 				</div>
-			</div>
 
-			{#if loggingChannelId}
-				<div class="settings-card log-categories-card">
-					<div class="setting-info">
-						<span class="setting-label">{tr('settings.eventCategories')}</span>
-						<span class="setting-desc">{tr('settings.eventCategoriesDesc')}</span>
+				{#if loggingChannelId}
+					<div class="settings-card log-categories-card">
+						<div class="setting-info">
+							<span class="setting-label">{tr('settings.eventCategories')}</span>
+							<span class="setting-desc">{tr('settings.eventCategoriesDesc')}</span>
+						</div>
+						<div class="category-toggles-grid">
+							{#each Object.entries(EVENT_CATEGORIES) as [key, category]}
+								<button
+									type="button"
+									class="category-toggle"
+									class:excluded={excludedCategories.includes(key)}
+									onclick={() => toggleCategory(key)}
+									title={category.description}
+								>
+									<span class="category-toggle-icon">{category.icon}</span>
+									<span class="category-toggle-name">{category.name}</span>
+									<span class="category-toggle-status"
+										>{excludedCategories.includes(key)
+											? tr('runners.off')
+											: tr('runners.on')}</span
+									>
+								</button>
+							{/each}
+						</div>
 					</div>
-					<div class="category-toggles-grid">
-						{#each Object.entries(EVENT_CATEGORIES) as [key, category]}
+				{/if}
+
+				{#if loggingChannelId}
+					<div class="settings-card embed-colors-card">
+						<div class="embed-colors-header">
+							<div class="setting-info">
+								<span class="setting-label">{tr('settings.embedColors')}</span>
+								<span class="setting-desc">{tr('settings.embedColorsDesc')}</span>
+							</div>
 							<button
 								type="button"
-								class="category-toggle"
-								class:excluded={excludedCategories.includes(key)}
-								onclick={() => toggleCategory(key)}
-								title={category.description}
+								class="btn btn-sm btn-secondary"
+								onclick={resetAllEmbedColors}
 							>
-								<span class="category-toggle-icon">{category.icon}</span>
-								<span class="category-toggle-name">{category.name}</span>
-								<span class="category-toggle-status"
-									>{excludedCategories.includes(key)
-										? tr('runners.off')
-										: tr('runners.on')}</span
-								>
+								{tr('settings.resetAll')}
 							</button>
-						{/each}
+						</div>
+						<div class="embed-colors-grid">
+							{#each Object.entries(EVENT_CATEGORIES) as [key, category]}
+								<div class="embed-color-item">
+									<div
+										class="embed-color-preview"
+										style="background-color: {logEmbedColors[key] ||
+											defaultEmbedColors[key] ||
+											'#95a5a6'}"
+									></div>
+									<div class="embed-color-info">
+										<span class="embed-color-icon">{category.icon}</span>
+										<span class="embed-color-name">{category.name}</span>
+									</div>
+									<div class="embed-color-controls">
+										<input
+											type="color"
+											value={logEmbedColors[key] ||
+												defaultEmbedColors[key] ||
+												'#95a5a6'}
+											oninput={(e) => {
+												logEmbedColors[key] = (
+													e.target as HTMLInputElement
+												).value;
+											}}
+											onchange={autoSave}
+											class="color-picker"
+										/>
+										{#if logEmbedColors[key] !== defaultEmbedColors[key]}
+											<button
+												type="button"
+												class="btn-icon btn-reset-color"
+												onclick={() => resetEmbedColor(key)}
+												title={tr('settings.resetToDefault')}
+											>
+												↩
+											</button>
+										{/if}
+									</div>
+								</div>
+							{/each}
+						</div>
+					</div>
+				{/if}
+				<input type="hidden" name="logEmbedColors" value={logEmbedColorsJson} />
+				<input type="hidden" name="excludedCategories" value={excludedCategoriesJson} />
+			</section>
+		</div>
+
+		<div class="settings-column">
+			<section class="settings-section">
+				<h2>
+					<span class="section-icon">🎨</span>
+					{tr('settings.customBranding')}
+				</h2>
+				<p class="section-desc">{tr('settings.brandingDesc')}</p>
+
+				<div class="settings-grid">
+					<div class="settings-card">
+						<label for="brandingDisplayName" class="setting-label"
+							>{tr('settings.displayName')}</label
+						>
+						<input
+							id="brandingDisplayName"
+							name="brandingDisplayName"
+							class="form-input"
+							bind:value={brandingDisplayName}
+							maxlength="80"
+							onchange={autoSave}
+						/>
+					</div>
+					<div class="settings-card">
+						<label for="brandingAccentColor" class="setting-label"
+							>{tr('settings.accentColor')}</label
+						>
+						<input
+							id="brandingAccentColor"
+							name="brandingAccentColor"
+							class="form-input"
+							type="color"
+							bind:value={brandingAccentColor}
+							onchange={autoSave}
+						/>
+					</div>
+					<div class="settings-card">
+						<label for="brandingLogoUrl" class="setting-label"
+							>{tr('settings.logoUrl')}</label
+						>
+						<input
+							id="brandingLogoUrl"
+							name="brandingLogoUrl"
+							class="form-input"
+							bind:value={brandingLogoUrl}
+							placeholder="/logo.webp"
+							onchange={autoSave}
+						/>
+					</div>
+					<div class="settings-card">
+						<label for="brandingBannerUrl" class="setting-label"
+							>{tr('settings.bannerUrl')}</label
+						>
+						<input
+							id="brandingBannerUrl"
+							name="brandingBannerUrl"
+							class="form-input"
+							bind:value={brandingBannerUrl}
+							placeholder="/server-admin-dark.webp"
+							onchange={autoSave}
+						/>
 					</div>
 				</div>
-			{/if}
+				<div class="settings-card">
+					<label for="brandingTagline" class="setting-label"
+						>{tr('settings.publicTagline')}</label
+					>
+					<input
+						id="brandingTagline"
+						name="brandingTagline"
+						class="form-input"
+						bind:value={brandingTagline}
+						maxlength="180"
+						onchange={autoSave}
+					/>
+				</div>
+			</section>
 
-			{#if loggingChannelId}
-				<div class="settings-card embed-colors-card">
-					<div class="embed-colors-header">
-						<div class="setting-info">
-							<span class="setting-label">{tr('settings.embedColors')}</span>
-							<span class="setting-desc">{tr('settings.embedColorsDesc')}</span>
-						</div>
-						<button
-							type="button"
-							class="btn btn-sm btn-secondary"
-							onclick={resetAllEmbedColors}
-						>
-							{tr('settings.resetAll')}
-						</button>
+			<!-- Public listing: edited on its own page -->
+			<section class="settings-section" id="listing">
+				<h2>
+					<span class="section-icon">🪐</span>
+					{tr('lst.cardTitle')}
+				</h2>
+				<a class="listing-link-card" href="/admin/{data.serverId}/listing">
+					<div class="listing-link-text">
+						<strong>
+							{#if data.listingLive}
+								<span class="listing-dot live"></span>{tr('lst.cardLive')}
+							{:else}
+								<span class="listing-dot"></span>{tr('lst.cardOff')}
+							{/if}
+						</strong>
+						<span>{tr('lst.cardDesc')}</span>
 					</div>
-					<div class="embed-colors-grid">
-						{#each Object.entries(EVENT_CATEGORIES) as [key, category]}
-							<div class="embed-color-item">
-								<div
-									class="embed-color-preview"
-									style="background-color: {logEmbedColors[key] ||
-										defaultEmbedColors[key] ||
-										'#95a5a6'}"
-								></div>
-								<div class="embed-color-info">
-									<span class="embed-color-icon">{category.icon}</span>
-									<span class="embed-color-name">{category.name}</span>
+					<span class="listing-link-go">{tr('lst.cardOpen')} →</span>
+				</a>
+			</section>
+
+			<!-- Timezone Settings -->
+			<section class="settings-section">
+				<h2>
+					<span class="section-icon">🌐</span>
+					{tr('settings.timezone')}
+				</h2>
+
+				<div class="settings-card">
+					<div class="setting-row">
+						<div class="setting-info">
+							<label for="timezone" class="setting-label"
+								>{tr('settings.displayTimezone')}</label
+							>
+							<span class="setting-desc">{tr('settings.timezoneDesc')}</span>
+							{#if browserTimezone}
+								<span class="setting-hint">
+									🕐 {tr('settings.yourBrowser')}
+									<strong>{browserTimezone}</strong>{#if browserTime}
+										— {browserTime}{/if}
+								</span>
+							{/if}
+						</div>
+						<div class="setting-control">
+							<select
+								id="timezone"
+								name="timezone"
+								bind:value={timezone}
+								class="permission-select"
+								onchange={autoSave}
+							>
+								<option value="">🌐 {tr('settings.browserDefault')}</option>
+								{#each TIMEZONE_OPTIONS as tz}
+									<option value={tz.value}>{tz.label}</option>
+								{/each}
+							</select>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+	</form>
+
+	<div class="card-grid settings-more">
+		<!-- Webhooks Section (outside main form since it has its own forms) -->
+		<section class="settings-section webhooks-section">
+			<h2>
+				<span class="section-icon">🔗</span>
+				{tr('settings.webhookEndpoints')}
+			</h2>
+			<p class="section-desc">{tr('settings.webhooksDesc')}</p>
+
+			<div class="settings-card">
+				{#if data.webhooks?.length > 0}
+					<div class="webhooks-list">
+						{#each data.webhooks as webhook}
+							<div class="webhook-item" class:disabled={!webhook.enabled}>
+								<div class="webhook-info">
+									<div class="webhook-header">
+										<span class="webhook-name">{webhook.name}</span>
+										<span
+											class="webhook-method method-{webhook.method.toLowerCase()}"
+											>{webhook.method}</span
+										>
+										{#if !webhook.enabled}
+											<span class="webhook-badge disabled"
+												>{tr('common.disabled')}</span
+											>
+										{/if}
+									</div>
+									{#if webhook.description}
+										<span class="webhook-description"
+											>{webhook.description}</span
+										>
+									{/if}
+									<span class="webhook-url">{webhook.url}</span>
 								</div>
-								<div class="embed-color-controls">
-									<input
-										type="color"
-										value={logEmbedColors[key] ||
-											defaultEmbedColors[key] ||
-											'#95a5a6'}
-										oninput={(e) => {
-											logEmbedColors[key] = (
-												e.target as HTMLInputElement
-											).value;
-										}}
-										onchange={autoSave}
-										class="color-picker"
-									/>
-									{#if logEmbedColors[key] !== defaultEmbedColors[key]}
+								<div class="webhook-actions">
+									<button
+										type="button"
+										class="btn btn-small btn-secondary"
+										onclick={() => openWebhookModal(webhook)}
+									>
+										{tr('common.edit')}
+									</button>
+									{#if deleteConfirmId === webhook.id}
+										<form
+											method="POST"
+											action="?/deleteWebhook"
+											use:enhance={() => {
+												return async ({ update }) => {
+													await update({ invalidateAll: true });
+													deleteConfirmId = null;
+												};
+											}}
+										>
+											<input
+												type="hidden"
+												name="webhookId"
+												value={webhook.id}
+											/>
+											<button type="submit" class="btn btn-small btn-danger">
+												{tr('settings.confirm')}
+											</button>
+											<button
+												type="button"
+												class="btn btn-small btn-secondary"
+												onclick={() => (deleteConfirmId = null)}
+											>
+												{tr('common.cancel')}
+											</button>
+										</form>
+									{:else}
 										<button
 											type="button"
-											class="btn-icon btn-reset-color"
-											onclick={() => resetEmbedColor(key)}
-											title={tr('settings.resetToDefault')}
+											class="btn btn-small btn-danger-outline"
+											onclick={() => (deleteConfirmId = webhook.id)}
 										>
-											↩
+											{tr('common.delete')}
 										</button>
 									{/if}
 								</div>
 							</div>
 						{/each}
 					</div>
-				</div>
-			{/if}
-			<input type="hidden" name="logEmbedColors" value={logEmbedColorsJson} />
-			<input type="hidden" name="excludedCategories" value={excludedCategoriesJson} />
-		</section>
+				{:else}
+					<div class="empty-state">
+						<span class="empty-icon">🔗</span>
+						<p>{tr('settings.noWebhooks')}</p>
+						<span class="empty-hint">{tr('settings.noWebhooksHint')}</span>
+					</div>
+				{/if}
 
-		<section class="settings-section">
-			<h2>
-				<span class="section-icon">🎨</span>
-				{tr('settings.customBranding')}
-			</h2>
-			<p class="section-desc">{tr('settings.brandingDesc')}</p>
-
-			<div class="settings-grid">
-				<div class="settings-card">
-					<label for="brandingDisplayName" class="setting-label"
-						>{tr('settings.displayName')}</label
+				<div class="webhooks-footer">
+					<button
+						type="button"
+						class="btn btn-secondary"
+						onclick={() => openWebhookModal()}
 					>
-					<input
-						id="brandingDisplayName"
-						name="brandingDisplayName"
-						class="form-input"
-						bind:value={brandingDisplayName}
-						maxlength="80"
-						onchange={autoSave}
-					/>
+						<span class="btn-icon">➕</span>
+						{tr('settings.addWebhook')}
+					</button>
 				</div>
-				<div class="settings-card">
-					<label for="brandingAccentColor" class="setting-label"
-						>{tr('settings.accentColor')}</label
-					>
-					<input
-						id="brandingAccentColor"
-						name="brandingAccentColor"
-						class="form-input"
-						type="color"
-						bind:value={brandingAccentColor}
-						onchange={autoSave}
-					/>
-				</div>
-				<div class="settings-card">
-					<label for="brandingLogoUrl" class="setting-label"
-						>{tr('settings.logoUrl')}</label
-					>
-					<input
-						id="brandingLogoUrl"
-						name="brandingLogoUrl"
-						class="form-input"
-						bind:value={brandingLogoUrl}
-						placeholder="/logo.webp"
-						onchange={autoSave}
-					/>
-				</div>
-				<div class="settings-card">
-					<label for="brandingBannerUrl" class="setting-label"
-						>{tr('settings.bannerUrl')}</label
-					>
-					<input
-						id="brandingBannerUrl"
-						name="brandingBannerUrl"
-						class="form-input"
-						bind:value={brandingBannerUrl}
-						placeholder="/server-admin-dark.webp"
-						onchange={autoSave}
-					/>
-				</div>
-			</div>
-			<div class="settings-card">
-				<label for="brandingTagline" class="setting-label"
-					>{tr('settings.publicTagline')}</label
-				>
-				<input
-					id="brandingTagline"
-					name="brandingTagline"
-					class="form-input"
-					bind:value={brandingTagline}
-					maxlength="180"
-					onchange={autoSave}
-				/>
 			</div>
 		</section>
 
-		<!-- Public listing: edited on its own page -->
-		<section class="settings-section" id="listing">
-			<h2>
-				<span class="section-icon">🪐</span>
-				{tr('lst.cardTitle')}
-			</h2>
-			<a class="listing-link-card" href="/admin/{data.serverId}/listing">
-				<div class="listing-link-text">
-					<strong>
-						{#if data.listingLive}
-							<span class="listing-dot live"></span>{tr('lst.cardLive')}
-						{:else}
-							<span class="listing-dot"></span>{tr('lst.cardOff')}
+		<!-- Webhook Modal -->
+		{#if showWebhookModal}
+			<!-- svelte-ignore a11y_click_events_have_key_events -->
+			<div
+				class="modal-overlay"
+				onclick={closeWebhookModal}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="webhook-modal-title"
+				tabindex="-1"
+			>
+				<div class="modal" role="presentation" onclick={(e) => e.stopPropagation()}>
+					<div class="modal-header">
+						<h3 id="webhook-modal-title">
+							{editingWebhook
+								? tr('settings.editWebhook')
+								: tr('settings.addWebhook')}
+						</h3>
+						<button type="button" class="modal-close" onclick={closeWebhookModal}
+							>×</button
+						>
+					</div>
+
+					<form
+						method="POST"
+						action={editingWebhook ? '?/updateWebhook' : '?/createWebhook'}
+						use:enhance={() => {
+							webhookSaving = true;
+							return async ({ update, result }) => {
+								await update({ invalidateAll: true });
+								webhookSaving = false;
+								if (result.type === 'success' || result.type === 'redirect') {
+									closeWebhookModal();
+								}
+							};
+						}}
+					>
+						{#if editingWebhook}
+							<input type="hidden" name="webhookId" value={editingWebhook.id} />
 						{/if}
-					</strong>
-					<span>{tr('lst.cardDesc')}</span>
+
+						<div class="modal-body">
+							<div class="form-group">
+								<label for="webhookName" class="form-label"
+									>{tr('apik.name')} *</label
+								>
+								<input
+									type="text"
+									id="webhookName"
+									name="webhookName"
+									bind:value={webhookName}
+									class="form-input"
+									placeholder={tr('settings.webhookNamePlaceholder')}
+									required
+								/>
+								<span class="form-hint">{tr('settings.webhookNameHint')}</span>
+							</div>
+
+							<div class="form-group">
+								<label for="webhookDescription" class="form-label"
+									>{tr('apik.description')}</label
+								>
+								<input
+									type="text"
+									id="webhookDescription"
+									name="webhookDescription"
+									bind:value={webhookDescription}
+									class="form-input"
+									placeholder={tr('settings.webhookDescPlaceholder')}
+								/>
+							</div>
+
+							<div class="form-group">
+								<label for="webhookUrl" class="form-label"
+									>{tr('settings.url')} *</label
+								>
+								<input
+									type="url"
+									id="webhookUrl"
+									name="webhookUrl"
+									bind:value={webhookUrl}
+									class="form-input"
+									placeholder="https://example.com/webhook"
+									required
+								/>
+								<span class="form-hint">{tr('settings.webhookUrlHint')}</span>
+							</div>
+
+							<div class="form-group">
+								<label for="webhookMethod" class="form-label"
+									>{tr('settings.httpMethod')}</label
+								>
+								<select
+									id="webhookMethod"
+									name="webhookMethod"
+									bind:value={webhookMethod}
+									class="form-select"
+								>
+									{#each data.httpMethods as method}
+										<option value={method}>{method}</option>
+									{/each}
+								</select>
+							</div>
+
+							<div class="form-group">
+								<label for="webhookHeaders" class="form-label"
+									>{tr('settings.customHeaders')}</label
+								>
+								<textarea
+									id="webhookHeaders"
+									name="webhookHeaders"
+									bind:value={webhookHeaders}
+									class="form-textarea"
+									rows="3"
+									placeholder="Authorization: Bearer token&#10;X-Custom-Header: value"
+								></textarea>
+								<span class="form-hint">{tr('settings.headersHint')}</span>
+							</div>
+
+							{#if editingWebhook}
+								<div class="form-group form-group-inline">
+									<span class="form-label">{tr('settings.status')}</span>
+									<Switch
+										name="webhookEnabled"
+										bind:checked={webhookEnabled}
+										label={webhookEnabled
+											? tr('common.enabled')
+											: tr('common.disabled')}
+									/>
+								</div>
+							{/if}
+						</div>
+
+						<div class="modal-footer">
+							<button
+								type="button"
+								class="btn btn-secondary"
+								onclick={closeWebhookModal}
+							>
+								{tr('common.cancel')}
+							</button>
+							<button type="submit" class="btn btn-primary" disabled={webhookSaving}>
+								{#if webhookSaving}
+									<span class="spinner"></span>
+									{tr('runners.saving')}
+								{:else}
+									{editingWebhook
+										? tr('settings.updateWebhook')
+										: tr('settings.createWebhook')}
+								{/if}
+							</button>
+						</div>
+					</form>
 				</div>
-				<span class="listing-link-go">{tr('lst.cardOpen')} →</span>
+			</div>
+		{/if}
+
+		<section class="api-keys-section">
+			<h2>
+				<span class="section-icon">🔑</span>
+				{tr('apik.title')}
+			</h2>
+			<p class="section-desc">{tr('settings.apiKeysDesc')}</p>
+			<a href="/admin/{data.serverId}/api-keys" class="btn btn-secondary">
+				<span class="btn-icon">🔑</span>
+				{tr('settings.manageApiKeys')}
 			</a>
 		</section>
 
-		<!-- Timezone Settings -->
-		<section class="settings-section">
+		<section class="api-keys-section">
 			<h2>
-				<span class="section-icon">🌐</span>
-				{tr('settings.timezone')}
+				<span class="section-icon">📨</span>
+				Incoming webhooks
 			</h2>
-
-			<div class="settings-card">
-				<div class="setting-row">
-					<div class="setting-info">
-						<label for="timezone" class="setting-label"
-							>{tr('settings.displayTimezone')}</label
-						>
-						<span class="setting-desc">{tr('settings.timezoneDesc')}</span>
-						{#if browserTimezone}
-							<span class="setting-hint">
-								🕐 {tr('settings.yourBrowser')}
-								<strong>{browserTimezone}</strong>{#if browserTime}
-									— {browserTime}{/if}
-							</span>
-						{/if}
-					</div>
-					<div class="setting-control">
-						<select
-							id="timezone"
-							name="timezone"
-							bind:value={timezone}
-							class="permission-select"
-							onchange={autoSave}
-						>
-							<option value="">🌐 {tr('settings.browserDefault')}</option>
-							{#each TIMEZONE_OPTIONS as tz}
-								<option value={tz.value}>{tz.label}</option>
-							{/each}
-						</select>
-					</div>
-				</div>
-			</div>
+			<p class="section-desc">
+				Give an outside service a URL that fires your automations. Make as many as you need.
+			</p>
+			<a href="/admin/{data.serverId}/webhooks" class="btn btn-secondary">
+				<span class="btn-icon">📨</span>
+				Manage incoming webhooks
+			</a>
 		</section>
-	</form>
 
-	<!-- Webhooks Section (outside main form since it has its own forms) -->
-	<section class="settings-section webhooks-section">
-		<h2>
-			<span class="section-icon">🔗</span>
-			{tr('settings.webhookEndpoints')}
-		</h2>
-		<p class="section-desc">{tr('settings.webhooksDesc')}</p>
+		<section class="api-keys-section">
+			<h2>
+				<span class="section-icon">🪪</span>
+				Bot name and image
+			</h2>
+			<p class="section-desc">
+				Let the bot use its own name and picture on this server. Defaults to your server's
+				name and icon.
+			</p>
+			<a href="/admin/{data.serverId}/bot-identity" class="btn btn-secondary">
+				<span class="btn-icon">🪪</span>
+				Set the bot's name and image
+			</a>
+		</section>
 
-		<div class="settings-card">
-			{#if data.webhooks?.length > 0}
-				<div class="webhooks-list">
-					{#each data.webhooks as webhook}
-						<div class="webhook-item" class:disabled={!webhook.enabled}>
-							<div class="webhook-info">
-								<div class="webhook-header">
-									<span class="webhook-name">{webhook.name}</span>
-									<span
-										class="webhook-method method-{webhook.method.toLowerCase()}"
-										>{webhook.method}</span
-									>
-									{#if !webhook.enabled}
-										<span class="webhook-badge disabled"
-											>{tr('common.disabled')}</span
-										>
-									{/if}
-								</div>
-								{#if webhook.description}
-									<span class="webhook-description">{webhook.description}</span>
-								{/if}
-								<span class="webhook-url">{webhook.url}</span>
-							</div>
-							<div class="webhook-actions">
-								<button
-									type="button"
-									class="btn btn-small btn-secondary"
-									onclick={() => openWebhookModal(webhook)}
-								>
-									{tr('common.edit')}
-								</button>
-								{#if deleteConfirmId === webhook.id}
-									<form
-										method="POST"
-										action="?/deleteWebhook"
-										use:enhance={() => {
-											return async ({ update }) => {
-												await update({ invalidateAll: true });
-												deleteConfirmId = null;
-											};
-										}}
-									>
-										<input type="hidden" name="webhookId" value={webhook.id} />
-										<button type="submit" class="btn btn-small btn-danger">
-											{tr('settings.confirm')}
-										</button>
-										<button
-											type="button"
-											class="btn btn-small btn-secondary"
-											onclick={() => (deleteConfirmId = null)}
-										>
-											{tr('common.cancel')}
-										</button>
-									</form>
-								{:else}
-									<button
-										type="button"
-										class="btn btn-small btn-danger-outline"
-										onclick={() => (deleteConfirmId = webhook.id)}
-									>
-										{tr('common.delete')}
-									</button>
-								{/if}
-							</div>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<div class="empty-state">
-					<span class="empty-icon">🔗</span>
-					<p>{tr('settings.noWebhooks')}</p>
-					<span class="empty-hint">{tr('settings.noWebhooksHint')}</span>
-				</div>
-			{/if}
+		<section class="api-keys-section">
+			<h2>
+				<span class="section-icon">📈</span>
+				Stock charts
+			</h2>
+			<p class="section-desc">
+				Style the /chart command's charts. They pick up your server's colors on their own.
+			</p>
+			<a href="/admin/{data.serverId}/stock" class="btn btn-secondary">
+				<span class="btn-icon">📈</span>
+				Set up stock charts
+			</a>
+		</section>
 
-			<div class="webhooks-footer">
-				<button type="button" class="btn btn-secondary" onclick={() => openWebhookModal()}>
-					<span class="btn-icon">➕</span>
-					{tr('settings.addWebhook')}
-				</button>
-			</div>
-		</div>
-	</section>
+		<section class="api-keys-section">
+			<h2>
+				<span class="section-icon">🧹</span>
+				Voice chat cleanup
+			</h2>
+			<p class="section-desc">
+				Delete what a person posted in a voice channel's chat when they leave the channel.
+			</p>
+			<a href="/admin/{data.serverId}/voice-chat" class="btn btn-secondary">
+				<span class="btn-icon">🧹</span>
+				Set up voice chat cleanup
+			</a>
+		</section>
+
+		<!-- Danger zone: delete the server and its data, on its own page -->
+		{#if data.isServerOwner}
+			<section class="settings-section span-all" id="delete-server">
+				<h2>
+					<span class="section-icon">⚠️</span>
+					Delete this server
+				</h2>
+				<a class="listing-link-card danger-link" href="/admin/{data.serverId}/delete">
+					<div class="listing-link-text">
+						<strong>Delete the server and all its data</strong>
+						<span
+							>Removes everything SpaceBot holds about this server, and SpaceBot
+							leaves it.</span
+						>
+					</div>
+					<span class="listing-link-go">Open →</span>
+				</a>
+			</section>
+		{/if}
+	</div>
 </div>
 
-<!-- Webhook Modal -->
-{#if showWebhookModal}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<div
-		class="modal-overlay"
-		onclick={closeWebhookModal}
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="webhook-modal-title"
-		tabindex="-1"
-	>
-		<div class="modal" role="presentation" onclick={(e) => e.stopPropagation()}>
-			<div class="modal-header">
-				<h3 id="webhook-modal-title">
-					{editingWebhook ? tr('settings.editWebhook') : tr('settings.addWebhook')}
-				</h3>
-				<button type="button" class="modal-close" onclick={closeWebhookModal}>×</button>
-			</div>
-
-			<form
-				method="POST"
-				action={editingWebhook ? '?/updateWebhook' : '?/createWebhook'}
-				use:enhance={() => {
-					webhookSaving = true;
-					return async ({ update, result }) => {
-						await update({ invalidateAll: true });
-						webhookSaving = false;
-						if (result.type === 'success' || result.type === 'redirect') {
-							closeWebhookModal();
-						}
-					};
-				}}
-			>
-				{#if editingWebhook}
-					<input type="hidden" name="webhookId" value={editingWebhook.id} />
-				{/if}
-
-				<div class="modal-body">
-					<div class="form-group">
-						<label for="webhookName" class="form-label">{tr('apik.name')} *</label>
-						<input
-							type="text"
-							id="webhookName"
-							name="webhookName"
-							bind:value={webhookName}
-							class="form-input"
-							placeholder={tr('settings.webhookNamePlaceholder')}
-							required
-						/>
-						<span class="form-hint">{tr('settings.webhookNameHint')}</span>
-					</div>
-
-					<div class="form-group">
-						<label for="webhookDescription" class="form-label"
-							>{tr('apik.description')}</label
-						>
-						<input
-							type="text"
-							id="webhookDescription"
-							name="webhookDescription"
-							bind:value={webhookDescription}
-							class="form-input"
-							placeholder={tr('settings.webhookDescPlaceholder')}
-						/>
-					</div>
-
-					<div class="form-group">
-						<label for="webhookUrl" class="form-label">{tr('settings.url')} *</label>
-						<input
-							type="url"
-							id="webhookUrl"
-							name="webhookUrl"
-							bind:value={webhookUrl}
-							class="form-input"
-							placeholder="https://example.com/webhook"
-							required
-						/>
-						<span class="form-hint">{tr('settings.webhookUrlHint')}</span>
-					</div>
-
-					<div class="form-group">
-						<label for="webhookMethod" class="form-label"
-							>{tr('settings.httpMethod')}</label
-						>
-						<select
-							id="webhookMethod"
-							name="webhookMethod"
-							bind:value={webhookMethod}
-							class="form-select"
-						>
-							{#each data.httpMethods as method}
-								<option value={method}>{method}</option>
-							{/each}
-						</select>
-					</div>
-
-					<div class="form-group">
-						<label for="webhookHeaders" class="form-label"
-							>{tr('settings.customHeaders')}</label
-						>
-						<textarea
-							id="webhookHeaders"
-							name="webhookHeaders"
-							bind:value={webhookHeaders}
-							class="form-textarea"
-							rows="3"
-							placeholder="Authorization: Bearer token&#10;X-Custom-Header: value"
-						></textarea>
-						<span class="form-hint">{tr('settings.headersHint')}</span>
-					</div>
-
-					{#if editingWebhook}
-						<div class="form-group form-group-inline">
-							<span class="form-label">{tr('settings.status')}</span>
-							<Switch
-								name="webhookEnabled"
-								bind:checked={webhookEnabled}
-								label={webhookEnabled
-									? tr('common.enabled')
-									: tr('common.disabled')}
-							/>
-						</div>
-					{/if}
-				</div>
-
-				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary" onclick={closeWebhookModal}>
-						{tr('common.cancel')}
-					</button>
-					<button type="submit" class="btn btn-primary" disabled={webhookSaving}>
-						{#if webhookSaving}
-							<span class="spinner"></span>
-							{tr('runners.saving')}
-						{:else}
-							{editingWebhook
-								? tr('settings.updateWebhook')
-								: tr('settings.createWebhook')}
-						{/if}
-					</button>
-				</div>
-			</form>
-		</div>
-	</div>
-{/if}
-
-<section class="api-keys-section">
-	<h2>
-		<span class="section-icon">🔑</span>
-		{tr('apik.title')}
-	</h2>
-	<p class="section-desc">{tr('settings.apiKeysDesc')}</p>
-	<a href="/admin/{data.serverId}/api-keys" class="btn btn-secondary">
-		<span class="btn-icon">🔑</span>
-		{tr('settings.manageApiKeys')}
-	</a>
-</section>
-
-<section class="api-keys-section">
-	<h2>
-		<span class="section-icon">📨</span>
-		Incoming webhooks
-	</h2>
-	<p class="section-desc">
-		Give an outside service a URL that fires your automations. Make as many as you need.
-	</p>
-	<a href="/admin/{data.serverId}/webhooks" class="btn btn-secondary">
-		<span class="btn-icon">📨</span>
-		Manage incoming webhooks
-	</a>
-</section>
-
-<section class="api-keys-section">
-	<h2>
-		<span class="section-icon">🪪</span>
-		Bot name and image
-	</h2>
-	<p class="section-desc">
-		Let the bot use its own name and picture on this server. Defaults to your server's name and
-		icon.
-	</p>
-	<a href="/admin/{data.serverId}/bot-identity" class="btn btn-secondary">
-		<span class="btn-icon">🪪</span>
-		Set the bot's name and image
-	</a>
-</section>
-
-<section class="api-keys-section">
-	<h2>
-		<span class="section-icon">📈</span>
-		Stock charts
-	</h2>
-	<p class="section-desc">
-		Style the /chart command's charts. They pick up your server's colors on their own.
-	</p>
-	<a href="/admin/{data.serverId}/stock" class="btn btn-secondary">
-		<span class="btn-icon">📈</span>
-		Set up stock charts
-	</a>
-</section>
-
-<section class="api-keys-section">
-	<h2>
-		<span class="section-icon">🧹</span>
-		Voice chat cleanup
-	</h2>
-	<p class="section-desc">
-		Delete what a person posted in a voice channel's chat when they leave the channel.
-	</p>
-	<a href="/admin/{data.serverId}/voice-chat" class="btn btn-secondary">
-		<span class="btn-icon">🧹</span>
-		Set up voice chat cleanup
-	</a>
-</section>
-
-<!-- Danger zone: delete the server and its data, on its own page -->
-{#if data.isServerOwner}
-	<section class="settings-section" id="delete-server">
-		<h2>
-			<span class="section-icon">⚠️</span>
-			Delete this server
-		</h2>
-		<a class="listing-link-card danger-link" href="/admin/{data.serverId}/delete">
-			<div class="listing-link-text">
-				<strong>Delete the server and all its data</strong>
-				<span
-					>Removes everything SpaceBot holds about this server, and SpaceBot leaves it.</span
-				>
-			</div>
-			<span class="listing-link-go">Open →</span>
-		</a>
-	</section>
-{/if}
-
 <style>
-	.settings-page {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 1rem;
+	/* Three columns on a wide screen, fewer as it narrows. Sections hold dropdowns,
+	   so this is a grid and not CSS columns. */
+	.settings-columns,
+	.settings-more {
+		--card-min: 26rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr));
+		gap: var(--space-4);
+		align-items: start;
 	}
 
-	@media (min-width: 640px) {
-		.settings-page {
-			padding: 1.5rem;
-		}
+	.settings-column,
+	.settings-columns > * {
+		min-width: 0;
 	}
 
-	@media (min-width: 1024px) {
-		.settings-page {
-			padding: 2rem;
-		}
+	.settings-more {
+		--card-min: 24rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 100%), 1fr));
+	}
+
+	.settings-more > section {
+		margin: 0;
+		min-width: 0;
 	}
 
 	/* Header */
@@ -1248,6 +1288,7 @@
 
 	.permission-row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
@@ -1270,7 +1311,7 @@
 	}
 
 	.permission-info {
-		flex: 1;
+		flex: 1 1 12rem;
 		min-width: 0;
 	}
 
@@ -1352,6 +1393,7 @@
 	/* Setting Rows */
 	.setting-row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
@@ -1369,7 +1411,7 @@
 	}
 
 	.setting-info {
-		flex: 1;
+		flex: 1 1 12rem;
 		min-width: 0;
 	}
 
@@ -1419,8 +1461,8 @@
 	}
 
 	/* Webhooks Section */
-	.webhooks-section {
-		margin-top: 2rem;
+	.webhooks-section .webhook-item {
+		flex-wrap: wrap;
 	}
 
 	.webhooks-list {
@@ -1701,28 +1743,19 @@
 		}
 	}
 
+	.settings-grid {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		margin-bottom: var(--space-2);
+	}
+
 	/* API Keys Section */
 	.api-keys-section {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 0 1rem 2rem;
-		border-top: 1px solid var(--color-border);
-		padding-top: 2rem;
-		margin-top: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.api-keys-section {
-			padding: 0 1.5rem 2rem;
-			padding-top: 2rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.api-keys-section {
-			padding: 0 2rem 2rem;
-			padding-top: 2rem;
-		}
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		padding: var(--space-4);
 	}
 
 	.api-keys-section h2 {

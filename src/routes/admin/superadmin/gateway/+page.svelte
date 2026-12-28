@@ -441,15 +441,17 @@
 	<title>Gateway Benchmarks | Super Admin</title>
 </svelte:head>
 
-<div class="gateway-page">
-	<h1 class="page-title">
+<div class="gateway-page card-grid">
+	<h1 class="page-title span-all">
 		<span class="page-icon">📡</span>
 		Gateway Benchmarks
 	</h1>
-	<p class="page-description">Monitor Discord WebSocket connection speed, latency, and uptime.</p>
+	<p class="page-description span-all">
+		Monitor Discord WebSocket connection speed, latency, and uptime.
+	</p>
 
 	<!-- Live Status -->
-	<section class="stats-section">
+	<section class="stats-section span-all">
 		<h2 class="section-title">
 			<span class="section-icon">🔴</span>
 			Current Status
@@ -641,7 +643,7 @@
 	</section>
 
 	<!-- VM Resources -->
-	<section class="stats-section">
+	<section class="stats-section span-all">
 		<h2 class="section-title">
 			<span class="section-icon">🖥️</span>
 			VM Resources
@@ -742,7 +744,7 @@
 	</section>
 
 	<!-- Recent Snapshots Table -->
-	<section class="stats-section">
+	<section class="stats-section span-all">
 		<h2 class="section-title">
 			<span class="section-icon">📋</span>
 			Recent Snapshots
@@ -798,7 +800,7 @@
 	</section>
 
 	<!-- Gateway Logs -->
-	<section class="gateway-logs-section">
+	<section class="gateway-logs-section span-all">
 		<div class="gateway-logs-header">
 			<h2 class="section-title">
 				<span class="section-icon">🛰️</span>
@@ -912,6 +914,8 @@
 <style>
 	.gateway-page {
 		width: 100%;
+		--card-min: 44rem;
+		column-gap: var(--space-6);
 	}
 
 	.page-title {

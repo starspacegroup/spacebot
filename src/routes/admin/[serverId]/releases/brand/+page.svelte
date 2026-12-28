@@ -468,7 +468,7 @@
 
 <svelte:window onkeydown={windowKey} />
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<div>
 			<a class="back" href="/admin/{data.serverId}/releases">← {tr('brand.back')}</a>
@@ -1095,9 +1095,6 @@
 
 <style>
 	.page {
-		max-width: 80rem;
-		margin: 0 auto;
-		padding: var(--space-6) var(--space-4) 4rem;
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-5);
@@ -1164,6 +1161,7 @@
 		.layout {
 			display: flex;
 			flex-direction: column;
+			align-items: stretch;
 		}
 		.stage-col,
 		.side-col {
@@ -1258,11 +1256,13 @@
 		border-radius: var(--radius-sm);
 		user-select: none;
 		touch-action: pan-y;
+		max-width: max(20rem, calc((100vh - 20rem) * 16 / 9));
 	}
 	.canvas.tall {
 		width: auto;
 		height: min(70vh, 36rem);
 		aspect-ratio: 9 / 16;
+		max-width: 100%;
 	}
 	.canvas:focus-visible {
 		outline: 2px solid var(--color-primary);
@@ -1595,5 +1595,32 @@
 	}
 	code {
 		font-size: 0.85em;
+	}
+
+	.sub {
+		max-width: 80ch;
+	}
+	/* A wide screen shows the two settings columns beside the picture. */
+	@media (min-width: 100rem) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
+		}
+		.side-col {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-rows: auto 1fr;
+		}
+		.c-brand {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+		}
+		.c-library {
+			grid-column: 1;
+		}
+	}
+
+	/* Four swatches do not fit their names in one side column. */
+	.colors {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 </style>

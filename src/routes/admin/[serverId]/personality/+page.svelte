@@ -54,7 +54,7 @@
 	<title>Personality tests · SpaceBot</title>
 </svelte:head>
 
-<div class="personality-page">
+<div class="personality-page app-page">
 	<header class="page-header">
 		<a class="back-link" href="/admin/{data.serverId}">← Back to server</a>
 		<h1>Personality tests</h1>
@@ -137,7 +137,7 @@
 										)}>None</button
 								>
 							</h3>
-							<ul class="picks">
+							<ul class="picks card-grid">
 								{#each g.tests as t (t.id)}
 									<li>
 										<label class="pick">
@@ -194,99 +194,100 @@
 				category you pick. https links only.
 			</p>
 
-			<form
-				class="add-form"
-				method="POST"
-				action="?/add"
-				use:enhance={run('add', () => {
-					name = '';
-					url = '';
-					note = '';
-				})}
-			>
-				<div class="add-grid">
-					<label class="field">
-						<span>Name</span>
-						<input
-							name="name"
-							bind:value={name}
-							maxlength={data.limits.name}
-							required
-						/>
-					</label>
-					<label class="field">
-						<span>Link</span>
-						<input
-							name="url"
-							type="url"
-							bind:value={url}
-							maxlength={data.limits.url}
-							placeholder="https://"
-							required
-						/>
-					</label>
-					<label class="field">
-						<span>Category</span>
-						<select name="category" bind:value={category}>
-							{#each data.categories as c (c.id)}
-								<option value={c.id}>{c.label}</option>
-							{/each}
-						</select>
-					</label>
-					<label class="field">
-						<span>Note (optional)</span>
-						<input name="note" bind:value={note} maxlength={data.limits.note} />
-					</label>
-				</div>
-				<button
-					class="btn btn-primary"
-					type="submit"
-					disabled={busy === 'add' || name.trim() === '' || url.trim() === ''}
+			<div class="links-cols">
+				<form
+					class="add-form"
+					method="POST"
+					action="?/add"
+					use:enhance={run('add', () => {
+						name = '';
+						url = '';
+						note = '';
+					})}
 				>
-					{busy === 'add' ? 'Adding…' : 'Add link'}
-				</button>
-			</form>
+					<div class="add-grid">
+						<label class="field">
+							<span>Name</span>
+							<input
+								name="name"
+								bind:value={name}
+								maxlength={data.limits.name}
+								required
+							/>
+						</label>
+						<label class="field">
+							<span>Link</span>
+							<input
+								name="url"
+								type="url"
+								bind:value={url}
+								maxlength={data.limits.url}
+								placeholder="https://"
+								required
+							/>
+						</label>
+						<label class="field">
+							<span>Category</span>
+							<select name="category" bind:value={category}>
+								{#each data.categories as c (c.id)}
+									<option value={c.id}>{c.label}</option>
+								{/each}
+							</select>
+						</label>
+						<label class="field">
+							<span>Note (optional)</span>
+							<input name="note" bind:value={note} maxlength={data.limits.note} />
+						</label>
+					</div>
+					<button
+						class="btn btn-primary"
+						type="submit"
+						disabled={busy === 'add' || name.trim() === '' || url.trim() === ''}
+					>
+						{busy === 'add' ? 'Adding…' : 'Add link'}
+					</button>
+				</form>
 
-			{#if data.custom.length === 0}
-				<p class="muted empty">No links of your own yet.</p>
-			{:else}
-				<ul class="list">
-					{#each data.custom as c (c.id)}
-						<li>
-							<span class="text">
-								<strong>{c.name}</strong>
-								<span class="tag">{label(c.category)}</span><br />
-								<a
-									class="link"
-									href={c.url}
-									target="_blank"
-									rel="noopener noreferrer">{c.url}</a
+				{#if data.custom.length === 0}
+					<p class="muted empty">No links of your own yet.</p>
+				{:else}
+					<ul class="list">
+						{#each data.custom as c (c.id)}
+							<li>
+								<span class="text">
+									<strong>{c.name}</strong>
+									<span class="tag">{label(c.category)}</span><br />
+									<a
+										class="link"
+										href={c.url}
+										target="_blank"
+										rel="noopener noreferrer">{c.url}</a
+									>
+									{#if c.note}<br /><span class="muted">{c.note}</span>{/if}
+								</span>
+								<form
+									method="POST"
+									action="?/remove"
+									use:enhance={run(`rm${c.id}`)}
 								>
-								{#if c.note}<br /><span class="muted">{c.note}</span>{/if}
-							</span>
-							<form method="POST" action="?/remove" use:enhance={run(`rm${c.id}`)}>
-								<input type="hidden" name="id" value={c.id} />
-								<button
-									class="btn btn-danger-outline btn-sm"
-									type="submit"
-									aria-label="Remove: {c.name}"
-									disabled={busy === `rm${c.id}`}>Remove</button
-								>
-							</form>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+									<input type="hidden" name="id" value={c.id} />
+									<button
+										class="btn btn-danger-outline btn-sm"
+										type="submit"
+										aria-label="Remove: {c.name}"
+										disabled={busy === `rm${c.id}`}>Remove</button
+									>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
 		</section>
 	{/if}
 </div>
 
 <style>
-	.personality-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
 	.page-header {
 		margin-bottom: 1.5rem;
 	}
@@ -326,9 +327,9 @@
 	.card-head {
 		display: flex;
 		align-items: flex-start;
-		justify-content: space-between;
-		gap: 1rem;
 		margin-bottom: 1rem;
+		justify-content: flex-start;
+		gap: var(--space-8);
 	}
 	.field {
 		display: flex;
@@ -382,8 +383,6 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		gap: 0.5rem;
 	}
 	.pick {
 		display: flex;
@@ -455,5 +454,21 @@
 		.card-head {
 			flex-direction: column;
 		}
+	}
+
+	.page-desc,
+	.card > .muted {
+		max-width: 80ch;
+	}
+	.picks {
+		--card-min: 22rem;
+		gap: var(--space-2);
+		align-items: stretch;
+	}
+	.links-cols {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr));
+		gap: var(--space-6);
+		align-items: start;
 	}
 </style>

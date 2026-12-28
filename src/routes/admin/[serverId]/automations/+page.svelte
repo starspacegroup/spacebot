@@ -228,7 +228,7 @@
 	<title>{tr('automations.list.title')} | SpaceBot Admin</title>
 </svelte:head>
 
-<div class="automations-page">
+<div class="automations-page app-page">
 	<a href="/admin/{selectedGuildId}" class="back-link">← {tr('automations.list.backDashboard')}</a
 	>
 
@@ -690,30 +690,6 @@
 </div>
 
 <style>
-	.automations-page {
-		width: 100%;
-		margin: 0 auto;
-		padding: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.automations-page {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.automations-page {
-			padding: 2rem 3rem;
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.automations-page {
-			padding: 2rem 4rem;
-		}
-	}
-
 	.back-link {
 		display: inline-block;
 		color: var(--text-muted);
@@ -919,20 +895,8 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr));
 		gap: 1rem;
-	}
-
-	@media (min-width: 900px) {
-		.automation-grid {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	@media (min-width: 1500px) {
-		.automation-grid {
-			grid-template-columns: 1fr 1fr 1fr;
-		}
 	}
 
 	.automation-card {

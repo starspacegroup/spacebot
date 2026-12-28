@@ -308,8 +308,8 @@
 	<title>Workflows | Superadmin | SpaceBot</title>
 </svelte:head>
 
-<div class="workflows-page">
-	<header class="page-header">
+<div class="workflows-page card-grid">
+	<header class="page-header span-all">
 		<div>
 			<span class="eyebrow">OPERATIONS</span>
 			<h1>Workflows</h1>
@@ -369,7 +369,7 @@
 	</section>
 
 	{#if selectedId !== null}
-		<section class="card editor-card">
+		<section class="card editor-card span-all">
 			<div class="card-header">
 				<h2>{selectedId === 'new' ? 'New workflow' : `Edit: ${draft.name}`}</h2>
 				{#if selectedTemplate?.is_builtin}
@@ -415,12 +415,7 @@
 
 <style>
 	.workflows-page {
-		max-width: 920px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1.5rem;
+		--card-min: 40rem;
 	}
 	.page-header {
 		display: flex;

@@ -35,7 +35,7 @@
 	<title>{t.name} · {tr('tokens.title')}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a class="back" href="/admin/{data.serverId}/tokens">← {tr('tokens.title')}</a>
 	<header class="head">
 		<h1><span>{t.emoji || '🪙'}</span> {t.name}</h1>
@@ -51,129 +51,135 @@
 
 	<TokenEditor guildId={data.serverId} token={t} {form} />
 
-	<section class="card" id="members">
-		<h2>{tr('tokens.sec.members')}</h2>
-		<p class="hint">{tr('tokens.sec.membersHint')}</p>
-		<form method="POST" action="?/adjust" use:enhance={() => result()} class="adjust">
-			<div class="field">
-				<label for="adj-user">{tr('tokens.adjust.member')}</label>
-				<UserSelector
-					guildId={data.serverId}
-					name="user"
-					bind:value={adjustUser}
-					multiple={false}
-					showAnyOption={false}
+	<div class="card-grid">
+		<section class="card" id="members">
+			<h2>{tr('tokens.sec.members')}</h2>
+			<p class="hint">{tr('tokens.sec.membersHint')}</p>
+			<form method="POST" action="?/adjust" use:enhance={() => result()} class="adjust">
+				<div class="field">
+					<label for="adj-user">{tr('tokens.adjust.member')}</label>
+					<UserSelector
+						guildId={data.serverId}
+						name="user"
+						bind:value={adjustUser}
+						multiple={false}
+						showAnyOption={false}
+					/>
+				</div>
+				<div class="field">
+					<label for="adj-mode">{tr('tokens.adjust.action')}</label>
+					<select id="adj-mode" name="mode" bind:value={adjustMode}>
+						<option value="give">{tr('tokens.adjust.give')}</option>
+						<option value="take">{tr('tokens.adjust.take')}</option>
+						<option value="set">{tr('tokens.adjust.set')}</option>
+					</select>
+				</div>
+				<div class="field">
+					<label for="adj-amount">{tr('tokens.adjust.amount')}</label>
+					<input
+						id="adj-amount"
+						name="amount"
+						type="number"
+						min={adjustMode === 'set' ? 0 : 1}
+						required
+					/>
+				</div>
+				<div class="field wide">
+					<label for="adj-note">{tr('tokens.adjust.note')}</label>
+					<input
+						id="adj-note"
+						name="note"
+						maxlength="200"
+						placeholder={tr('tokens.adjust.notePh')}
+					/>
+				</div>
+				<Switch
+					name="announce"
+					bind:checked={announce}
+					label={tr('tokens.adjust.announce')}
 				/>
-			</div>
-			<div class="field">
-				<label for="adj-mode">{tr('tokens.adjust.action')}</label>
-				<select id="adj-mode" name="mode" bind:value={adjustMode}>
-					<option value="give">{tr('tokens.adjust.give')}</option>
-					<option value="take">{tr('tokens.adjust.take')}</option>
-					<option value="set">{tr('tokens.adjust.set')}</option>
-				</select>
-			</div>
-			<div class="field">
-				<label for="adj-amount">{tr('tokens.adjust.amount')}</label>
-				<input
-					id="adj-amount"
-					name="amount"
-					type="number"
-					min={adjustMode === 'set' ? 0 : 1}
-					required
-				/>
-			</div>
-			<div class="field wide">
-				<label for="adj-note">{tr('tokens.adjust.note')}</label>
-				<input
-					id="adj-note"
-					name="note"
-					maxlength="200"
-					placeholder={tr('tokens.adjust.notePh')}
-				/>
-			</div>
-			<Switch name="announce" bind:checked={announce} label={tr('tokens.adjust.announce')} />
-			<button type="submit" class="primary" disabled={!adjustUser}
-				>{tr('tokens.adjust.go')}</button
-			>
-		</form>
+				<button type="submit" class="primary" disabled={!adjustUser}
+					>{tr('tokens.adjust.go')}</button
+				>
+			</form>
 
-		<h3>{tr('tokens.top')}</h3>
-		{#if data.board.length === 0}
-			<p class="muted">{tr('tokens.nobody')}</p>
-		{:else}
-			<ol class="board">
-				{#each data.board as r, i (r.userId)}
-					<li>
-						<span class="rank">{i + 1}</span>
-						<span class="who">{r.name}</span>
-						<strong>{r.balance.toLocaleString()}</strong>
-						<small>{tr('tokens.earnedTotal', { n: r.lifetime })}</small>
-					</li>
-				{/each}
-			</ol>
-		{/if}
-	</section>
+			<h3>{tr('tokens.top')}</h3>
+			{#if data.board.length === 0}
+				<p class="muted">{tr('tokens.nobody')}</p>
+			{:else}
+				<ol class="board">
+					{#each data.board as r, i (r.userId)}
+						<li>
+							<span class="rank">{i + 1}</span>
+							<span class="who">{r.name}</span>
+							<strong>{r.balance.toLocaleString()}</strong>
+							<small>{tr('tokens.earnedTotal', { n: r.lifetime })}</small>
+						</li>
+					{/each}
+				</ol>
+			{/if}
+		</section>
 
-	<section class="card" id="history">
-		<h2>{tr('tokens.sec.history')}</h2>
-		{#if data.ledger.length === 0}
-			<p class="muted">{tr('tokens.noHistory')}</p>
-		{:else}
-			<ul class="ledger">
-				{#each data.ledger as l (l.id)}
-					<li>
-						<span class="delta" class:neg={l.delta < 0}
-							>{l.delta > 0 ? '+' : ''}{l.delta}</span
-						>
-						<span class="who">{l.name}</span>
-						<span class="why">
-							{tr(`tokens.source.${l.source}`)}{#if l.actorName}
-								· {l.actorName}{/if}{#if l.note}
-								· “{l.note}”{/if}
-						</span>
-						<small>{when(l.createdAt)}</small>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+		<section class="card" id="history">
+			<h2>{tr('tokens.sec.history')}</h2>
+			{#if data.ledger.length === 0}
+				<p class="muted">{tr('tokens.noHistory')}</p>
+			{:else}
+				<ul class="ledger">
+					{#each data.ledger as l (l.id)}
+						<li>
+							<span class="delta" class:neg={l.delta < 0}
+								>{l.delta > 0 ? '+' : ''}{l.delta}</span
+							>
+							<span class="who">{l.name}</span>
+							<span class="why">
+								{tr(`tokens.source.${l.source}`)}{#if l.actorName}
+									· {l.actorName}{/if}{#if l.note}
+									· “{l.note}”{/if}
+							</span>
+							<small>{when(l.createdAt)}</small>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
 
-	<section class="card danger" id="danger">
-		<h2>{tr('tokens.sec.danger')}</h2>
-		<form method="POST" action="?/reset" use:enhance={() => result()} class="confirm">
-			<div class="field">
-				<label for="c-reset">{tr('tokens.resetLabel')}</label>
-				<small>{tr('tokens.resetHint')}</small>
-				<input
-					id="c-reset"
-					name="confirm"
-					bind:value={confirmReset}
-					placeholder={t.name}
-					autocomplete="off"
-				/>
-			</div>
-			<button type="submit" class="warn" disabled={confirmReset.trim() !== t.name}
-				>{tr('tokens.reset')}</button
-			>
-		</form>
-		<form method="POST" action="?/delete" use:enhance={() => result()} class="confirm">
-			<div class="field">
-				<label for="c-del">{tr('tokens.deleteLabel')}</label>
-				<small>{tr('tokens.deleteHint')}</small>
-				<input
-					id="c-del"
-					name="confirm"
-					bind:value={confirmDelete}
-					placeholder={t.name}
-					autocomplete="off"
-				/>
-			</div>
-			<button type="submit" class="warn" disabled={confirmDelete.trim() !== t.name}
-				>{tr('tokens.delete')}</button
-			>
-		</form>
-	</section>
+		<section class="card danger" id="danger">
+			<h2>{tr('tokens.sec.danger')}</h2>
+			<form method="POST" action="?/reset" use:enhance={() => result()} class="confirm">
+				<div class="field">
+					<label for="c-reset">{tr('tokens.resetLabel')}</label>
+					<small>{tr('tokens.resetHint')}</small>
+					<input
+						id="c-reset"
+						name="confirm"
+						bind:value={confirmReset}
+						placeholder={t.name}
+						autocomplete="off"
+					/>
+				</div>
+				<button type="submit" class="warn" disabled={confirmReset.trim() !== t.name}
+					>{tr('tokens.reset')}</button
+				>
+			</form>
+			<form method="POST" action="?/delete" use:enhance={() => result()} class="confirm">
+				<div class="field">
+					<label for="c-del">{tr('tokens.deleteLabel')}</label>
+					<small>{tr('tokens.deleteHint')}</small>
+					<input
+						id="c-del"
+						name="confirm"
+						bind:value={confirmDelete}
+						placeholder={t.name}
+						autocomplete="off"
+					/>
+				</div>
+				<button type="submit" class="warn" disabled={confirmDelete.trim() !== t.name}
+					>{tr('tokens.delete')}</button
+				>
+			</form>
+		</section>
+	</div>
 </div>
 
 <style>
@@ -201,14 +207,6 @@
 	.page :global(textarea:focus-visible) {
 		outline: 2px solid var(--color-primary);
 		outline-offset: 1px;
-	}
-	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
 	}
 	.back {
 		color: var(--color-text-muted);
@@ -344,5 +342,18 @@
 		min-width: 10rem;
 		color: var(--color-text-muted);
 		font-size: 0.88rem;
+	}
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+
+	.card-grid {
+		--card-min: 30rem;
+	}
+	.card-grid > .card {
+		min-width: 0;
 	}
 </style>

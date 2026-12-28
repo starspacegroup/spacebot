@@ -32,7 +32,7 @@
 	<title>{tr('contracts.title')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<div>
 			<h1>✍️ {tr('contracts.title')}</h1>
@@ -79,7 +79,7 @@
 			<p>{data.q || data.status ? tr('contracts.noMatch') : tr('contracts.empty')}</p>
 		</section>
 	{:else}
-		<ul class="list">
+		<ul class="list card-grid">
 			{#each data.contracts as c (c.id)}
 				<li>
 					<a class="item" href="/admin/{data.serverId}/contracts/{c.id}">
@@ -114,35 +114,29 @@
 		<section class="card">
 			<h2>{tr('contracts.templates')}</h2>
 			<p class="muted">{tr('contracts.templatesHelp')}</p>
-			{#each data.templates as t (t.id)}
-				<div class="item static">
-					<span class="grow">
-						<strong>{t.name}</strong>
-						<span class="meta"
-							>{t.signers}
-							{tr('contracts.signers')} · {t.fields}
-							{tr('contracts.fields')}</span
-						>
-					</span>
-					<form method="POST" action="?/deleteTemplate" use:enhance={done}>
-						<input type="hidden" name="templateId" value={t.id} />
-						<button class="danger" type="submit">{tr('contracts.delete')}</button>
-					</form>
-				</div>
-			{/each}
+			<div class="card-grid">
+				{#each data.templates as t (t.id)}
+					<div class="item static">
+						<span class="grow">
+							<strong>{t.name}</strong>
+							<span class="meta"
+								>{t.signers}
+								{tr('contracts.signers')} · {t.fields}
+								{tr('contracts.fields')}</span
+							>
+						</span>
+						<form method="POST" action="?/deleteTemplate" use:enhance={done}>
+							<input type="hidden" name="templateId" value={t.id} />
+							<button class="danger" type="submit">{tr('contracts.delete')}</button>
+						</form>
+					</div>
+				{/each}
+			</div>
 		</section>
 	{/if}
 </div>
 
 <style>
-	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
 	.head {
 		display: flex;
 		justify-content: space-between;
@@ -205,15 +199,8 @@
 	}
 	.search input {
 		flex: 1;
+		max-width: 30rem;
 		min-width: 0;
-	}
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
 	}
 	.card {
 		background: var(--color-surface);
@@ -303,5 +290,26 @@
 		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-md);
 		cursor: pointer;
+	}
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+	}
+
+	.sub {
+		max-width: 70ch;
+	}
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.list li,
+	.list a.item {
+		min-width: 0;
+		height: 100%;
+		box-sizing: border-box;
 	}
 </style>

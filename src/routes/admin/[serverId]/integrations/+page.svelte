@@ -112,7 +112,7 @@
 	<title>{tr('integ.metaTitle', { name: data.guild?.name || tr('adash.serverFallback') })}</title>
 </svelte:head>
 
-<div class="integrations-page">
+<div class="integrations-page app-page">
 	<header class="page-header">
 		<a href="/admin/{data.serverId}" class="back-link">{tr('account.backToDashboard')}</a>
 		<h1>🔌 {tr('integ.title')}</h1>
@@ -127,7 +127,7 @@
 			<span class="empty-hint">{tr('integ.checkBackLater')}</span>
 		</div>
 	{:else}
-		<div class="integrations-grid">
+		<div class="integrations-grid card-grid">
 			{#each data.integrations as integration (integration.id)}
 				{@const category = getCategoryInfo(integration.category)}
 				{@const commandCount = getCommandCount(integration)}
@@ -526,12 +526,6 @@
 </div>
 
 <style>
-	.integrations-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	/* Page Header */
 	.page-header {
 		margin-bottom: 2rem;
@@ -556,6 +550,7 @@
 	}
 
 	.page-desc {
+		max-width: 70ch;
 		color: var(--color-text-muted);
 		margin: 0;
 		font-size: 0.9rem;
@@ -588,12 +583,6 @@
 	}
 
 	/* Grid */
-	.integrations-grid {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
-
 	/* Card */
 	.integration-card {
 		background: var(--color-surface);
@@ -1038,10 +1027,6 @@
 
 	/* Responsive */
 	@media (max-width: 640px) {
-		.integrations-page {
-			padding: 1rem;
-		}
-
 		.card-header {
 			flex-wrap: wrap;
 		}

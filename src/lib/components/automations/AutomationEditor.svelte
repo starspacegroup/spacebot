@@ -325,7 +325,7 @@
 	const runs: any[] = $derived(data.recentRuns ?? []);
 </script>
 
-<div class="editor">
+<div class="editor app-page">
 	<a class="back" href="/admin/{guildId}/automations">← {tr('automations.back')}</a>
 
 	<header class="head">
@@ -392,6 +392,7 @@
 	{/if}
 
 	<form
+		class="layout"
 		method="POST"
 		action={mode === 'edit' ? '?/update' : undefined}
 		use:enhance={onSubmit}
@@ -408,506 +409,530 @@
 			<input type="hidden" name="start_enabled" value={enabled ? 'true' : 'false'} />
 		{/if}
 
-		<!-- The sentence -->
-		<aside class="summary" aria-live="polite" class:incomplete={summary.incomplete}>
-			<span class="summary-label">{tr('automations.inPlainWords')}</span>
-			<p>{summary.sentence}</p>
-		</aside>
+		<div class="side">
+			<!-- The sentence -->
+			<aside class="summary" aria-live="polite" class:incomplete={summary.incomplete}>
+				<span class="summary-label">{tr('automations.inPlainWords')}</span>
+				<p>{summary.sentence}</p>
+			</aside>
 
-		<!-- Name -->
-		<section class="card">
-			{#if mode === 'new'}
-				<Switch bind:checked={enabled} label={tr('automations.startOn')} />
-			{/if}
-			<div class="field" data-invalid={!!msgFor('name')}>
-				<label for="name">{tr('automations.name')} <span class="req">*</span></label>
-				<input
-					id="name"
-					name="name"
-					type="text"
-					bind:value={name}
-					placeholder={tr('automations.namePlaceholder')}
-					aria-invalid={!!msgFor('name')}
-					autocomplete="off"
-				/>
-				{#if msgFor('name')}<p class="error" role="alert">{msgFor('name')}</p>{/if}
-			</div>
-			<div class="field">
-				<label for="description">{tr('automations.description')}</label>
-				<textarea
-					id="description"
-					name="description"
-					rows="2"
-					bind:value={description}
-					placeholder={tr('automations.descriptionPlaceholder')}></textarea>
-			</div>
-		</section>
+			<!-- Name -->
+			<section class="card">
+				{#if mode === 'new'}
+					<Switch bind:checked={enabled} label={tr('automations.startOn')} />
+				{/if}
+				<div class="field" data-invalid={!!msgFor('name')}>
+					<label for="name">{tr('automations.name')} <span class="req">*</span></label>
+					<input
+						id="name"
+						name="name"
+						type="text"
+						bind:value={name}
+						placeholder={tr('automations.namePlaceholder')}
+						aria-invalid={!!msgFor('name')}
+						autocomplete="off"
+					/>
+					{#if msgFor('name')}<p class="error" role="alert">{msgFor('name')}</p>{/if}
+				</div>
+				<div class="field">
+					<label for="description">{tr('automations.description')}</label>
+					<textarea
+						id="description"
+						name="description"
+						rows="2"
+						bind:value={description}
+						placeholder={tr('automations.descriptionPlaceholder')}></textarea>
+				</div>
+			</section>
+		</div>
 
-		<ol class="flow">
-			<!-- WHEN -->
-			<li class="step">
-				<div class="marker when">1</div>
-				<section class="card" data-invalid={!!msgFor('triggers')}>
-					<div class="step-head">
-						<div>
-							<h2>{tr('automations.when')}</h2>
-							<p class="hint">{tr('automations.whenHint')}</p>
+		<div class="body">
+			<ol class="flow">
+				<!-- WHEN -->
+				<li class="step">
+					<div class="marker when">1</div>
+					<section class="card" data-invalid={!!msgFor('triggers')}>
+						<div class="step-head">
+							<div>
+								<h2>{tr('automations.when')}</h2>
+								<p class="hint">{tr('automations.whenHint')}</p>
+							</div>
+							<button
+								type="button"
+								class="btn btn-secondary btn-sm"
+								onclick={() => (showTriggerPicker = !showTriggerPicker)}
+								aria-expanded={showTriggerPicker}
+							>
+								{showTriggerPicker
+									? tr('automations.done')
+									: `+ ${tr('automations.addEvent')}`}
+							</button>
 						</div>
-						<button
-							type="button"
-							class="btn btn-secondary btn-sm"
-							onclick={() => (showTriggerPicker = !showTriggerPicker)}
-							aria-expanded={showTriggerPicker}
-						>
-							{showTriggerPicker
-								? tr('automations.done')
-								: `+ ${tr('automations.addEvent')}`}
-						</button>
-					</div>
 
-					{#if triggers.length === 0}
-						<p class="empty">{tr('automations.noTriggers')}</p>
-					{:else}
-						<ul class="pills">
-							{#each triggers as t (t)}
-								{@const info = data.eventTypes?.[t]}
-								{@const cat = category(info?.category)}
-								<li class="pill" style="--cat: {cat.color}">
-									<span aria-hidden="true">{info?.icon ?? cat.icon}</span>
-									<span class="pill-text"
-										><strong>{t.replace(/_/g, ' ')}</strong>
-										{#if info?.description}<small>{info.description}</small
-											>{/if}</span
+						{#if triggers.length === 0}
+							<p class="empty">{tr('automations.noTriggers')}</p>
+						{:else}
+							<ul class="pills">
+								{#each triggers as t (t)}
+									{@const info = data.eventTypes?.[t]}
+									{@const cat = category(info?.category)}
+									<li class="pill" style="--cat: {cat.color}">
+										<span aria-hidden="true">{info?.icon ?? cat.icon}</span>
+										<span class="pill-text"
+											><strong>{t.replace(/_/g, ' ')}</strong>
+											{#if info?.description}<small>{info.description}</small
+												>{/if}</span
+										>
+										<button
+											type="button"
+											class="x"
+											aria-label={tr('automations.remove')}
+											onclick={() => toggleTrigger(t)}>✕</button
+										>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						{#if msgFor('triggers')}<p class="error" role="alert">
+								{msgFor('triggers')}
+							</p>{/if}
+						{#each issues.filter((i) => i.path === 'triggers' && i.severity === 'warning') as w (w.message)}
+							<p class="warn">{w.message}</p>
+						{/each}
+
+						{#if showTriggerPicker}
+							<div class="picker">
+								<input
+									type="search"
+									bind:value={eventSearch}
+									placeholder={tr('automations.searchEvents')}
+									aria-label={tr('automations.searchEvents')}
+								/>
+								<div class="picker-scroll">
+									{#each Object.entries(eventsByCategory) as [cat, events] (cat)}
+										{@const c = category(cat)}
+										<div class="cat">
+											<h4>
+												<span style="color: {c.color}">{c.icon}</span>
+												{c.name}
+											</h4>
+											<div class="options">
+												{#each events as ev (ev.type)}
+													<label
+														class="option"
+														class:selected={triggers.includes(ev.type)}
+													>
+														<input
+															type="checkbox"
+															checked={triggers.includes(ev.type)}
+															onchange={() => toggleTrigger(ev.type)}
+														/>
+														<span class="option-text">
+															<strong
+																>{ev.description ||
+																	ev.type.replace(
+																		/_/g,
+																		' '
+																	)}</strong
+															>
+															<small
+																>{ev.type.replace(/_/g, ' ')}</small
+															>
+														</span>
+													</label>
+												{/each}
+											</div>
+										</div>
+									{:else}
+										<p class="empty">
+											{tr('automations.noEventsFound', {
+												query: eventSearch,
+											})}
+										</p>
+									{/each}
+								</div>
+							</div>
+						{/if}
+					</section>
+				</li>
+
+				<!-- ONLY IF -->
+				<li class="step">
+					<div class="marker cond">2</div>
+					<section class="card">
+						<div class="step-head">
+							<div>
+								<h2>
+									{tr('automations.onlyIf')}
+									<span class="opt">{tr('automations.optional')}</span>
+								</h2>
+								<p class="hint">{tr('automations.onlyIfHint')}</p>
+							</div>
+							{#if triggers.length > 0 && (addable.length > 0 || canAddBot)}
+								<button
+									type="button"
+									class="btn btn-secondary btn-sm"
+									onclick={() => (showConditionMenu = !showConditionMenu)}
+									aria-expanded={showConditionMenu}
+								>
+									{showConditionMenu
+										? tr('automations.done')
+										: `+ ${tr('automations.addCondition')}`}
+								</button>
+							{/if}
+						</div>
+
+						{#if triggers.length === 0}
+							<p class="empty">{tr('automations.chooseEventFirst')}</p>
+						{:else if activeFilterKeys.length === 0 && !botOn && !botActive}
+							<p class="empty">{tr('automations.noConditions')}</p>
+						{/if}
+
+						{#if showConditionMenu}
+							<div class="menu">
+								{#if canAddBot}
+									<button
+										type="button"
+										class="menu-item"
+										onclick={() => {
+											botActive = true;
+											showConditionMenu = false;
+										}}
+									>
+										<strong>{tr('automations.botCommand')}</strong>
+										<small>{tr('automations.botCommandHint')}</small>
+									</button>
+								{/if}
+								{#each addable as key (key)}
+									<button
+										type="button"
+										class="menu-item"
+										onclick={() => addCondition(key)}
+									>
+										<strong>{data.filterTypes[key].label}</strong>
+										<small>{data.filterTypes[key].description}</small>
+									</button>
+								{/each}
+							</div>
+						{/if}
+
+						{#if botActive}
+							<div class="cond-row" class:dim={!hasBotCommandTrigger(triggers)}>
+								<div class="cond-head">
+									<strong>{tr('automations.botCommand')}</strong>
+									<button
+										type="button"
+										class="x"
+										aria-label={tr('automations.remove')}
+										onclick={() => (botActive = false)}>✕</button
+									>
+								</div>
+								{#if !hasBotCommandTrigger(triggers)}
+									<p class="warn">{tr('automations.cond.notApplicable')}</p>
+								{/if}
+								<BotCommandSelector
+									bind:botValue
+									bind:commandValue
+									bind:resultValue
+									botName="ui.bot"
+									commandName="ui.command"
+									resultName="ui.result"
+								/>
+							</div>
+						{/if}
+
+						{#each activeFilterKeys as key (key)}
+							{@const info = data.filterTypes?.[key]}
+							{@const err = msgFor(`filters.${key}`)}
+							<div
+								class="cond-row"
+								class:dim={!isApplicable(key)}
+								data-invalid={!!msgFor(`filters.${key}`)}
+							>
+								<div class="cond-head">
+									<label for="f_{key}"
+										><strong>{info?.label ?? key}</strong></label
 									>
 									<button
 										type="button"
 										class="x"
 										aria-label={tr('automations.remove')}
-										onclick={() => toggleTrigger(t)}>✕</button
+										onclick={() => removeCondition(key)}>✕</button
 									>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if msgFor('triggers')}<p class="error" role="alert">
-							{msgFor('triggers')}
-						</p>{/if}
-					{#each issues.filter((i) => i.path === 'triggers' && i.severity === 'warning') as w (w.message)}
-						<p class="warn">{w.message}</p>
-					{/each}
-
-					{#if showTriggerPicker}
-						<div class="picker">
-							<input
-								type="search"
-								bind:value={eventSearch}
-								placeholder={tr('automations.searchEvents')}
-								aria-label={tr('automations.searchEvents')}
-							/>
-							<div class="picker-scroll">
-								{#each Object.entries(eventsByCategory) as [cat, events] (cat)}
-									{@const c = category(cat)}
-									<div class="cat">
-										<h4>
-											<span style="color: {c.color}">{c.icon}</span>
-											{c.name}
-										</h4>
-										<div class="options">
-											{#each events as ev (ev.type)}
-												<label
-													class="option"
-													class:selected={triggers.includes(ev.type)}
-												>
-													<input
-														type="checkbox"
-														checked={triggers.includes(ev.type)}
-														onchange={() => toggleTrigger(ev.type)}
-													/>
-													<span class="option-text">
-														<strong
-															>{ev.description ||
-																ev.type.replace(/_/g, ' ')}</strong
-														>
-														<small>{ev.type.replace(/_/g, ' ')}</small>
-													</span>
-												</label>
-											{/each}
-										</div>
-									</div>
+								</div>
+								{#if !isApplicable(key)}
+									<p class="warn">{tr('automations.cond.notApplicable')}</p>
+								{/if}
+								{#if info?.type === 'channel'}
+									{#if info.voiceOnly || (triggers.length > 0 && triggers.every( (t) => t.startsWith('VOICE_') ))}
+										<ChannelSelector
+											{guildId}
+											typeFilter="voice,stage"
+											name="ui.filter.{key}"
+											placeholder={info.description}
+											multiple={true}
+											showAllOption={ALL_OPTION_KEYS.includes(key)}
+											bind:value={filters[key]}
+										/>
+									{:else}
+										<ChannelSelector
+											channels={sharedChannels}
+											name="ui.filter.{key}"
+											placeholder={info.description}
+											multiple={true}
+											showAllOption={ALL_OPTION_KEYS.includes(key)}
+											bind:value={filters[key]}
+										/>
+									{/if}
+								{:else if info?.type === 'role'}
+									<RoleSelector
+										roles={sharedRoles}
+										name="ui.filter.{key}"
+										placeholder={info.description}
+										multiple={true}
+										showAnyOption={key === 'actor_has_role' ||
+											key === 'target_has_role'}
+										bind:value={filters[key]}
+									/>
+								{:else if info?.type === 'user'}
+									<UserSelector
+										{guildId}
+										name="ui.filter.{key}"
+										placeholder={info.description}
+										multiple={true}
+										showAnyOption={key === 'actor_id'}
+										bind:value={filters[key]}
+									/>
+								{:else if info?.type === 'select'}
+									<select id="f_{key}" bind:value={filters[key]}>
+										{#each optionValues(info) as o (o.value)}
+											<option value={o.value}>{o.label}</option>
+										{/each}
+									</select>
+								{:else if info?.type === 'time_windows'}
+									<TimeWindowsEditor
+										name="ui.filter.{key}"
+										value={filters[key]}
+										onchange={(s) => (filters[key] = s)}
+									/>
+								{:else if key === 'github_repo'}
+									<RepositorySelector
+										repositories={data.githubRepositories || []}
+										name="ui.filter.{key}"
+										placeholder={info?.description}
+										multiple={true}
+										showAnyOption={true}
+										bind:value={filters[key]}
+									/>
 								{:else}
-									<p class="empty">
-										{tr('automations.noEventsFound', { query: eventSearch })}
-									</p>
+									<input
+										id="f_{key}"
+										type={info?.type === 'number' ? 'number' : 'text'}
+										min={info?.type === 'number' ? 0 : undefined}
+										placeholder={info?.description}
+										bind:value={filters[key]}
+										aria-invalid={!!err}
+									/>
+								{/if}
+								{#if info?.description && info.type !== 'select'}
+									<p class="hint">{info.description}</p>
+								{/if}
+								{#if err}<p class="error" role="alert">{err}</p>{/if}
+								{#each issues.filter((i) => i.path === `filters.${key}` && i.severity === 'warning') as w (w.message)}
+									<p class="warn">{w.message}</p>
 								{/each}
 							</div>
-						</div>
-					{/if}
-				</section>
-			</li>
+						{/each}
+					</section>
+				</li>
 
-			<!-- ONLY IF -->
-			<li class="step">
-				<div class="marker cond">2</div>
-				<section class="card">
-					<div class="step-head">
-						<div>
-							<h2>
-								{tr('automations.onlyIf')}
-								<span class="opt">{tr('automations.optional')}</span>
-							</h2>
-							<p class="hint">{tr('automations.onlyIfHint')}</p>
-						</div>
-						{#if triggers.length > 0 && (addable.length > 0 || canAddBot)}
+				<!-- THEN -->
+				<li class="step">
+					<div class="marker then">3</div>
+					<section class="card" data-invalid={!!msgFor('actions')}>
+						<div class="step-head">
+							<div>
+								<h2>{tr('automations.then')}</h2>
+								<p class="hint">{tr('automations.thenHint')}</p>
+							</div>
 							<button
 								type="button"
 								class="btn btn-secondary btn-sm"
-								onclick={() => (showConditionMenu = !showConditionMenu)}
-								aria-expanded={showConditionMenu}
+								onclick={addAction}
 							>
-								{showConditionMenu
-									? tr('automations.done')
-									: `+ ${tr('automations.addCondition')}`}
+								+ {tr('automations.addAction')}
 							</button>
+						</div>
+
+						{#if actions.length === 0}
+							<p class="empty">{tr('automations.noActions')}</p>
 						{/if}
-					</div>
+						{#if msgFor('actions')}<p class="error" role="alert">
+								{msgFor('actions')}
+							</p>{/if}
 
-					{#if triggers.length === 0}
-						<p class="empty">{tr('automations.chooseEventFirst')}</p>
-					{:else if activeFilterKeys.length === 0 && !botOn && !botActive}
-						<p class="empty">{tr('automations.noConditions')}</p>
-					{/if}
-
-					{#if showConditionMenu}
-						<div class="menu">
-							{#if canAddBot}
-								<button
-									type="button"
-									class="menu-item"
-									onclick={() => {
-										botActive = true;
-										showConditionMenu = false;
-									}}
-								>
-									<strong>{tr('automations.botCommand')}</strong>
-									<small>{tr('automations.botCommandHint')}</small>
-								</button>
-							{/if}
-							{#each addable as key (key)}
-								<button
-									type="button"
-									class="menu-item"
-									onclick={() => addCondition(key)}
-								>
-									<strong>{data.filterTypes[key].label}</strong>
-									<small>{data.filterTypes[key].description}</small>
-								</button>
-							{/each}
-						</div>
-					{/if}
-
-					{#if botActive}
-						<div class="cond-row" class:dim={!hasBotCommandTrigger(triggers)}>
-							<div class="cond-head">
-								<strong>{tr('automations.botCommand')}</strong>
-								<button
-									type="button"
-									class="x"
-									aria-label={tr('automations.remove')}
-									onclick={() => (botActive = false)}>✕</button
-								>
-							</div>
-							{#if !hasBotCommandTrigger(triggers)}
-								<p class="warn">{tr('automations.cond.notApplicable')}</p>
-							{/if}
-							<BotCommandSelector
-								bind:botValue
-								bind:commandValue
-								bind:resultValue
-								botName="ui.bot"
-								commandName="ui.command"
-								resultName="ui.result"
-							/>
-						</div>
-					{/if}
-
-					{#each activeFilterKeys as key (key)}
-						{@const info = data.filterTypes?.[key]}
-						{@const err = msgFor(`filters.${key}`)}
-						<div
-							class="cond-row"
-							class:dim={!isApplicable(key)}
-							data-invalid={!!msgFor(`filters.${key}`)}
-						>
-							<div class="cond-head">
-								<label for="f_{key}"><strong>{info?.label ?? key}</strong></label>
-								<button
-									type="button"
-									class="x"
-									aria-label={tr('automations.remove')}
-									onclick={() => removeCondition(key)}>✕</button
-								>
-							</div>
-							{#if !isApplicable(key)}
-								<p class="warn">{tr('automations.cond.notApplicable')}</p>
-							{/if}
-							{#if info?.type === 'channel'}
-								{#if info.voiceOnly || (triggers.length > 0 && triggers.every( (t) => t.startsWith('VOICE_') ))}
-									<ChannelSelector
-										{guildId}
-										typeFilter="voice,stage"
-										name="ui.filter.{key}"
-										placeholder={info.description}
-										multiple={true}
-										showAllOption={ALL_OPTION_KEYS.includes(key)}
-										bind:value={filters[key]}
-									/>
-								{:else}
-									<ChannelSelector
-										channels={sharedChannels}
-										name="ui.filter.{key}"
-										placeholder={info.description}
-										multiple={true}
-										showAllOption={ALL_OPTION_KEYS.includes(key)}
-										bind:value={filters[key]}
-									/>
-								{/if}
-							{:else if info?.type === 'role'}
-								<RoleSelector
-									roles={sharedRoles}
-									name="ui.filter.{key}"
-									placeholder={info.description}
-									multiple={true}
-									showAnyOption={key === 'actor_has_role' ||
-										key === 'target_has_role'}
-									bind:value={filters[key]}
-								/>
-							{:else if info?.type === 'user'}
-								<UserSelector
-									{guildId}
-									name="ui.filter.{key}"
-									placeholder={info.description}
-									multiple={true}
-									showAnyOption={key === 'actor_id'}
-									bind:value={filters[key]}
-								/>
-							{:else if info?.type === 'select'}
-								<select id="f_{key}" bind:value={filters[key]}>
-									{#each optionValues(info) as o (o.value)}
-										<option value={o.value}>{o.label}</option>
-									{/each}
-								</select>
-							{:else if info?.type === 'time_windows'}
-								<TimeWindowsEditor
-									name="ui.filter.{key}"
-									value={filters[key]}
-									onchange={(s) => (filters[key] = s)}
-								/>
-							{:else if key === 'github_repo'}
-								<RepositorySelector
-									repositories={data.githubRepositories || []}
-									name="ui.filter.{key}"
-									placeholder={info?.description}
-									multiple={true}
-									showAnyOption={true}
-									bind:value={filters[key]}
-								/>
-							{:else}
-								<input
-									id="f_{key}"
-									type={info?.type === 'number' ? 'number' : 'text'}
-									min={info?.type === 'number' ? 0 : undefined}
-									placeholder={info?.description}
-									bind:value={filters[key]}
-									aria-invalid={!!err}
-								/>
-							{/if}
-							{#if info?.description && info.type !== 'select'}
-								<p class="hint">{info.description}</p>
-							{/if}
-							{#if err}<p class="error" role="alert">{err}</p>{/if}
-							{#each issues.filter((i) => i.path === `filters.${key}` && i.severity === 'warning') as w (w.message)}
-								<p class="warn">{w.message}</p>
-							{/each}
-						</div>
-					{/each}
-				</section>
-			</li>
-
-			<!-- THEN -->
-			<li class="step">
-				<div class="marker then">3</div>
-				<section class="card" data-invalid={!!msgFor('actions')}>
-					<div class="step-head">
-						<div>
-							<h2>{tr('automations.then')}</h2>
-							<p class="hint">{tr('automations.thenHint')}</p>
-						</div>
-						<button type="button" class="btn btn-secondary btn-sm" onclick={addAction}>
-							+ {tr('automations.addAction')}
-						</button>
-					</div>
-
-					{#if actions.length === 0}
-						<p class="empty">{tr('automations.noActions')}</p>
-					{/if}
-					{#if msgFor('actions')}<p class="error" role="alert">
-							{msgFor('actions')}
-						</p>{/if}
-
-					{#each actions as action, i (action.uid)}
-						{@const info = data.actionTypes?.[action.type]}
-						{@const aerr = actionErrors(i)}
-						<div
-							class="action"
-							data-invalid={Object.keys(aerr).some((k) => !!aerr[k]) && showErrors}
-						>
-							<input type="hidden" name="action_type[]" value={action.type} />
-							<div class="action-head">
-								<button
-									type="button"
-									class="action-title"
-									onclick={() => (action.open = !action.open)}
-									aria-expanded={action.open}
-								>
-									<span class="num">{i + 1}</span>
-									<span aria-hidden="true">{info?.icon ?? '⚡'}</span>
-									<span class="action-name">
-										<strong
-											>{info?.name ?? tr('automations.chooseAction')}</strong
+						{#each actions as action, i (action.uid)}
+							{@const info = data.actionTypes?.[action.type]}
+							{@const aerr = actionErrors(i)}
+							<div
+								class="action"
+								data-invalid={Object.keys(aerr).some((k) => !!aerr[k]) &&
+									showErrors}
+							>
+								<input type="hidden" name="action_type[]" value={action.type} />
+								<div class="action-head">
+									<button
+										type="button"
+										class="action-title"
+										onclick={() => (action.open = !action.open)}
+										aria-expanded={action.open}
+									>
+										<span class="num">{i + 1}</span>
+										<span aria-hidden="true">{info?.icon ?? '⚡'}</span>
+										<span class="action-name">
+											<strong
+												>{info?.name ??
+													tr('automations.chooseAction')}</strong
+											>
+											{#if !action.open && summary.actions[i]}<small
+													>{summary.actions[i]}</small
+												>{/if}
+										</span>
+										<span class="caret" aria-hidden="true"
+											>{action.open ? '▾' : '▸'}</span
 										>
-										{#if !action.open && summary.actions[i]}<small
-												>{summary.actions[i]}</small
-											>{/if}
-									</span>
-									<span class="caret" aria-hidden="true"
-										>{action.open ? '▾' : '▸'}</span
-									>
-								</button>
-								<div class="action-tools">
-									<button
-										type="button"
-										class="tool"
-										disabled={i === 0}
-										aria-label={tr('automations.moveUp')}
-										onclick={() => moveAction(i, -1)}>↑</button
-									>
-									<button
-										type="button"
-										class="tool"
-										disabled={i === actions.length - 1}
-										aria-label={tr('automations.moveDown')}
-										onclick={() => moveAction(i, 1)}>↓</button
-									>
-									<button
-										type="button"
-										class="tool danger"
-										aria-label={tr('automations.remove')}
-										onclick={() => removeAction(i)}>✕</button
-									>
+									</button>
+									<div class="action-tools">
+										<button
+											type="button"
+											class="tool"
+											disabled={i === 0}
+											aria-label={tr('automations.moveUp')}
+											onclick={() => moveAction(i, -1)}>↑</button
+										>
+										<button
+											type="button"
+											class="tool"
+											disabled={i === actions.length - 1}
+											aria-label={tr('automations.moveDown')}
+											onclick={() => moveAction(i, 1)}>↓</button
+										>
+										<button
+											type="button"
+											class="tool danger"
+											aria-label={tr('automations.remove')}
+											onclick={() => removeAction(i)}>✕</button
+										>
+									</div>
+								</div>
+
+								<div class="action-body" hidden={!action.open}>
+									{#if !action.type}
+										{#if Object.keys(data.actionTypes ?? {}).length > 8}
+											<input
+												type="search"
+												bind:value={actionSearch}
+												placeholder={tr('automations.searchActions')}
+												aria-label={tr('automations.searchActions')}
+											/>
+										{/if}
+										<div class="tiles">
+											{#each actionChoices as [key, ai] (key)}
+												<button
+													type="button"
+													class="tile"
+													onclick={() => chooseActionType(i, key)}
+												>
+													<span class="tile-icon" aria-hidden="true"
+														>{ai.icon}</span
+													>
+													<strong>{ai.name}</strong>
+													<small>{ai.description}</small>
+												</button>
+											{/each}
+										</div>
+										{#if aerr.type}<p class="error" role="alert">
+												{aerr.type}
+											</p>{/if}
+									{:else}
+										<p class="hint">{info?.description}</p>
+										<button
+											type="button"
+											class="link"
+											onclick={() => {
+												actions[i] = {
+													...actions[i],
+													type: '',
+													config: {},
+												};
+											}}>{tr('automations.changeAction')}</button
+										>
+										{#if aerr.type}<p class="warn">{aerr.type}</p>{/if}
+										<div class="fields">
+											<ActionConfigFields
+												bind:config={action.config}
+												index={i}
+												schema={info?.configSchema ?? {}}
+												errors={aerr}
+												{guildId}
+												channels={sharedChannels}
+												roles={sharedRoles}
+												emojis={sharedEmojis}
+												webhooks={data.webhooks ?? []}
+												githubRepositories={data.githubRepositories ?? []}
+												eventTypes={data.eventTypes}
+												eventCategories={data.eventCategories}
+												filterTypes={data.filterTypes}
+												actionTypes={data.actionTypes}
+												templateVariables={data.templateVariables}
+												{userSources}
+											/>
+										</div>
+									{/if}
 								</div>
 							</div>
-
-							<div class="action-body" hidden={!action.open}>
-								{#if !action.type}
-									{#if Object.keys(data.actionTypes ?? {}).length > 8}
-										<input
-											type="search"
-											bind:value={actionSearch}
-											placeholder={tr('automations.searchActions')}
-											aria-label={tr('automations.searchActions')}
-										/>
-									{/if}
-									<div class="tiles">
-										{#each actionChoices as [key, ai] (key)}
-											<button
-												type="button"
-												class="tile"
-												onclick={() => chooseActionType(i, key)}
-											>
-												<span class="tile-icon" aria-hidden="true"
-													>{ai.icon}</span
-												>
-												<strong>{ai.name}</strong>
-												<small>{ai.description}</small>
-											</button>
-										{/each}
-									</div>
-									{#if aerr.type}<p class="error" role="alert">
-											{aerr.type}
-										</p>{/if}
-								{:else}
-									<p class="hint">{info?.description}</p>
-									<button
-										type="button"
-										class="link"
-										onclick={() => {
-											actions[i] = { ...actions[i], type: '', config: {} };
-										}}>{tr('automations.changeAction')}</button
-									>
-									{#if aerr.type}<p class="warn">{aerr.type}</p>{/if}
-									<div class="fields">
-										<ActionConfigFields
-											bind:config={action.config}
-											index={i}
-											schema={info?.configSchema ?? {}}
-											errors={aerr}
-											{guildId}
-											channels={sharedChannels}
-											roles={sharedRoles}
-											emojis={sharedEmojis}
-											webhooks={data.webhooks ?? []}
-											githubRepositories={data.githubRepositories ?? []}
-											eventTypes={data.eventTypes}
-											eventCategories={data.eventCategories}
-											filterTypes={data.filterTypes}
-											actionTypes={data.actionTypes}
-											templateVariables={data.templateVariables}
-											{userSources}
-										/>
-									</div>
-								{/if}
-							</div>
-						</div>
-					{/each}
-				</section>
-			</li>
-		</ol>
-
-		{#if mode === 'edit'}
-			<section class="card stats">
-				<h2>{tr('automations.activity')}</h2>
-				<p class="hint">
-					{tr('automations.timesRun', { count: stored.trigger_count || 0 })}
-					·
-					{lastRun
-						? tr('automations.lastRun', { when: lastRun })
-						: tr('automations.neverRun')}
-				</p>
-				{#if runs.length > 0}
-					<ul class="runs">
-						{#each runs as run (run.id)}
-							<li class:fail={!run.success}>
-								<span class="dot" aria-hidden="true">{run.success ? '✓' : '✕'}</span
-								>
-								<span class="run-event"
-									>{String(run.trigger_event ?? '').replace(/_/g, ' ')}</span
-								>
-								<span class="run-when"
-									>{relativeTime(run.created_at, new Date(), tr) ??
-										run.created_at}</span
-								>
-								{#if run.error_message}<span class="run-err"
-										>{run.error_message}</span
-									>{/if}
-							</li>
 						{/each}
-					</ul>
-					<a class="link" href="/admin/{guildId}/automations?logs=1"
-						>{tr('automations.allLogs')}</a
-					>
-				{/if}
-			</section>
-		{/if}
+					</section>
+				</li>
+			</ol>
+
+			{#if mode === 'edit'}
+				<section class="card stats">
+					<h2>{tr('automations.activity')}</h2>
+					<p class="hint">
+						{tr('automations.timesRun', { count: stored.trigger_count || 0 })}
+						·
+						{lastRun
+							? tr('automations.lastRun', { when: lastRun })
+							: tr('automations.neverRun')}
+					</p>
+					{#if runs.length > 0}
+						<ul class="runs">
+							{#each runs as run (run.id)}
+								<li class:fail={!run.success}>
+									<span class="dot" aria-hidden="true"
+										>{run.success ? '✓' : '✕'}</span
+									>
+									<span class="run-event"
+										>{String(run.trigger_event ?? '').replace(/_/g, ' ')}</span
+									>
+									<span class="run-when"
+										>{relativeTime(run.created_at, new Date(), tr) ??
+											run.created_at}</span
+									>
+									{#if run.error_message}<span class="run-err"
+											>{run.error_message}</span
+										>{/if}
+								</li>
+							{/each}
+						</ul>
+						<a class="link" href="/admin/{guildId}/automations?logs=1"
+							>{tr('automations.allLogs')}</a
+						>
+					{/if}
+				</section>
+			{/if}
+		</div>
 
 		<div class="bar">
 			<div class="bar-info" aria-live="polite">
@@ -994,15 +1019,49 @@
 
 <style>
 	.editor {
-		width: 100%;
-		max-width: 60rem;
-		margin: 0 auto;
-		padding: 1rem 1rem 6rem;
+		padding-bottom: calc(var(--space-12) * 2);
 	}
 
-	@media (min-width: 640px) {
-		.editor {
-			padding: 1.5rem 1.5rem 6rem;
+	/* Narrow screens: the wrappers vanish, so the sentence stays sticky over the whole form. */
+	.side,
+	.body {
+		display: contents;
+	}
+
+	@media (min-width: 1200px) {
+		.layout {
+			display: grid;
+			grid-template-columns: 24rem minmax(0, 1fr);
+			gap: var(--space-4);
+			align-items: start;
+		}
+		.side,
+		.body {
+			display: block;
+			min-width: 0;
+		}
+		.side {
+			position: sticky;
+			top: var(--space-4);
+		}
+		.side .summary {
+			position: static;
+		}
+	}
+
+	@media (min-width: 1600px) {
+		.flow {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
+			column-gap: var(--space-4);
+			align-items: start;
+		}
+		.flow > .step:nth-child(2)::before {
+			display: none;
+		}
+		.flow > .step:nth-child(3) {
+			grid-area: 1 / 2 / span 2;
 		}
 	}
 

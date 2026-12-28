@@ -171,10 +171,16 @@
 </section>
 
 <style>
+	/* The two cards share a row on a wide screen; everything else spans it. */
 	.tc {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(36rem, 100%), 1fr));
 		gap: 1rem;
+		align-items: start;
+	}
+	.tc > :global(:not(.tc-card)) {
+		grid-column: 1 / -1;
+		min-width: 0;
 	}
 	.tc-title {
 		margin: 0;

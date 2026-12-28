@@ -118,7 +118,7 @@
 	<title>{tr('commands.metaTitle')}</title>
 </svelte:head>
 
-<div class="commands-page">
+<div class="commands-page app-page">
 	<a href="/admin/{selectedGuildId}" class="back-link">{tr('account.backToDashboard')}</a>
 
 	<header class="page-header">
@@ -632,30 +632,6 @@
 </div>
 
 <style>
-	.commands-page {
-		width: 100%;
-		margin: 0 auto;
-		padding: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.commands-page {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.commands-page {
-			padding: 2rem 3rem;
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.commands-page {
-			padding: 2rem 4rem;
-		}
-	}
-
 	.back-link {
 		display: inline-block;
 		color: var(--text-muted);
@@ -1130,10 +1106,6 @@
 
 	/* Responsive */
 	@media (max-width: 768px) {
-		.commands-page {
-			padding: 1rem;
-		}
-
 		.page-header {
 			flex-direction: column;
 		}

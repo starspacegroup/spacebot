@@ -124,8 +124,8 @@
 		</div>
 	</header>
 
-	<section class="section-card">
-		<div class="form-group">
+	<section class="section-card card-grid">
+		<div class="form-group span-all">
 			<label for="target-server">Target server</label>
 			<select
 				id="target-server"
@@ -187,7 +187,7 @@
 				</ul>
 			</div>
 		{:else}
-			<div class="import-results">
+			<div class="import-results span-all">
 				<div class="result-summary success">
 					<span class="result-icon">✅</span>
 					<p>{importResult.message}</p>
@@ -234,10 +234,6 @@
 </div>
 
 <style>
-	.stats-import-page {
-		max-width: 860px;
-	}
-
 	.page-header {
 		margin-bottom: 1.5rem;
 	}
@@ -264,6 +260,7 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
 		padding: 1.25rem;
+		--card-min: 36rem;
 	}
 
 	.form-group {

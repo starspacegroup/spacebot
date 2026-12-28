@@ -1429,6 +1429,7 @@
 		color: var(--color-text);
 		white-space: pre-wrap;
 		word-break: break-word;
+		max-width: 100ch;
 	}
 
 	.message.error .message-content {
@@ -1496,6 +1497,8 @@
 		border-radius: var(--radius-lg, 0.75rem);
 		padding: 0.5rem 0.75rem;
 		transition: border-color 0.15s ease;
+		max-width: 64rem;
+		margin: 0 auto;
 	}
 
 	.chat-input-wrapper:focus-within {

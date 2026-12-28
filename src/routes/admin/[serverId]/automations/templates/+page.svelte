@@ -11,7 +11,7 @@
 
 <svelte:head><title>Automation templates</title></svelte:head>
 
-<div class="tpl">
+<div class="tpl app-page">
 	<header class="head">
 		<div>
 			<h1>Automation templates</h1>
@@ -69,9 +69,6 @@
 	.tpl {
 		display: grid;
 		gap: 1.75rem;
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 1rem;
 	}
 	.head {
 		display: flex;

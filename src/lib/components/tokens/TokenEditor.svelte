@@ -223,7 +223,7 @@
 	<input type="hidden" name="rules" value={JSON.stringify(ruleInputs)} />
 
 	<!-- 1. The token -->
-	<section class="card">
+	<section class="card sec-token">
 		<h2>{tr('tokens.sec.token')}</h2>
 		<p class="hint">{tr('tokens.sec.tokenHint')}</p>
 
@@ -298,7 +298,7 @@
 	</section>
 
 	<!-- 2. What earns it -->
-	<section class="card">
+	<section class="card sec-rules">
 		<h2>{tr('tokens.sec.rules')}</h2>
 		<p class="hint">{tr('tokens.sec.rulesHint')}</p>
 
@@ -485,7 +485,7 @@
 	</section>
 
 	<!-- 3. Who hears about it -->
-	<section class="card">
+	<section class="card sec-announce">
 		<h2>{tr('tokens.sec.announce')}</h2>
 		<p class="hint">{tr('tokens.sec.announceHint')}</p>
 
@@ -776,5 +776,25 @@
 	.primary:disabled {
 		opacity: 0.6;
 		cursor: wait;
+	}
+	@media (min-width: 1200px) {
+		.editor {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-rows: auto 1fr auto;
+			align-items: start;
+		}
+		.sec-token {
+			grid-area: 1 / 1;
+		}
+		.sec-announce {
+			grid-area: 2 / 1;
+		}
+		.sec-rules {
+			grid-area: 1 / 2 / span 2;
+		}
+		.bar {
+			grid-area: 3 / 1 / auto / -1;
+		}
 	}
 </style>

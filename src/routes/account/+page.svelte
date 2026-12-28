@@ -76,8 +76,8 @@
 	<title>{tr('account.metaTitle')}</title>
 </svelte:head>
 
-<div class="account-page">
-	<header class="page-header">
+<div class="account-page app-page card-columns">
+	<header class="page-header span-all">
 		<a
 			href={data.selectedGuildId ? `/admin/${data.selectedGuildId}` : '/admin'}
 			class="back-link">{tr('account.backToDashboard')}</a
@@ -92,7 +92,7 @@
 	</header>
 
 	<!-- Section Navigation -->
-	<nav class="section-nav">
+	<nav class="section-nav span-all">
 		<button
 			class="section-nav-item"
 			class:active={activeSection === 'profile'}
@@ -326,9 +326,8 @@
 
 <style>
 	.account-page {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
+		--card-min: 34rem;
+		column-gap: var(--space-8);
 	}
 
 	/* Page Header */
@@ -381,6 +380,7 @@
 		border-radius: var(--radius-md);
 		margin-bottom: 2rem;
 		overflow-x: auto;
+		max-width: 40rem;
 	}
 
 	.section-nav-item {

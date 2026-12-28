@@ -18,8 +18,8 @@
 
 <svelte:head><title>{p.global_name || p.username} · Superadmin</title></svelte:head>
 
-<div class="page">
-	<p class="crumb"><a href="/admin/superadmin/users">← Users</a></p>
+<div class="page card-grid">
+	<p class="crumb span-all"><a href="/admin/superadmin/users">← Users</a></p>
 	<header>
 		<h1>{p.global_name || p.username}</h1>
 		<p class="muted">
@@ -55,20 +55,20 @@
 		{/if}
 	</section>
 
-	<div class="range">
+	<div class="range span-all">
 		{#each RANGES as [h, name]}
 			<a class:on={data.hours === h} href={`?hours=${h}`}>{name}</a>
 		{/each}
 	</div>
 
 	{#if data.errors.length}
-		<section class="card">
+		<section class="card span-all">
 			<h2>Errors</h2>
 			<LogTable rows={data.errors} servers={data.names} showUser={false} />
 		</section>
 	{/if}
 
-	<section class="card">
+	<section class="card span-all">
 		<h2>Timeline</h2>
 		<LogTable
 			rows={data.timeline}
@@ -76,7 +76,7 @@
 			showUser={false}
 			empty="Nothing in this window."
 		/>
-		<p class="muted small">
+		<p class="muted small span-all">
 			Full list with filters: <a href={`/admin/superadmin/logs?tab=audit&user=${p.id}`}
 				>audit trail</a
 			>
@@ -86,8 +86,7 @@
 
 <style>
 	.page {
-		display: grid;
-		gap: 1rem;
+		--card-min: 36rem;
 	}
 	h1,
 	h2,

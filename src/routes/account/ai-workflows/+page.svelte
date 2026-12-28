@@ -332,8 +332,8 @@
 	<title>{tr('aiwf.metaTitle')}</title>
 </svelte:head>
 
-<div class="ops-page">
-	<header class="ops-header">
+<div class="ops-page app-page card-grid">
+	<header class="ops-header span-all">
 		<div>
 			<h1>{tr('aiwf.title')}</h1>
 			<p>{tr('aiwf.subtitle')}</p>
@@ -344,7 +344,7 @@
 		</div>
 	</header>
 
-	<section class="panel quickstart-panel">
+	<section class="panel quickstart-panel span-all">
 		<h2>{tr('aiwf.startHere')}</h2>
 		<p class="muted">{tr('aiwf.startDesc')}</p>
 		<div class="quickstart-grid">
@@ -363,7 +363,7 @@
 		</div>
 	</section>
 
-	<section class="ops-grid stats-grid">
+	<section class="ops-grid stats-grid span-all">
 		<article>
 			<h3>{tr('aiwf.workflows')}</h3>
 			<strong>{workflows.length}</strong>
@@ -564,7 +564,7 @@
 		</div>
 	</section>
 
-	<section id="jobs" class="panel">
+	<section id="jobs" class="panel span-all">
 		<h2>{tr('aiwf.queueControl')}</h2>
 		<p class="muted">{tr('aiwf.queueDesc')}</p>
 
@@ -664,11 +664,7 @@
 
 <style>
 	.ops-page {
-		max-width: 1200px;
-		margin: 0 auto;
-		padding: 1.25rem;
-		display: grid;
-		gap: 1rem;
+		--card-min: 30rem;
 	}
 
 	.ops-header {

@@ -91,7 +91,7 @@
 	<title>Observances · SpaceBot</title>
 </svelte:head>
 
-<div class="observances-page">
+<div class="observances-page app-page">
 	<header class="page-header">
 		<a class="back-link" href="/admin/{data.serverId}">← Back to server</a>
 		<h1>Observances</h1>
@@ -104,192 +104,191 @@
 	{#if !data.timeline}
 		<p class="alert alert-error">This timeline is no longer available.</p>
 	{:else}
-		<form
-			method="POST"
-			action="?/save"
-			use:enhance={() => {
-				saving = true;
-				return async ({ update }) => {
-					await update();
-					saving = false;
-				};
-			}}
-		>
-			<input type="hidden" name="timeline_key" value={data.timeline.key} />
+		<div class="obs-columns">
+			<form
+				method="POST"
+				action="?/save"
+				use:enhance={() => {
+					saving = true;
+					return async ({ update }) => {
+						await update();
+						saving = false;
+					};
+				}}
+			>
+				<input type="hidden" name="timeline_key" value={data.timeline.key} />
+
+				<section class="card">
+					<div class="card-head">
+						<div>
+							<h2>{data.timeline.title}</h2>
+							<p class="muted">
+								{data.timeline.events.length} events, from {formatClock(
+									data.timeline.events[0].time
+								)} to {formatClock(
+									data.timeline.events[data.timeline.events.length - 1].time
+								)}.
+							</p>
+						</div>
+
+						<Switch
+							name="enabled"
+							bind:checked={editing.enabled}
+							label={editing.enabled ? 'On' : 'Off'}
+						/>
+					</div>
+
+					<div class="grid">
+						<label class="field">
+							<span>Channel</span>
+							<select name="channel_id" bind:value={editing.channelId}>
+								<option value="">— pick a channel —</option>
+								{#if !channelKnown}
+									<option value={editing.channelId}>
+										Saved channel (no longer in the cache)
+									</option>
+								{/if}
+								{#each data.channels as channel (channel.channelId)}
+									<option value={channel.channelId}>
+										#{channel.name}{channel.parentName
+											? ` — ${channel.parentName}`
+											: ''}
+									</option>
+								{/each}
+							</select>
+							{#if !channelKnown}
+								<small class="warn">
+									The saved channel is not in the cached list. It may have been
+									deleted, or the dashboard has not synced since. Pick another or
+									open the server's dashboard once to re-sync.
+								</small>
+							{:else if data.channels.length === 0}
+								<small class="muted">
+									No channels cached yet. Open the server's dashboard once to sync
+									them.
+								</small>
+							{/if}
+						</label>
+
+						<label class="field">
+							<span>Read the times against</span>
+							<select name="timezone" bind:value={editing.timezone}>
+								{#each data.timezones as tz (tz.value)}
+									<option value={tz.value}>{tz.label}</option>
+								{/each}
+							</select>
+							<small class="muted">
+								Defaults to the zone the events happened in, so 8:46 AM means the
+								8:46 in the record. Change it if you would rather the day landed on
+								your own members' clocks.
+							</small>
+						</label>
+
+						<label class="field">
+							<span>Post up to (minutes late)</span>
+							<input
+								name="grace_minutes"
+								type="number"
+								inputmode="numeric"
+								min="1"
+								max="240"
+								bind:value={editing.graceMinutes}
+							/>
+							<small class="muted">
+								If the bot misses a minute, it still posts within this window. Past
+								it the event is skipped rather than arriving out of step with the
+								day.
+							</small>
+						</label>
+
+						<div class="field">
+							<span>Format</span>
+							<Switch
+								name="use_embed"
+								bind:checked={editing.useEmbed}
+								label="Post as embeds"
+								description="Embeds, or plain text for servers that strip them."
+							/>
+						</div>
+					</div>
+
+					<div class="actions">
+						<button class="btn btn-primary" type="submit" disabled={!canSave || saving}>
+							{saving ? 'Saving…' : 'Save'}
+						</button>
+						{#if !canSave}
+							<small class="muted">Pick a channel before turning it on.</small>
+						{:else if form?.error}
+							<small class="feedback feedback-error" role="alert">{form.error}</small>
+						{:else if dirty}
+							<small class="muted">Unsaved changes.</small>
+						{:else if form?.success}
+							<small class="feedback feedback-ok" role="status">Saved.</small>
+						{/if}
+					</div>
+				</section>
+			</form>
 
 			<section class="card">
-				<div class="card-head">
-					<div>
-						<h2>{data.timeline.title}</h2>
-						<p class="muted">
-							{data.timeline.events.length} events, from {formatClock(
-								data.timeline.events[0].time
-							)} to {formatClock(
-								data.timeline.events[data.timeline.events.length - 1].time
-							)}.
-						</p>
-					</div>
-
-					<Switch
-						name="enabled"
-						bind:checked={editing.enabled}
-						label={editing.enabled ? 'On' : 'Off'}
-					/>
-				</div>
-
-				<div class="grid">
-					<label class="field">
-						<span>Channel</span>
-						<select name="channel_id" bind:value={editing.channelId}>
-							<option value="">— pick a channel —</option>
-							{#if !channelKnown}
-								<option value={editing.channelId}>
-									Saved channel (no longer in the cache)
-								</option>
-							{/if}
-							{#each data.channels as channel (channel.channelId)}
-								<option value={channel.channelId}>
-									#{channel.name}{channel.parentName
-										? ` — ${channel.parentName}`
-										: ''}
-								</option>
-							{/each}
-						</select>
-						{#if !channelKnown}
-							<small class="warn">
-								The saved channel is not in the cached list. It may have been
-								deleted, or the dashboard has not synced since. Pick another or open
-								the server's dashboard once to re-sync.
-							</small>
-						{:else if data.channels.length === 0}
-							<small class="muted">
-								No channels cached yet. Open the server's dashboard once to sync
-								them.
-							</small>
-						{/if}
-					</label>
-
-					<label class="field">
-						<span>Read the times against</span>
-						<select name="timezone" bind:value={editing.timezone}>
-							{#each data.timezones as tz (tz.value)}
-								<option value={tz.value}>{tz.label}</option>
-							{/each}
-						</select>
-						<small class="muted">
-							Defaults to the zone the events happened in, so 8:46 AM means the 8:46
-							in the record. Change it if you would rather the day landed on your own
-							members' clocks.
-						</small>
-					</label>
-
-					<label class="field">
-						<span>Post up to (minutes late)</span>
-						<input
-							name="grace_minutes"
-							type="number"
-							inputmode="numeric"
-							min="1"
-							max="240"
-							bind:value={editing.graceMinutes}
-						/>
-						<small class="muted">
-							If the bot misses a minute, it still posts within this window. Past it
-							the event is skipped rather than arriving out of step with the day.
-						</small>
-					</label>
-
-					<div class="field">
-						<span>Format</span>
-						<Switch
-							name="use_embed"
-							bind:checked={editing.useEmbed}
-							label="Post as embeds"
-							description="Embeds, or plain text for servers that strip them."
-						/>
-					</div>
-				</div>
-
-				<div class="actions">
-					<button class="btn btn-primary" type="submit" disabled={!canSave || saving}>
-						{saving ? 'Saving…' : 'Save'}
-					</button>
-					{#if !canSave}
-						<small class="muted">Pick a channel before turning it on.</small>
-					{:else if form?.error}
-						<small class="feedback feedback-error" role="alert">{form.error}</small>
-					{:else if dirty}
-						<small class="muted">Unsaved changes.</small>
-					{:else if form?.success}
-						<small class="feedback feedback-ok" role="status">Saved.</small>
+				<h2>What gets posted</h2>
+				<p class="muted">
+					{#if yearsSince && yearsSince > 0}
+						In {data.logYear} this reads as {yearsSince} years ago today.
 					{/if}
-				</div>
+					Statuses below are for {data.logYear}.
+				</p>
+
+				<ol class="timeline">
+					{#each data.timeline.events as event (event.key)}
+						{@const status = statusLabel(event.key)}
+						<li class:posted={status === 'posted'}>
+							<span class="time">{formatClock(event.time)}</span>
+							<div class="entry">
+								<strong>{event.title}</strong>
+								<p>{event.body}</p>
+								{#if event.place}
+									<a
+										class="place"
+										href={mapUrl(event.place.query)}
+										target="_blank"
+										rel="noopener noreferrer">📍 {event.place.name}</a
+									>
+								{/if}
+								{#if event.links?.length}
+									<span class="links">
+										{#each event.links as link (link.url)}
+											<a
+												href={link.url}
+												target="_blank"
+												rel="noopener noreferrer">{link.label}</a
+											>
+										{/each}
+									</span>
+								{/if}
+								{#if event.image}
+									<img
+										class="shot"
+										src={event.image.url}
+										alt={event.title}
+										loading="lazy"
+									/>
+									<span class="credit">{event.image.credit}</span>
+								{/if}
+								{#if status}
+									<span class="status status-{statuses.get(event.key)?.status}"
+										>{status}</span
+									>
+								{/if}
+							</div>
+						</li>
+					{/each}
+				</ol>
 			</section>
-		</form>
-
-		<section class="card">
-			<h2>What gets posted</h2>
-			<p class="muted">
-				{#if yearsSince && yearsSince > 0}
-					In {data.logYear} this reads as {yearsSince} years ago today.
-				{/if}
-				Statuses below are for {data.logYear}.
-			</p>
-
-			<ol class="timeline">
-				{#each data.timeline.events as event (event.key)}
-					{@const status = statusLabel(event.key)}
-					<li class:posted={status === 'posted'}>
-						<span class="time">{formatClock(event.time)}</span>
-						<div class="entry">
-							<strong>{event.title}</strong>
-							<p>{event.body}</p>
-							{#if event.place}
-								<a
-									class="place"
-									href={mapUrl(event.place.query)}
-									target="_blank"
-									rel="noopener noreferrer">📍 {event.place.name}</a
-								>
-							{/if}
-							{#if event.links?.length}
-								<span class="links">
-									{#each event.links as link (link.url)}
-										<a href={link.url} target="_blank" rel="noopener noreferrer"
-											>{link.label}</a
-										>
-									{/each}
-								</span>
-							{/if}
-							{#if event.image}
-								<img
-									class="shot"
-									src={event.image.url}
-									alt={event.title}
-									loading="lazy"
-								/>
-								<span class="credit">{event.image.credit}</span>
-							{/if}
-							{#if status}
-								<span class="status status-{statuses.get(event.key)?.status}"
-									>{status}</span
-								>
-							{/if}
-						</div>
-					</li>
-				{/each}
-			</ol>
-		</section>
+		</div>
 	{/if}
 </div>
 
 <style>
-	.observances-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	.page-header {
 		margin-bottom: 2rem;
 	}
@@ -408,15 +407,6 @@
 		color: var(--color-danger);
 	}
 
-	.timeline {
-		list-style: none;
-		margin: 1rem 0 0 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
-
 	.timeline li {
 		display: grid;
 		grid-template-columns: 5.5rem 1fr;
@@ -518,6 +508,38 @@
 		.timeline li {
 			grid-template-columns: 1fr;
 			gap: 0.25rem;
+		}
+	}
+
+	.page-desc {
+		max-width: 70ch;
+	}
+	.obs-columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+		align-items: start;
+	}
+	.obs-columns > * {
+		min-width: 0;
+		margin: 0;
+	}
+	.timeline {
+		list-style: none;
+		margin: var(--space-4) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr));
+		gap: var(--space-4) var(--space-6);
+		align-items: start;
+	}
+	@media (min-width: 1100px) {
+		.obs-columns {
+			grid-template-columns: 26rem minmax(0, 1fr);
+		}
+		.obs-columns > form {
+			position: sticky;
+			top: var(--space-4);
 		}
 	}
 </style>

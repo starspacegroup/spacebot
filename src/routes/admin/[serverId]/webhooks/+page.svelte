@@ -35,7 +35,7 @@
 	<title>Incoming webhooks · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header>
 		<a href="/admin/{data.serverId}/settings" class="back">← Settings</a>
 		<h1>📨 Incoming webhooks</h1>
@@ -130,60 +130,58 @@
 		{#if data.webhooks.length === 0}
 			<p class="empty">No incoming webhooks yet.</p>
 		{/if}
-		{#each data.webhooks as h (h.id)}
-			<div class="card">
-				<div class="top">
-					<h3>{h.name}</h3>
-					<span class="badge {h.enabled ? 'on' : 'off'}"
-						>{h.enabled ? 'Enabled' : 'Disabled'}</span
-					>
-				</div>
-				{#if h.description}<p class="desc">{h.description}</p>{/if}
-				<div class="row">
-					<code>{h.url}</code>
-					<button class="btn" onclick={() => copy(h.url, 'u' + h.id)}>
-						{copied === 'u' + h.id ? 'Copied' : 'Copy URL'}
-					</button>
-				</div>
-				<p class="meta">
-					Secret starts <code>{h.secret_prefix}…</code> · {h.receive_count} calls · last {when(
-						h.last_received_at
-					)}
-					{#if h.last_status && h.last_status !== 'accepted'}· last refusal: {h.last_status}{/if}
-				</p>
-				<div class="actions">
-					<form method="POST" action="?/toggle" use:enhance>
-						<input type="hidden" name="id" value={h.id} />
-						<input type="hidden" name="enabled" value={!h.enabled} />
-						<button class="btn">{h.enabled ? 'Disable' : 'Enable'}</button>
-					</form>
-					<form method="POST" action="?/rotate" use:enhance>
-						<input type="hidden" name="id" value={h.id} />
-						<button class="btn">Rotate secret</button>
-					</form>
-					{#if confirmDelete === h.id}
-						<form method="POST" action="?/delete" use:enhance>
-							<input type="hidden" name="id" value={h.id} />
-							<button class="btn danger">Delete for good</button>
-						</form>
-						<button class="btn" onclick={() => (confirmDelete = null)}>Cancel</button>
-					{:else}
-						<button class="btn danger" onclick={() => (confirmDelete = h.id)}
-							>Delete</button
+		<div class="card-grid">
+			{#each data.webhooks as h (h.id)}
+				<div class="card">
+					<div class="top">
+						<h3>{h.name}</h3>
+						<span class="badge {h.enabled ? 'on' : 'off'}"
+							>{h.enabled ? 'Enabled' : 'Disabled'}</span
 						>
-					{/if}
+					</div>
+					{#if h.description}<p class="desc">{h.description}</p>{/if}
+					<div class="row">
+						<code>{h.url}</code>
+						<button class="btn" onclick={() => copy(h.url, 'u' + h.id)}>
+							{copied === 'u' + h.id ? 'Copied' : 'Copy URL'}
+						</button>
+					</div>
+					<p class="meta">
+						Secret starts <code>{h.secret_prefix}…</code> · {h.receive_count} calls · last
+						{when(h.last_received_at)}
+						{#if h.last_status && h.last_status !== 'accepted'}· last refusal: {h.last_status}{/if}
+					</p>
+					<div class="actions">
+						<form method="POST" action="?/toggle" use:enhance>
+							<input type="hidden" name="id" value={h.id} />
+							<input type="hidden" name="enabled" value={!h.enabled} />
+							<button class="btn">{h.enabled ? 'Disable' : 'Enable'}</button>
+						</form>
+						<form method="POST" action="?/rotate" use:enhance>
+							<input type="hidden" name="id" value={h.id} />
+							<button class="btn">Rotate secret</button>
+						</form>
+						{#if confirmDelete === h.id}
+							<form method="POST" action="?/delete" use:enhance>
+								<input type="hidden" name="id" value={h.id} />
+								<button class="btn danger">Delete for good</button>
+							</form>
+							<button class="btn" onclick={() => (confirmDelete = null)}
+								>Cancel</button
+							>
+						{:else}
+							<button class="btn danger" onclick={() => (confirmDelete = h.id)}
+								>Delete</button
+							>
+						{/if}
+					</div>
 				</div>
-			</div>
-		{/each}
+			{/each}
+		</div>
 	</section>
 </div>
 
 <style>
-	.page {
-		max-width: 860px;
-		margin: 0 auto;
-		padding: 1rem;
-	}
 	.back {
 		color: var(--color-primary);
 		text-decoration: none;
@@ -298,5 +296,16 @@
 	}
 	.warn {
 		color: #e67e22;
+	}
+
+	header .desc {
+		max-width: 70ch;
+	}
+	form.card {
+		max-width: 40rem;
+	}
+	.card-grid .card {
+		margin: 0;
+		min-width: 0;
 	}
 </style>

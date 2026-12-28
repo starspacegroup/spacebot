@@ -7,8 +7,8 @@
 
 <svelte:head><title>Usage and spend · Superadmin</title></svelte:head>
 
-<section class="usage">
-	<header>
+<section class="usage card-grid">
+	<header class="span-all">
 		<h1>Usage and spend</h1>
 		<p class="muted">
 			What servers used in {data.month} that costs SpaceBot money. "Cost" is what it cost us; "Price"
@@ -21,13 +21,13 @@
 		</nav>
 	</header>
 
-	<div class="card totals">
+	<div class="card totals span-all">
 		<div><span class="muted">Our cost</span><strong>{data.totals.cost}</strong></div>
 		<div><span class="muted">At cost plus 20%</span><strong>{data.totals.price}</strong></div>
 	</div>
 
 	{#if data.servers.length === 0}
-		<p class="card muted">No metered use this month.</p>
+		<p class="card muted span-all">No metered use this month.</p>
 	{:else}
 		<div class="card">
 			<h2>Per server</h2>
@@ -83,9 +83,7 @@
 
 <style>
 	.usage {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-4, 1rem);
+		--card-min: 42rem;
 	}
 	.muted {
 		color: var(--color-text-muted);

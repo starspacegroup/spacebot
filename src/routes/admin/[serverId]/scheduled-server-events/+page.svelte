@@ -344,7 +344,7 @@
 	<title>Scheduled Events | {data.guild?.name || 'Server'} | SpaceBot</title>
 </svelte:head>
 
-<div class="events-page">
+<div class="events-page app-page">
 	<a href="/admin/{data.serverId}" class="back-link">← Back to Dashboard</a>
 
 	<header class="page-header">
@@ -1320,32 +1320,6 @@
 
 <style>
 	/* Mobile-first base styles */
-	.events-page {
-		width: 100%;
-		margin: 0 auto;
-		padding: 0.75rem;
-		min-height: 100vh;
-		box-sizing: border-box;
-	}
-
-	@media (min-width: 480px) {
-		.events-page {
-			padding: 1rem;
-		}
-	}
-
-	@media (min-width: 640px) {
-		.events-page {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.events-page {
-			padding: 2rem 3rem;
-		}
-	}
-
 	.back-link {
 		display: inline-flex;
 		align-items: center;
@@ -1494,32 +1468,13 @@
 	/* Events Grid - Mobile first single column */
 	.events-grid {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
 		gap: 1rem;
 	}
 
 	@media (min-width: 640px) {
 		.events-grid {
 			gap: 1.25rem;
-		}
-	}
-
-	@media (min-width: 768px) {
-		.events-grid {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1200px) {
-		.events-grid {
-			grid-template-columns: repeat(3, 1fr);
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.events-grid {
-			grid-template-columns: repeat(4, 1fr);
 		}
 	}
 
@@ -2424,5 +2379,9 @@
 		color: var(--color-text-secondary);
 		margin-bottom: 1rem;
 		font-style: italic;
+	}
+
+	.events-page {
+		min-height: 100vh;
 	}
 </style>

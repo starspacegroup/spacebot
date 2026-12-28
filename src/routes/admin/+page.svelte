@@ -28,7 +28,7 @@
 	<title>{tr('adash.homeMetaTitle')}</title>
 </svelte:head>
 
-<div class="admin-dashboard">
+<div class="admin-dashboard app-page">
 	{#if !data.isAdmin}
 		<!-- Access Denied State -->
 		<div class="access-denied-container">
@@ -66,7 +66,7 @@
 
 		{#if data.adminGuilds && data.adminGuilds.length > 0}
 			<section class="servers-section">
-				<div class="servers-grid">
+				<div class="servers-grid card-grid">
 					{#each data.adminGuilds as guild}
 						<a
 							href="/admin/{guild.id}"
@@ -126,27 +126,7 @@
 	/* Base Dashboard Styles */
 	.admin-dashboard {
 		width: 100%;
-		margin: 0 auto;
-		padding: 1rem;
 		min-height: 100vh;
-	}
-
-	@media (min-width: 640px) {
-		.admin-dashboard {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.admin-dashboard {
-			padding: 2rem 3rem;
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.admin-dashboard {
-			padding: 2rem 4rem;
-		}
 	}
 
 	/* Access Denied */
@@ -241,25 +221,6 @@
 	/* Servers Section */
 	.servers-section {
 		margin-bottom: 2rem;
-	}
-
-	.servers-grid {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 0.75rem;
-	}
-
-	@media (min-width: 640px) {
-		.servers-grid {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 1rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.servers-grid {
-			grid-template-columns: repeat(3, 1fr);
-		}
 	}
 
 	.server-card {
@@ -401,5 +362,9 @@
 		height: 3rem;
 		width: auto;
 		border-radius: 8px;
+	}
+
+	.servers-grid {
+		--card-min: 22rem;
 	}
 </style>

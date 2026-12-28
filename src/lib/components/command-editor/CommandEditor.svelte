@@ -365,7 +365,7 @@
 	<title>{mode === 'create' ? tr('cmded.metaCreate') : tr('cmded.metaEdit')}</title>
 </svelte:head>
 
-<div class="cmded page">
+<div class="cmded page app-page">
 	<header class="page-head">
 		<a class="back" href="/admin/{guildId}/commands">&larr; {tr('cmded.back')}</a>
 		<h1>
@@ -406,6 +406,7 @@
 			action={mode === 'edit' ? '?/update' : undefined}
 			novalidate
 			class="main"
+			class:split={!permissionsOnly}
 			use:enhance={({ cancel }) => {
 				localError = '';
 				if (errorKeys.length > 0) {
@@ -486,488 +487,505 @@
 						>
 					{/each}
 				</nav>
-
-				<!-- 1. Basics -->
-				<section class="card sec" id="sec-basics">
-					<header class="sec-head">
-						<span class="num">1</span>
-						<div>
-							<h2>{tr('cmded.sec.basics')}</h2>
-							<p class="hint">{tr('cmded.basics.help')}</p>
-						</div>
-					</header>
-					<div class="sec-body">
-						<div class="field" class:invalid={err('name')}>
-							<label for="cmd-name"
-								>{tr('cmded.basics.name')} <span class="req">*</span></label
-							>
-							<div class="slashbox">
-								<span aria-hidden="true">/</span>
-								<input
-									id="cmd-name"
-									type="text"
-									name="name"
-									bind:value={name}
-									placeholder={tr('cmded.basics.namePlaceholder')}
-									maxlength={NAME_MAX}
-									autocomplete="off"
-									autocapitalize="off"
-									spellcheck="false"
-									onblur={() => touch('name')}
-								/>
-							</div>
-							{#if err('name')}<p class="err">{err('name')}</p>
-							{:else}<p class="hint">{tr('cmded.basics.nameHint')}</p>{/if}
-						</div>
-
-						<div class="field" class:invalid={err('description')}>
-							<label for="cmd-description"
-								>{tr('cmded.basics.description')} <span class="req">*</span></label
-							>
-							<input
-								id="cmd-description"
-								type="text"
-								name="description"
-								bind:value={description}
-								maxlength={DESCRIPTION_MAX}
-								placeholder={tr('cmded.basics.descriptionPlaceholder')}
-								onblur={() => touch('description')}
-							/>
-							<div class="under">
-								{#if err('description')}<p class="err">{err('description')}</p>
-								{:else}<p class="hint">{tr('cmded.basics.descriptionHint')}</p>{/if}
-								<span
-									class="count"
-									class:near={description.length > DESCRIPTION_MAX - 10}
-									>{description.length}/{DESCRIPTION_MAX}</span
-								>
-							</div>
-						</div>
-					</div>
-				</section>
-
-				<!-- 2. Where it appears -->
-				<section class="card sec" id="sec-where">
-					<header class="sec-head">
-						<span class="num">2</span>
-						<div>
-							<h2>{tr('cmded.sec.where')}</h2>
-							<p class="hint">{tr('cmded.where.help')}</p>
-						</div>
-					</header>
-					<div class="sec-body surfaces">
-						<div class="surface fixed">
-							<span class="s-icon" aria-hidden="true">/</span>
-							<div class="s-text">
-								<strong>{tr('cmded.where.slash')}</strong>
-								<span class="hint">{tr('cmded.where.slashHelp')}</span>
-							</div>
-							<span class="pill">{tr('cmded.where.always')}</span>
-						</div>
-
-						<div class="surface" class:on={ctxMessage}>
-							<span class="s-icon" aria-hidden="true">&#128172;</span>
-							<div class="s-text">
-								<strong>{tr('cmded.where.message')}</strong>
-								<span class="hint">{tr('cmded.where.messageHelp')}</span>
-								{#if ctxMessage}<span class="hint"
-										>{tr('cmded.where.messageVars')}</span
-									>{/if}
-							</div>
-							<Switch
-								name=""
-								bind:checked={ctxMessage}
-								label={tr('cmded.where.message')}
-							/>
-						</div>
-
-						<div class="surface" class:on={ctxUser}>
-							<span class="s-icon" aria-hidden="true">&#128100;</span>
-							<div class="s-text">
-								<strong>{tr('cmded.where.person')}</strong>
-								<span class="hint">{tr('cmded.where.personHelp')}</span>
-								{#if ctxUser}<span class="hint">{tr('cmded.where.personVars')}</span
-									>{/if}
-							</div>
-							<Switch
-								name=""
-								bind:checked={ctxUser}
-								label={tr('cmded.where.person')}
-							/>
-						</div>
-
-						{#if (ctxMessage || ctxUser) && options.length > 0}
-							<p class="notice warn">{tr('cmded.where.optionsNote')}</p>
-						{/if}
-					</div>
-				</section>
 			{/if}
 
-			<!-- 3. Who can use it -->
-			<section class="card sec" id="sec-who">
-				<header class="sec-head">
-					<span class="num">{permissionsOnly ? 1 : 3}</span>
-					<div>
-						<h2>{tr('cmded.sec.who')}</h2>
-						<p class="hint">{tr('cmded.who.help')}</p>
-					</div>
-				</header>
-				<div class="sec-body">
-					<div class="presets" role="radiogroup" aria-label={tr('cmded.who.level')}>
-						{#each Object.entries(data.permissionPresets) as [key] (key)}
-							<label class="preset" class:on={permissionPreset === key}>
-								<input
-									type="radio"
-									name="permission_preset"
-									value={key}
-									bind:group={permissionPreset}
-								/>
-								<span class="p-text">
-									<strong>{tr(`cmded.preset.${key}`)}</strong>
-									<span class="hint">{tr(`cmded.preset.${key}Help`)}</span>
-								</span>
-							</label>
-						{/each}
-					</div>
-
-					{#if permissionPreset === 'custom'}
-						<div class="field">
-							<span class="label">{tr('cmded.who.customTitle')}</span>
-							<p class="hint">{tr('cmded.who.customHelp')}</p>
-							<div
-								class="perm-grid"
-								role="radiogroup"
-								aria-label={tr('cmded.who.customTitle')}
-							>
-								{#each Object.entries(data.permissionFlags) as [key, perm] (key)}
-									<label
-										class="preset small"
-										class:on={customPermission === (perm as any).value}
-									>
-										<input
-											type="radio"
-											name="custom_permission"
-											value={(perm as any).value}
-											bind:group={customPermission}
-										/>
-										<span class="p-text">
-											<strong>{(perm as any).label}</strong>
-											<span class="hint">{(perm as any).description}</span>
-										</span>
-									</label>
-								{/each}
-								{#if customPermission && !knownFlagValues.includes(customPermission)}
-									<label class="preset small on">
-										<input
-											type="radio"
-											name="custom_permission"
-											value={customPermission}
-											bind:group={customPermission}
-										/>
-										<span class="p-text">
-											<strong>{tr('cmded.who.keepCustom')}</strong>
-											<span class="hint">{customPermission}</span>
-										</span>
-									</label>
-								{/if}
+			<div class="col">
+				{#if !permissionsOnly}
+					<!-- 1. Basics -->
+					<section class="card sec" id="sec-basics">
+						<header class="sec-head">
+							<span class="num">1</span>
+							<div>
+								<h2>{tr('cmded.sec.basics')}</h2>
+								<p class="hint">{tr('cmded.basics.help')}</p>
 							</div>
-						</div>
-					{/if}
-
-					<!-- Role rules are always editable: for a built-in they are saved as this server's override. -->
-					<details
-						class="more"
-						open={!!(
-							command?.access_rules?.allow_roles?.length ||
-							command?.access_rules?.deny_roles?.length
-						)}
-					>
-						<summary>{tr('cmded.who.roles')}</summary>
-						<div class="more-body">
-							<CommandAccessRules
-								{guildId}
-								allow={command?.access_rules?.allow_roles ?? []}
-								deny={command?.access_rules?.deny_roles ?? []}
-								permissionLevelSet={permissionPreset !== 'everyone'}
-							/>
-							{#if isBuiltIn && isSuperAdmin}
-								<p class="hint">{tr('cmded.who.builtinRolesNote')}</p>
-							{/if}
-						</div>
-					</details>
-
-					{#if !permissionsOnly}
-						<div class="switch-row">
-							<Switch
-								name=""
-								bind:checked={requireVoice}
-								label={tr('cmded.who.voice')}
-								description={tr('cmded.who.voiceHelp')}
-							/>
-						</div>
-					{/if}
-				</div>
-			</section>
-
-			{#if !permissionsOnly}
-				<!-- 4. Options -->
-				<section class="card sec" id="sec-options">
-					<header class="sec-head">
-						<span class="num">4</span>
-						<div>
-							<h2>
-								{tr('cmded.sec.options')}
-								<span class="opt-tag">{tr('cmded.optional')}</span>
-							</h2>
-							<p class="hint">{tr('cmded.options.help')}</p>
-						</div>
-					</header>
-					<div class="sec-body">
-						<CommandOptionsEditor
-							bind:options
-							types={data.commonOptionTypes}
-							{tr}
-							{err}
-							{touch}
-						/>
-					</div>
-				</section>
-
-				<!-- 5. What it does -->
-				<section class="card sec" id="sec-actions">
-					<header class="sec-head">
-						<span class="num">5</span>
-						<div>
-							<h2>
-								{tr('cmded.sec.actions')}
-								<span class="opt-tag">{tr('cmded.optional')}</span>
-							</h2>
-							<p class="hint">{tr('cmded.actions.help')}</p>
-						</div>
-					</header>
-					<div class="sec-body">
-						<CommandActionsEditor
-							bind:actions
-							{options}
-							actionTypes={data.actionTypes}
-							webhooks={data.webhooks}
-							{channels}
-							{roles}
-							{templateVariables}
-							{guildId}
-							{tr}
-							{err}
-							{touch}
-						/>
-					</div>
-				</section>
-
-				<!-- 6. Reply -->
-				<section class="card sec" id="sec-reply">
-					<header class="sec-head">
-						<span class="num">6</span>
-						<div>
-							<h2>{tr('cmded.sec.reply')}</h2>
-							<p class="hint">{tr('cmded.reply.help')}</p>
-						</div>
-					</header>
-					<div class="sec-body">
-						<div
-							class="seg-group"
-							role="radiogroup"
-							aria-label={tr('cmded.reply.type')}
-						>
-							{#each Object.keys(data.responseTypes) as key (key)}
-								<button
-									type="button"
-									role="radio"
-									aria-checked={responseType === key}
-									class="seg"
-									class:on={responseType === key}
-									onclick={() => (responseType = key)}
-									>{tr(`cmded.reply.type.${key}`)}</button
-								>
-							{/each}
-						</div>
-						<p class="hint">{tr(`cmded.reply.typeHelp.${responseType}`)}</p>
-
-						{#if responseType === 'message'}
-							<div class="field" class:invalid={err('reply')}>
-								<span class="label">{tr('cmded.reply.message')}</span>
-								<DiscordMessageEditor
-									name="response_content"
-									bind:value={responseContent}
-									{channels}
-									{roles}
-									{templateVariables}
-									placeholder={tr('cmded.reply.messagePlaceholder')}
-									rows={3}
-								/>
-								{#if err('reply')}<p class="err">{err('reply')}</p>{/if}
-							</div>
-						{:else if responseType === 'embed'}
-							<div class="field">
-								<label for="embed_title">{tr('cmded.reply.embedTitle')}</label>
-								<input
-									id="embed_title"
-									type="text"
-									name="embed_title"
-									bind:value={embedTitle}
-									placeholder={tr('cmded.reply.embedTitlePlaceholder')}
-									maxlength="256"
-								/>
-							</div>
-							<div class="field" class:invalid={err('reply')}>
-								<label for="embed_description"
-									>{tr('cmded.reply.embedDescription')}</label
-								>
-								<textarea
-									id="embed_description"
-									name="embed_description"
-									rows="3"
-									bind:value={embedDescription}
-									placeholder={tr('cmded.reply.messagePlaceholder')}></textarea>
-								{#if err('reply')}<p class="err">{err('reply')}</p>
-								{:else}<p class="hint">{tr('cmded.reply.variablesTip')}</p>{/if}
-							</div>
-							<div class="field">
-								<label for="embed_color">{tr('cmded.reply.embedColor')}</label>
-								<input
-									id="embed_color"
-									type="color"
-									name="embed_color"
-									bind:value={embedColor}
-								/>
-							</div>
-						{/if}
-
-						<div class="switch-row">
-							<Switch
-								name=""
-								bind:checked={ephemeral}
-								label={tr('cmded.reply.private')}
-								description={tr('cmded.reply.privateHelp')}
-							/>
-						</div>
-
-						{#if bindableOptions.length > 0}
-							<details class="more" open={ephemeralConditions.length > 0}>
-								<summary>{tr('cmded.reply.perUse')}</summary>
-								<div class="more-body">
-									<p class="hint">
-										{ephemeralConditions.length
-											? tr('cmded.reply.perUseOn')
-											: tr('cmded.reply.perUseHelp')}
-									</p>
-									{#each ephemeralConditions as condition, i (i)}
-										{@const bound = bindableOptions.find(
-											(b) => b.name === condition.name
-										)}
-										<div class="cond">
-											<div class="cond-head">
-												<select
-													aria-label={tr('cmded.options.name')}
-													value={condition.name}
-													onchange={(e) =>
-														setConditionOption(
-															i,
-															e.currentTarget.value
-														)}
-												>
-													{#each bindableOptions as b (b.name)}<option
-															value={b.name}>{b.label}</option
-														>{/each}
-												</select>
-												<select
-													aria-label={tr('cmded.reply.match')}
-													bind:value={condition.negate}
-												>
-													<option value={false}
-														>{tr('cmded.reply.is')}</option
-													>
-													<option value={true}
-														>{tr('cmded.reply.isNot')}</option
-													>
-												</select>
-												<button
-													type="button"
-													class="btn btn-ghost btn-icon"
-													onclick={() => ephemeralConditions.splice(i, 1)}
-													aria-label={tr('cmded.remove')}>&#10005;</button
-												>
-											</div>
-											{#if bound?.isChoice}
-												<div class="cond-values">
-													{#each bound.choices as choice (choice.value)}
-														<label class="check">
-															<input
-																type="checkbox"
-																checked={(
-																	condition.values || []
-																).includes(
-																	choice.value.toLowerCase()
-																)}
-																onchange={() =>
-																	toggleConditionValue(
-																		i,
-																		choice.value.toLowerCase()
-																	)}
-															/>
-															<span>{choice.label}</span>
-														</label>
-													{/each}
-												</div>
-												{#if !(condition.values || []).length}<p
-														class="hint warn-text"
-													>
-														{tr('cmded.reply.pickValue')}
-													</p>{/if}
-											{:else}
-												<p class="hint">
-													{condition.negate
-														? tr('cmded.reply.privateWhenOff')
-														: tr('cmded.reply.privateWhenOn')}
-												</p>
-											{/if}
-										</div>
-									{/each}
-									<button type="button" class="btn btn-add" onclick={addCondition}
-										>+ {tr('cmded.reply.addCondition')}</button
-									>
-								</div>
-							</details>
-						{/if}
-
-						<div class="switch-row">
-							<Switch
-								name=""
-								bind:checked={defer}
-								label={tr('cmded.reply.defer')}
-								description={tr('cmded.reply.deferHelp')}
-							/>
-						</div>
-					</div>
-				</section>
-
-				{#if mode === 'edit' && !isBuiltIn}
-					<section class="card sec danger-zone" id="sec-danger">
+						</header>
 						<div class="sec-body">
-							<div class="switch-row">
-								<div>
-									<strong>{tr('cmded.delete.title')}</strong>
-									<p class="hint">{tr('cmded.delete.help')}</p>
-								</div>
-								<button
-									type="button"
-									class="btn btn-danger"
-									onclick={() => (showDelete = true)}
-									>{tr('cmded.delete.button')}</button
+							<div class="field" class:invalid={err('name')}>
+								<label for="cmd-name"
+									>{tr('cmded.basics.name')} <span class="req">*</span></label
 								>
+								<div class="slashbox">
+									<span aria-hidden="true">/</span>
+									<input
+										id="cmd-name"
+										type="text"
+										name="name"
+										bind:value={name}
+										placeholder={tr('cmded.basics.namePlaceholder')}
+										maxlength={NAME_MAX}
+										autocomplete="off"
+										autocapitalize="off"
+										spellcheck="false"
+										onblur={() => touch('name')}
+									/>
+								</div>
+								{#if err('name')}<p class="err">{err('name')}</p>
+								{:else}<p class="hint">{tr('cmded.basics.nameHint')}</p>{/if}
+							</div>
+
+							<div class="field" class:invalid={err('description')}>
+								<label for="cmd-description"
+									>{tr('cmded.basics.description')}
+									<span class="req">*</span></label
+								>
+								<input
+									id="cmd-description"
+									type="text"
+									name="description"
+									bind:value={description}
+									maxlength={DESCRIPTION_MAX}
+									placeholder={tr('cmded.basics.descriptionPlaceholder')}
+									onblur={() => touch('description')}
+								/>
+								<div class="under">
+									{#if err('description')}<p class="err">{err('description')}</p>
+									{:else}<p class="hint">
+											{tr('cmded.basics.descriptionHint')}
+										</p>{/if}
+									<span
+										class="count"
+										class:near={description.length > DESCRIPTION_MAX - 10}
+										>{description.length}/{DESCRIPTION_MAX}</span
+									>
+								</div>
 							</div>
 						</div>
 					</section>
+
+					<!-- 2. Where it appears -->
+					<section class="card sec" id="sec-where">
+						<header class="sec-head">
+							<span class="num">2</span>
+							<div>
+								<h2>{tr('cmded.sec.where')}</h2>
+								<p class="hint">{tr('cmded.where.help')}</p>
+							</div>
+						</header>
+						<div class="sec-body surfaces">
+							<div class="surface fixed">
+								<span class="s-icon" aria-hidden="true">/</span>
+								<div class="s-text">
+									<strong>{tr('cmded.where.slash')}</strong>
+									<span class="hint">{tr('cmded.where.slashHelp')}</span>
+								</div>
+								<span class="pill">{tr('cmded.where.always')}</span>
+							</div>
+
+							<div class="surface" class:on={ctxMessage}>
+								<span class="s-icon" aria-hidden="true">&#128172;</span>
+								<div class="s-text">
+									<strong>{tr('cmded.where.message')}</strong>
+									<span class="hint">{tr('cmded.where.messageHelp')}</span>
+									{#if ctxMessage}<span class="hint"
+											>{tr('cmded.where.messageVars')}</span
+										>{/if}
+								</div>
+								<Switch
+									name=""
+									bind:checked={ctxMessage}
+									label={tr('cmded.where.message')}
+								/>
+							</div>
+
+							<div class="surface" class:on={ctxUser}>
+								<span class="s-icon" aria-hidden="true">&#128100;</span>
+								<div class="s-text">
+									<strong>{tr('cmded.where.person')}</strong>
+									<span class="hint">{tr('cmded.where.personHelp')}</span>
+									{#if ctxUser}<span class="hint"
+											>{tr('cmded.where.personVars')}</span
+										>{/if}
+								</div>
+								<Switch
+									name=""
+									bind:checked={ctxUser}
+									label={tr('cmded.where.person')}
+								/>
+							</div>
+
+							{#if (ctxMessage || ctxUser) && options.length > 0}
+								<p class="notice warn">{tr('cmded.where.optionsNote')}</p>
+							{/if}
+						</div>
+					</section>
 				{/if}
-			{/if}
+
+				<!-- 3. Who can use it -->
+				<section class="card sec" id="sec-who">
+					<header class="sec-head">
+						<span class="num">{permissionsOnly ? 1 : 3}</span>
+						<div>
+							<h2>{tr('cmded.sec.who')}</h2>
+							<p class="hint">{tr('cmded.who.help')}</p>
+						</div>
+					</header>
+					<div class="sec-body">
+						<div class="presets" role="radiogroup" aria-label={tr('cmded.who.level')}>
+							{#each Object.entries(data.permissionPresets) as [key] (key)}
+								<label class="preset" class:on={permissionPreset === key}>
+									<input
+										type="radio"
+										name="permission_preset"
+										value={key}
+										bind:group={permissionPreset}
+									/>
+									<span class="p-text">
+										<strong>{tr(`cmded.preset.${key}`)}</strong>
+										<span class="hint">{tr(`cmded.preset.${key}Help`)}</span>
+									</span>
+								</label>
+							{/each}
+						</div>
+
+						{#if permissionPreset === 'custom'}
+							<div class="field">
+								<span class="label">{tr('cmded.who.customTitle')}</span>
+								<p class="hint">{tr('cmded.who.customHelp')}</p>
+								<div
+									class="perm-grid"
+									role="radiogroup"
+									aria-label={tr('cmded.who.customTitle')}
+								>
+									{#each Object.entries(data.permissionFlags) as [key, perm] (key)}
+										<label
+											class="preset small"
+											class:on={customPermission === (perm as any).value}
+										>
+											<input
+												type="radio"
+												name="custom_permission"
+												value={(perm as any).value}
+												bind:group={customPermission}
+											/>
+											<span class="p-text">
+												<strong>{(perm as any).label}</strong>
+												<span class="hint">{(perm as any).description}</span
+												>
+											</span>
+										</label>
+									{/each}
+									{#if customPermission && !knownFlagValues.includes(customPermission)}
+										<label class="preset small on">
+											<input
+												type="radio"
+												name="custom_permission"
+												value={customPermission}
+												bind:group={customPermission}
+											/>
+											<span class="p-text">
+												<strong>{tr('cmded.who.keepCustom')}</strong>
+												<span class="hint">{customPermission}</span>
+											</span>
+										</label>
+									{/if}
+								</div>
+							</div>
+						{/if}
+
+						<!-- Role rules are always editable: for a built-in they are saved as this server's override. -->
+						<details
+							class="more"
+							open={!!(
+								command?.access_rules?.allow_roles?.length ||
+								command?.access_rules?.deny_roles?.length
+							)}
+						>
+							<summary>{tr('cmded.who.roles')}</summary>
+							<div class="more-body">
+								<CommandAccessRules
+									{guildId}
+									allow={command?.access_rules?.allow_roles ?? []}
+									deny={command?.access_rules?.deny_roles ?? []}
+									permissionLevelSet={permissionPreset !== 'everyone'}
+								/>
+								{#if isBuiltIn && isSuperAdmin}
+									<p class="hint">{tr('cmded.who.builtinRolesNote')}</p>
+								{/if}
+							</div>
+						</details>
+
+						{#if !permissionsOnly}
+							<div class="switch-row">
+								<Switch
+									name=""
+									bind:checked={requireVoice}
+									label={tr('cmded.who.voice')}
+									description={tr('cmded.who.voiceHelp')}
+								/>
+							</div>
+						{/if}
+					</div>
+				</section>
+			</div>
+
+			<div class="col">
+				{#if !permissionsOnly}
+					<!-- 4. Options -->
+					<section class="card sec" id="sec-options">
+						<header class="sec-head">
+							<span class="num">4</span>
+							<div>
+								<h2>
+									{tr('cmded.sec.options')}
+									<span class="opt-tag">{tr('cmded.optional')}</span>
+								</h2>
+								<p class="hint">{tr('cmded.options.help')}</p>
+							</div>
+						</header>
+						<div class="sec-body">
+							<CommandOptionsEditor
+								bind:options
+								types={data.commonOptionTypes}
+								{tr}
+								{err}
+								{touch}
+							/>
+						</div>
+					</section>
+
+					<!-- 5. What it does -->
+					<section class="card sec" id="sec-actions">
+						<header class="sec-head">
+							<span class="num">5</span>
+							<div>
+								<h2>
+									{tr('cmded.sec.actions')}
+									<span class="opt-tag">{tr('cmded.optional')}</span>
+								</h2>
+								<p class="hint">{tr('cmded.actions.help')}</p>
+							</div>
+						</header>
+						<div class="sec-body">
+							<CommandActionsEditor
+								bind:actions
+								{options}
+								actionTypes={data.actionTypes}
+								webhooks={data.webhooks}
+								{channels}
+								{roles}
+								{templateVariables}
+								{guildId}
+								{tr}
+								{err}
+								{touch}
+							/>
+						</div>
+					</section>
+
+					<!-- 6. Reply -->
+					<section class="card sec" id="sec-reply">
+						<header class="sec-head">
+							<span class="num">6</span>
+							<div>
+								<h2>{tr('cmded.sec.reply')}</h2>
+								<p class="hint">{tr('cmded.reply.help')}</p>
+							</div>
+						</header>
+						<div class="sec-body">
+							<div
+								class="seg-group"
+								role="radiogroup"
+								aria-label={tr('cmded.reply.type')}
+							>
+								{#each Object.keys(data.responseTypes) as key (key)}
+									<button
+										type="button"
+										role="radio"
+										aria-checked={responseType === key}
+										class="seg"
+										class:on={responseType === key}
+										onclick={() => (responseType = key)}
+										>{tr(`cmded.reply.type.${key}`)}</button
+									>
+								{/each}
+							</div>
+							<p class="hint">{tr(`cmded.reply.typeHelp.${responseType}`)}</p>
+
+							{#if responseType === 'message'}
+								<div class="field" class:invalid={err('reply')}>
+									<span class="label">{tr('cmded.reply.message')}</span>
+									<DiscordMessageEditor
+										name="response_content"
+										bind:value={responseContent}
+										{channels}
+										{roles}
+										{templateVariables}
+										placeholder={tr('cmded.reply.messagePlaceholder')}
+										rows={3}
+									/>
+									{#if err('reply')}<p class="err">{err('reply')}</p>{/if}
+								</div>
+							{:else if responseType === 'embed'}
+								<div class="field">
+									<label for="embed_title">{tr('cmded.reply.embedTitle')}</label>
+									<input
+										id="embed_title"
+										type="text"
+										name="embed_title"
+										bind:value={embedTitle}
+										placeholder={tr('cmded.reply.embedTitlePlaceholder')}
+										maxlength="256"
+									/>
+								</div>
+								<div class="field" class:invalid={err('reply')}>
+									<label for="embed_description"
+										>{tr('cmded.reply.embedDescription')}</label
+									>
+									<textarea
+										id="embed_description"
+										name="embed_description"
+										rows="3"
+										bind:value={embedDescription}
+										placeholder={tr('cmded.reply.messagePlaceholder')}
+									></textarea>
+									{#if err('reply')}<p class="err">{err('reply')}</p>
+									{:else}<p class="hint">{tr('cmded.reply.variablesTip')}</p>{/if}
+								</div>
+								<div class="field">
+									<label for="embed_color">{tr('cmded.reply.embedColor')}</label>
+									<input
+										id="embed_color"
+										type="color"
+										name="embed_color"
+										bind:value={embedColor}
+									/>
+								</div>
+							{/if}
+
+							<div class="switch-row">
+								<Switch
+									name=""
+									bind:checked={ephemeral}
+									label={tr('cmded.reply.private')}
+									description={tr('cmded.reply.privateHelp')}
+								/>
+							</div>
+
+							{#if bindableOptions.length > 0}
+								<details class="more" open={ephemeralConditions.length > 0}>
+									<summary>{tr('cmded.reply.perUse')}</summary>
+									<div class="more-body">
+										<p class="hint">
+											{ephemeralConditions.length
+												? tr('cmded.reply.perUseOn')
+												: tr('cmded.reply.perUseHelp')}
+										</p>
+										{#each ephemeralConditions as condition, i (i)}
+											{@const bound = bindableOptions.find(
+												(b) => b.name === condition.name
+											)}
+											<div class="cond">
+												<div class="cond-head">
+													<select
+														aria-label={tr('cmded.options.name')}
+														value={condition.name}
+														onchange={(e) =>
+															setConditionOption(
+																i,
+																e.currentTarget.value
+															)}
+													>
+														{#each bindableOptions as b (b.name)}<option
+																value={b.name}>{b.label}</option
+															>{/each}
+													</select>
+													<select
+														aria-label={tr('cmded.reply.match')}
+														bind:value={condition.negate}
+													>
+														<option value={false}
+															>{tr('cmded.reply.is')}</option
+														>
+														<option value={true}
+															>{tr('cmded.reply.isNot')}</option
+														>
+													</select>
+													<button
+														type="button"
+														class="btn btn-ghost btn-icon"
+														onclick={() =>
+															ephemeralConditions.splice(i, 1)}
+														aria-label={tr('cmded.remove')}
+														>&#10005;</button
+													>
+												</div>
+												{#if bound?.isChoice}
+													<div class="cond-values">
+														{#each bound.choices as choice (choice.value)}
+															<label class="check">
+																<input
+																	type="checkbox"
+																	checked={(
+																		condition.values || []
+																	).includes(
+																		choice.value.toLowerCase()
+																	)}
+																	onchange={() =>
+																		toggleConditionValue(
+																			i,
+																			choice.value.toLowerCase()
+																		)}
+																/>
+																<span>{choice.label}</span>
+															</label>
+														{/each}
+													</div>
+													{#if !(condition.values || []).length}<p
+															class="hint warn-text"
+														>
+															{tr('cmded.reply.pickValue')}
+														</p>{/if}
+												{:else}
+													<p class="hint">
+														{condition.negate
+															? tr('cmded.reply.privateWhenOff')
+															: tr('cmded.reply.privateWhenOn')}
+													</p>
+												{/if}
+											</div>
+										{/each}
+										<button
+											type="button"
+											class="btn btn-add"
+											onclick={addCondition}
+											>+ {tr('cmded.reply.addCondition')}</button
+										>
+									</div>
+								</details>
+							{/if}
+
+							<div class="switch-row">
+								<Switch
+									name=""
+									bind:checked={defer}
+									label={tr('cmded.reply.defer')}
+									description={tr('cmded.reply.deferHelp')}
+								/>
+							</div>
+						</div>
+					</section>
+
+					{#if mode === 'edit' && !isBuiltIn}
+						<section class="card sec danger-zone" id="sec-danger">
+							<div class="sec-body">
+								<div class="switch-row">
+									<div>
+										<strong>{tr('cmded.delete.title')}</strong>
+										<p class="hint">{tr('cmded.delete.help')}</p>
+									</div>
+									<button
+										type="button"
+										class="btn btn-danger"
+										onclick={() => (showDelete = true)}
+										>{tr('cmded.delete.button')}</button
+									>
+								</div>
+							</div>
+						</section>
+					{/if}
+				{/if}
+			</div>
 
 			<!-- Sticky save bar -->
 			<div class="savebar" class:dirty>
@@ -1103,9 +1121,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-4);
-		padding: var(--space-4);
-		max-width: 1240px;
-		margin: 0 auto;
+		align-content: start;
 	}
 	.back {
 		display: inline-block;
@@ -1142,13 +1158,35 @@
 		min-width: 0;
 		grid-template-columns: minmax(0, 1fr);
 	}
+	.col {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+		align-content: start;
+		min-width: 0;
+	}
+	.col:empty {
+		display: none;
+	}
+	@media (min-width: 1400px) {
+		.main.split {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: start;
+		}
+		.main.split > :not(.col) {
+			grid-column: 1 / -1;
+		}
+	}
+	.main:not(.split) {
+		max-width: 60rem;
+	}
 	.aside {
 		order: -1;
 		min-width: 0;
 	}
 	@media (min-width: 1100px) {
 		.layout {
-			grid-template-columns: minmax(0, 1fr) 22rem;
+			grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
 		}
 		.aside {
 			order: 0;

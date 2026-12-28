@@ -401,12 +401,6 @@
 </div>
 
 <style>
-	.integrations-admin {
-		max-width: 1100px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
-	}
-
 	.page-header {
 		margin-bottom: 1.5rem;
 	}
@@ -720,5 +714,19 @@
 		border: none;
 		color: inherit;
 		cursor: pointer;
+	}
+
+	/* Wide screens: registering on the left, the registered integrations beside it. */
+	@media (min-width: 1100px) {
+		.integrations-admin {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+			column-gap: var(--space-8);
+			align-items: start;
+		}
+
+		.integrations-admin > :not(.register-section, .manage-section) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

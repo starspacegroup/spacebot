@@ -270,7 +270,7 @@
 	<title>Import & Export | SpaceBot Admin</title>
 </svelte:head>
 
-<div class="import-export-page">
+<div class="import-export-page app-page">
 	<a href="/admin/{selectedGuildId}" class="back-link">← Back to Dashboard</a>
 
 	<header class="page-header">
@@ -285,419 +285,435 @@
 		</div>
 	</header>
 
-	<!-- Export Section -->
-	<section class="section-card">
-		<div class="section-header">
-			<h2><span class="section-icon">📤</span> Export</h2>
-			<p class="section-desc">
-				Download automations, commands, or stats as a JSON file to share or back up
-			</p>
-		</div>
-
-		<!-- Export All -->
-		{#if totalExportableItems > 0}
-			<div class="export-all-bar">
-				<div class="export-all-info">
-					<span class="export-all-icon">💾</span>
-					<div>
-						<strong>Full Backup</strong>
-						<span class="export-all-desc"
-							>Export everything in one file — automations, commands, settings & stats</span
-						>
-					</div>
-				</div>
-				<button class="btn btn-primary" disabled={exporting} onclick={exportAll}>
-					Export All Data
-				</button>
-			</div>
-		{/if}
-
-		<!-- Automations Export -->
-		<div class="export-group">
-			<div class="export-group-header">
-				<h3>⚡ Automations</h3>
-				{#if automationCount > 0}
-					<div class="export-group-actions">
-						<button
-							class="btn btn-sm btn-secondary"
-							disabled={exporting || selectedAutomations.size === 0}
-							onclick={() => exportAutomations(false)}
-						>
-							Export Selected ({selectedAutomations.size})
-						</button>
-						<button
-							class="btn btn-sm btn-primary"
-							disabled={exporting}
-							onclick={() => exportAutomations(true)}
-						>
-							Export All ({automationCount})
-						</button>
-					</div>
-				{/if}
+	<div class="io-columns">
+		<!-- Export Section -->
+		<section class="section-card export-section">
+			<div class="section-header">
+				<h2><span class="section-icon">📤</span> Export</h2>
+				<p class="section-desc">
+					Download automations, commands, or stats as a JSON file to share or back up
+				</p>
 			</div>
 
-			{#if automationCount === 0}
-				<p class="empty-message">No automations to export</p>
-			{:else}
-				<div class="item-select-bar">
-					<label class="select-all-label">
-						<input
-							type="checkbox"
-							checked={selectedAutomations.size === automationCount}
-							onchange={toggleAllAutomations}
-						/>
-						<span
-							>{selectedAutomations.size === automationCount
-								? 'Deselect All'
-								: 'Select All'}</span
-						>
-					</label>
-				</div>
-				<div class="export-items">
-					{#each data.automations as automation}
-						{@const id = automation.public_id || automation.id}
-						<label class="export-item" class:selected={selectedAutomations.has(id)}>
-							<input
-								type="checkbox"
-								checked={selectedAutomations.has(id)}
-								onchange={() => toggleAutomation(id)}
-							/>
-							<span class="export-item-name">{automation.name}</span>
-							<span class="export-item-meta">
-								{#if automation.enabled}
-									<span class="status-dot active" title="Active"></span>
-								{:else}
-									<span class="status-dot" title="Disabled"></span>
-								{/if}
-								{automation.action_type || 'No action'}
-							</span>
-						</label>
-					{/each}
+			<!-- Export All -->
+			{#if totalExportableItems > 0}
+				<div class="export-all-bar">
+					<div class="export-all-info">
+						<span class="export-all-icon">💾</span>
+						<div>
+							<strong>Full Backup</strong>
+							<span class="export-all-desc"
+								>Export everything in one file — automations, commands, settings &
+								stats</span
+							>
+						</div>
+					</div>
+					<button class="btn btn-primary" disabled={exporting} onclick={exportAll}>
+						Export All Data
+					</button>
 				</div>
 			{/if}
-		</div>
 
-		<!-- Commands Export -->
-		<div class="export-group">
-			<div class="export-group-header">
-				<h3>💬 Slash Commands</h3>
-				{#if commandCount > 0}
-					<div class="export-group-actions">
-						<button
-							class="btn btn-sm btn-secondary"
-							disabled={exporting || selectedCommands.size === 0}
-							onclick={() => exportCommands(false)}
-						>
-							Export Selected ({selectedCommands.size})
-						</button>
-						<button
-							class="btn btn-sm btn-primary"
-							disabled={exporting}
-							onclick={() => exportCommands(true)}
-						>
-							Export All ({commandCount})
-						</button>
-					</div>
-				{/if}
-			</div>
-
-			{#if commandCount === 0}
-				<p class="empty-message">No custom commands to export</p>
-			{:else}
-				<div class="item-select-bar">
-					<label class="select-all-label">
-						<input
-							type="checkbox"
-							checked={selectedCommands.size === commandCount}
-							onchange={toggleAllCommands}
-						/>
-						<span
-							>{selectedCommands.size === commandCount
-								? 'Deselect All'
-								: 'Select All'}</span
-						>
-					</label>
+			<!-- Automations Export -->
+			<div class="export-group">
+				<div class="export-group-header">
+					<h3>⚡ Automations</h3>
+					{#if automationCount > 0}
+						<div class="export-group-actions">
+							<button
+								class="btn btn-sm btn-secondary"
+								disabled={exporting || selectedAutomations.size === 0}
+								onclick={() => exportAutomations(false)}
+							>
+								Export Selected ({selectedAutomations.size})
+							</button>
+							<button
+								class="btn btn-sm btn-primary"
+								disabled={exporting}
+								onclick={() => exportAutomations(true)}
+							>
+								Export All ({automationCount})
+							</button>
+						</div>
+					{/if}
 				</div>
-				<div class="export-items">
-					{#each data.commands as command}
-						{@const id = String(command.id)}
-						<label class="export-item" class:selected={selectedCommands.has(id)}>
-							<input
-								type="checkbox"
-								checked={selectedCommands.has(id)}
-								onchange={() => toggleCommand(id)}
-							/>
-							<span class="export-item-name">/{command.name}</span>
-							<span class="export-item-meta">
-								{#if command.enabled}
-									<span class="status-dot active" title="Active"></span>
-								{:else}
-									<span class="status-dot" title="Disabled"></span>
-								{/if}
-								{command.action_type && command.action_type !== 'NONE'
-									? command.action_type
-									: 'Response only'}
-							</span>
-						</label>
-					{/each}
-				</div>
-			{/if}
-		</div>
 
-		<!-- Stats Export -->
-		<div class="export-group">
-			<div class="export-group-header">
-				<h3>📊 Stats Data</h3>
-				{#if totalStatsRecords > 0}
-					<div class="export-group-actions">
-						<button
-							class="btn btn-sm btn-primary"
-							disabled={exporting}
-							onclick={exportStats}
-						>
-							Export All ({totalStatsRecords})
-						</button>
-					</div>
-				{/if}
-			</div>
-
-			{#if totalStatsRecords === 0}
-				<p class="empty-message">No stats data to export</p>
-			{:else}
-				<div class="stats-summary">
-					<div class="stats-summary-item">
-						<span class="stats-summary-count">{data.statsCounts.server_stats}</span>
-						<span class="stats-summary-label">Server snapshots</span>
-					</div>
-					<div class="stats-summary-item">
-						<span class="stats-summary-count">{data.statsCounts.aggregated_stats}</span>
-						<span class="stats-summary-label">Aggregated periods</span>
-					</div>
-					<div class="stats-summary-item">
-						<span class="stats-summary-count">{data.statsCounts.voice_sessions}</span>
-						<span class="stats-summary-label">Voice sessions</span>
-					</div>
-				</div>
-			{/if}
-		</div>
-	</section>
-
-	<!-- Import Section -->
-	<section class="section-card">
-		<div class="section-header">
-			<h2><span class="section-icon">📥</span> Import</h2>
-			<p class="section-desc">
-				Upload a SpaceBot export file to import automations, commands, or backup settings
-			</p>
-		</div>
-
-		{#if !importResult}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div
-				class="drop-zone {dragOver ? 'drag-over' : ''}"
-				ondrop={handleDrop}
-				ondragover={handleDragOver}
-				ondragleave={handleDragLeave}
-			>
-				{#if importing}
-					<div class="importing-state">
-						<div class="spinner"></div>
-						<p>Importing...</p>
-					</div>
+				{#if automationCount === 0}
+					<p class="empty-message">No automations to export</p>
 				{:else}
-					<div class="drop-zone-content">
-						<span class="drop-icon">📁</span>
-						<p>Drag & drop your export file here</p>
-						<p class="drop-or">or</p>
-						<label class="btn btn-primary btn-sm file-select-btn">
-							Choose File
+					<div class="item-select-bar">
+						<label class="select-all-label">
 							<input
-								bind:this={fileInput}
-								type="file"
-								accept=".json"
-								onchange={handleFileSelect}
-								hidden
+								type="checkbox"
+								checked={selectedAutomations.size === automationCount}
+								onchange={toggleAllAutomations}
 							/>
+							<span
+								>{selectedAutomations.size === automationCount
+									? 'Deselect All'
+									: 'Select All'}</span
+							>
 						</label>
 					</div>
-				{/if}
-			</div>
-
-			{#if importError}
-				<div class="import-error">
-					<span>❌</span>
-					{importError}
-				</div>
-			{/if}
-
-			<div class="import-notes">
-				<h4>Notes:</h4>
-				<ul>
-					<li>
-						Accepts full backups, or individual automation and command export files —
-						the format is auto-detected
-					</li>
-					<li>
-						Server-specific references (channels, roles, users) are <strong
-							>automatically cleared</strong
-						> during import for automations/commands
-					</li>
-					<li>
-						Automations and commands are imported as <strong>disabled</strong> — enable them
-						after reviewing
-					</li>
-					<li>
-						Commands with duplicate names will fail — rename existing commands first
-					</li>
-					<li>Backup files with stats data will skip the stats section here</li>
-					{#if data?.isSuperAdmin}
-						<li>
-							Use <a href="/admin/superadmin/stats-import">Superadmin Stats Import</a> to
-							restore stats exports
-						</li>
-					{/if}
-				</ul>
-			</div>
-		{:else}
-			<!-- Import Results -->
-			<div class="import-results">
-				<div
-					class="result-summary {importResult.failed > 0 || !importResult.success
-						? 'partial'
-						: 'success'}"
-				>
-					<span class="result-icon"
-						>{importResult.failed > 0 || !importResult.success ? '⚠️' : '✅'}</span
-					>
-					<p>{importResult.message}</p>
-				</div>
-
-				{#if importResult.type === 'backup' && importResult.results}
-					<!-- Unified backup import results -->
-					{@const r = importResult.results}
-
-					{#if r.automations?.results?.length > 0}
-						<div class="backup-result-section">
-							<h4>
-								⚡ Automations ({r.automations.imported} imported{r.automations
-									.failed > 0
-									? `, ${r.automations.failed} failed`
-									: ''})
-							</h4>
-							<div class="result-details">
-								{#each r.automations.results as result}
-									<div class="result-item {result.success ? 'success' : 'error'}">
-										<span class="result-status"
-											>{result.success ? '✓' : '✕'}</span
-										>
-										<span class="result-name">{result.name}</span>
-										{#if result.error}
-											<span class="result-error">{result.error}</span>
-										{/if}
-										{#if result.success && result.needs_configuration}
-											<span class="result-needs-config"
-												>⚠ needs: {result.needs_configuration}</span
-											>
-										{/if}
-									</div>
-								{/each}
-							</div>
-						</div>
-					{/if}
-
-					{#if r.commands?.results?.length > 0}
-						<div class="backup-result-section">
-							<h4>
-								💬 Commands ({r.commands.imported} imported{r.commands.failed > 0
-									? `, ${r.commands.failed} failed`
-									: ''})
-							</h4>
-							<div class="result-details">
-								{#each r.commands.results as result}
-									<div class="result-item {result.success ? 'success' : 'error'}">
-										<span class="result-status"
-											>{result.success ? '✓' : '✕'}</span
-										>
-										<span class="result-name">/{result.name}</span>
-										{#if result.error}
-											<span class="result-error">{result.error}</span>
-										{/if}
-										{#if result.success && result.needs_configuration}
-											<span class="result-needs-config"
-												>⚠ needs: {result.needs_configuration}</span
-											>
-										{/if}
-									</div>
-								{/each}
-							</div>
-						</div>
-					{/if}
-
-					{#if r.settings?.imported}
-						<div class="backup-result-section">
-							<h4>⚙️ Settings</h4>
-							<p class="backup-result-note">Server settings restored</p>
-						</div>
-					{/if}
-
-					{#if r.skipped?.statsRecords > 0}
-						<div class="backup-result-section">
-							<h4>📊 Stats Data</h4>
-							<p class="backup-result-note">
-								Skipped {r.skipped.statsRecords} stats record{r.skipped
-									.statsRecords !== 1
-									? 's'
-									: ''}. Restore stats from the Superadmin panel.
-							</p>
-						</div>
-					{/if}
-				{:else if importResult.results?.length > 0}
-					<div class="result-details">
-						{#each importResult.results as result}
-							<div class="result-item {result.success ? 'success' : 'error'}">
-								<span class="result-status">{result.success ? '✓' : '✕'}</span>
-								<span class="result-name">{result.name}</span>
-								{#if result.error}
-									<span class="result-error">{result.error}</span>
-								{/if}
-								{#if result.success && result.needs_configuration}
-									<span class="result-needs-config"
-										>⚠ needs: {result.needs_configuration}</span
-									>
-								{/if}
-							</div>
+					<div class="export-items">
+						{#each data.automations as automation}
+							{@const id = automation.public_id || automation.id}
+							<label class="export-item" class:selected={selectedAutomations.has(id)}>
+								<input
+									type="checkbox"
+									checked={selectedAutomations.has(id)}
+									onchange={() => toggleAutomation(id)}
+								/>
+								<span class="export-item-name">{automation.name}</span>
+								<span class="export-item-meta">
+									{#if automation.enabled}
+										<span class="status-dot active" title="Active"></span>
+									{:else}
+										<span class="status-dot" title="Disabled"></span>
+									{/if}
+									{automation.action_type || 'No action'}
+								</span>
+							</label>
 						{/each}
 					</div>
 				{/if}
-
-				<div class="result-actions">
-					{#if importResult.type === 'automations'}
-						<a href="/admin/{selectedGuildId}/automations" class="btn btn-secondary">
-							Go to Automations
-						</a>
-					{:else if importResult.type === 'commands'}
-						<a href="/admin/{selectedGuildId}/commands" class="btn btn-secondary">
-							Go to Commands
-						</a>
-					{:else if importResult.type === 'backup'}
-						<a href="/admin/{selectedGuildId}" class="btn btn-secondary">
-							Go to Dashboard
-						</a>
-					{/if}
-					<button class="btn btn-primary" onclick={resetImport}>Import Another</button>
-				</div>
 			</div>
-		{/if}
-	</section>
+
+			<!-- Commands Export -->
+			<div class="export-group">
+				<div class="export-group-header">
+					<h3>💬 Slash Commands</h3>
+					{#if commandCount > 0}
+						<div class="export-group-actions">
+							<button
+								class="btn btn-sm btn-secondary"
+								disabled={exporting || selectedCommands.size === 0}
+								onclick={() => exportCommands(false)}
+							>
+								Export Selected ({selectedCommands.size})
+							</button>
+							<button
+								class="btn btn-sm btn-primary"
+								disabled={exporting}
+								onclick={() => exportCommands(true)}
+							>
+								Export All ({commandCount})
+							</button>
+						</div>
+					{/if}
+				</div>
+
+				{#if commandCount === 0}
+					<p class="empty-message">No custom commands to export</p>
+				{:else}
+					<div class="item-select-bar">
+						<label class="select-all-label">
+							<input
+								type="checkbox"
+								checked={selectedCommands.size === commandCount}
+								onchange={toggleAllCommands}
+							/>
+							<span
+								>{selectedCommands.size === commandCount
+									? 'Deselect All'
+									: 'Select All'}</span
+							>
+						</label>
+					</div>
+					<div class="export-items">
+						{#each data.commands as command}
+							{@const id = String(command.id)}
+							<label class="export-item" class:selected={selectedCommands.has(id)}>
+								<input
+									type="checkbox"
+									checked={selectedCommands.has(id)}
+									onchange={() => toggleCommand(id)}
+								/>
+								<span class="export-item-name">/{command.name}</span>
+								<span class="export-item-meta">
+									{#if command.enabled}
+										<span class="status-dot active" title="Active"></span>
+									{:else}
+										<span class="status-dot" title="Disabled"></span>
+									{/if}
+									{command.action_type && command.action_type !== 'NONE'
+										? command.action_type
+										: 'Response only'}
+								</span>
+							</label>
+						{/each}
+					</div>
+				{/if}
+			</div>
+
+			<!-- Stats Export -->
+			<div class="export-group">
+				<div class="export-group-header">
+					<h3>📊 Stats Data</h3>
+					{#if totalStatsRecords > 0}
+						<div class="export-group-actions">
+							<button
+								class="btn btn-sm btn-primary"
+								disabled={exporting}
+								onclick={exportStats}
+							>
+								Export All ({totalStatsRecords})
+							</button>
+						</div>
+					{/if}
+				</div>
+
+				{#if totalStatsRecords === 0}
+					<p class="empty-message">No stats data to export</p>
+				{:else}
+					<div class="stats-summary">
+						<div class="stats-summary-item">
+							<span class="stats-summary-count">{data.statsCounts.server_stats}</span>
+							<span class="stats-summary-label">Server snapshots</span>
+						</div>
+						<div class="stats-summary-item">
+							<span class="stats-summary-count"
+								>{data.statsCounts.aggregated_stats}</span
+							>
+							<span class="stats-summary-label">Aggregated periods</span>
+						</div>
+						<div class="stats-summary-item">
+							<span class="stats-summary-count"
+								>{data.statsCounts.voice_sessions}</span
+							>
+							<span class="stats-summary-label">Voice sessions</span>
+						</div>
+					</div>
+				{/if}
+			</div>
+		</section>
+
+		<!-- Import Section -->
+		<section class="section-card">
+			<div class="section-header">
+				<h2><span class="section-icon">📥</span> Import</h2>
+				<p class="section-desc">
+					Upload a SpaceBot export file to import automations, commands, or backup
+					settings
+				</p>
+			</div>
+
+			{#if !importResult}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="drop-zone {dragOver ? 'drag-over' : ''}"
+					ondrop={handleDrop}
+					ondragover={handleDragOver}
+					ondragleave={handleDragLeave}
+				>
+					{#if importing}
+						<div class="importing-state">
+							<div class="spinner"></div>
+							<p>Importing...</p>
+						</div>
+					{:else}
+						<div class="drop-zone-content">
+							<span class="drop-icon">📁</span>
+							<p>Drag & drop your export file here</p>
+							<p class="drop-or">or</p>
+							<label class="btn btn-primary btn-sm file-select-btn">
+								Choose File
+								<input
+									bind:this={fileInput}
+									type="file"
+									accept=".json"
+									onchange={handleFileSelect}
+									hidden
+								/>
+							</label>
+						</div>
+					{/if}
+				</div>
+
+				{#if importError}
+					<div class="import-error">
+						<span>❌</span>
+						{importError}
+					</div>
+				{/if}
+
+				<div class="import-notes">
+					<h4>Notes:</h4>
+					<ul>
+						<li>
+							Accepts full backups, or individual automation and command export files
+							— the format is auto-detected
+						</li>
+						<li>
+							Server-specific references (channels, roles, users) are <strong
+								>automatically cleared</strong
+							> during import for automations/commands
+						</li>
+						<li>
+							Automations and commands are imported as <strong>disabled</strong> — enable
+							them after reviewing
+						</li>
+						<li>
+							Commands with duplicate names will fail — rename existing commands first
+						</li>
+						<li>Backup files with stats data will skip the stats section here</li>
+						{#if data?.isSuperAdmin}
+							<li>
+								Use <a href="/admin/superadmin/stats-import"
+									>Superadmin Stats Import</a
+								> to restore stats exports
+							</li>
+						{/if}
+					</ul>
+				</div>
+			{:else}
+				<!-- Import Results -->
+				<div class="import-results">
+					<div
+						class="result-summary {importResult.failed > 0 || !importResult.success
+							? 'partial'
+							: 'success'}"
+					>
+						<span class="result-icon"
+							>{importResult.failed > 0 || !importResult.success ? '⚠️' : '✅'}</span
+						>
+						<p>{importResult.message}</p>
+					</div>
+
+					{#if importResult.type === 'backup' && importResult.results}
+						<!-- Unified backup import results -->
+						{@const r = importResult.results}
+
+						{#if r.automations?.results?.length > 0}
+							<div class="backup-result-section">
+								<h4>
+									⚡ Automations ({r.automations.imported} imported{r.automations
+										.failed > 0
+										? `, ${r.automations.failed} failed`
+										: ''})
+								</h4>
+								<div class="result-details">
+									{#each r.automations.results as result}
+										<div
+											class="result-item {result.success
+												? 'success'
+												: 'error'}"
+										>
+											<span class="result-status"
+												>{result.success ? '✓' : '✕'}</span
+											>
+											<span class="result-name">{result.name}</span>
+											{#if result.error}
+												<span class="result-error">{result.error}</span>
+											{/if}
+											{#if result.success && result.needs_configuration}
+												<span class="result-needs-config"
+													>⚠ needs: {result.needs_configuration}</span
+												>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/if}
+
+						{#if r.commands?.results?.length > 0}
+							<div class="backup-result-section">
+								<h4>
+									💬 Commands ({r.commands.imported} imported{r.commands.failed >
+									0
+										? `, ${r.commands.failed} failed`
+										: ''})
+								</h4>
+								<div class="result-details">
+									{#each r.commands.results as result}
+										<div
+											class="result-item {result.success
+												? 'success'
+												: 'error'}"
+										>
+											<span class="result-status"
+												>{result.success ? '✓' : '✕'}</span
+											>
+											<span class="result-name">/{result.name}</span>
+											{#if result.error}
+												<span class="result-error">{result.error}</span>
+											{/if}
+											{#if result.success && result.needs_configuration}
+												<span class="result-needs-config"
+													>⚠ needs: {result.needs_configuration}</span
+												>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/if}
+
+						{#if r.settings?.imported}
+							<div class="backup-result-section">
+								<h4>⚙️ Settings</h4>
+								<p class="backup-result-note">Server settings restored</p>
+							</div>
+						{/if}
+
+						{#if r.skipped?.statsRecords > 0}
+							<div class="backup-result-section">
+								<h4>📊 Stats Data</h4>
+								<p class="backup-result-note">
+									Skipped {r.skipped.statsRecords} stats record{r.skipped
+										.statsRecords !== 1
+										? 's'
+										: ''}. Restore stats from the Superadmin panel.
+								</p>
+							</div>
+						{/if}
+					{:else if importResult.results?.length > 0}
+						<div class="result-details">
+							{#each importResult.results as result}
+								<div class="result-item {result.success ? 'success' : 'error'}">
+									<span class="result-status">{result.success ? '✓' : '✕'}</span>
+									<span class="result-name">{result.name}</span>
+									{#if result.error}
+										<span class="result-error">{result.error}</span>
+									{/if}
+									{#if result.success && result.needs_configuration}
+										<span class="result-needs-config"
+											>⚠ needs: {result.needs_configuration}</span
+										>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/if}
+
+					<div class="result-actions">
+						{#if importResult.type === 'automations'}
+							<a
+								href="/admin/{selectedGuildId}/automations"
+								class="btn btn-secondary"
+							>
+								Go to Automations
+							</a>
+						{:else if importResult.type === 'commands'}
+							<a href="/admin/{selectedGuildId}/commands" class="btn btn-secondary">
+								Go to Commands
+							</a>
+						{:else if importResult.type === 'backup'}
+							<a href="/admin/{selectedGuildId}" class="btn btn-secondary">
+								Go to Dashboard
+							</a>
+						{/if}
+						<button class="btn btn-primary" onclick={resetImport}>Import Another</button
+						>
+					</div>
+				</div>
+			{/if}
+		</section>
+	</div>
 </div>
 
 <style>
-	.import-export-page {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 2rem 1rem;
-	}
-
 	.back-link {
 		display: inline-block;
 		color: var(--text-muted);
@@ -791,6 +807,7 @@
 
 	.export-group-actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
 
@@ -1223,6 +1240,37 @@
 		.result-error {
 			margin-left: 1.25rem;
 			width: 100%;
+		}
+	}
+
+	.io-columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+		align-items: start;
+	}
+	.io-columns > section {
+		min-width: 0;
+		margin: 0;
+	}
+	.export-section {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-content: start;
+		align-items: start;
+	}
+	.export-section > * {
+		min-width: 0;
+		margin: 0;
+	}
+	.export-section > .section-header,
+	.export-section > .export-all-bar {
+		grid-column: 1 / -1;
+	}
+	@media (min-width: 1200px) {
+		.io-columns {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
 		}
 	}
 </style>

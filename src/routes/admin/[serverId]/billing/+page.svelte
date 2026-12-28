@@ -50,7 +50,7 @@
 	<title>{tr('usebill.title')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<h1>🧾 {tr('usebill.title')}</h1>
 		<p class="sub">{tr('usebill.intro')}</p>
@@ -66,81 +66,81 @@
 		<p class="notice">{tr('usebill.legacySubscription')}</p>
 	{/if}
 
-	<section class="card">
-		<h2>{tr('usebill.thisMonth')}</h2>
-		<p class="sub">{tr('usebill.thisMonthHelp')}</p>
-		{#each data.usage as u (u.kind + u.unit)}
-			<div class="row">
-				<span>
-					{kindLabel(u.kind)}: {u.quantity}
-					{u.unit}
-					{#if !u.gated}<span class="muted">({tr('usebill.recordedOnly')})</span>{/if}
-				</span>
-				<strong>{u.owed}</strong>
-			</div>
-		{:else}
-			<p class="muted">{tr('usebill.nothingUsed')}</p>
-		{/each}
-		<p class="hint">
-			{data.account.enabled ? tr('usebill.switchOn') : tr('usebill.switchOff')}
-			· {tr('usebill.spent')}: {data.account.spent} · {tr('usebill.cap')}: {data.account.cap}
-			{#if data.account.capReached}· {tr('usebill.capReached')}{/if}
-		</p>
-		<form class="inline" method="POST" action="?/usageCap" use:enhance={done}>
-			<label class="field">
-				<span>{tr('usebill.capLabel')}</span>
-				<input
-					type="number"
-					name="capDollars"
-					min="0"
-					max="1000"
-					step="0.01"
-					value={data.account.capDollars}
-				/>
-			</label>
-			<button class="primary" type="submit">{tr('usebill.save')}</button>
-		</form>
-		{#if data.isSuperAdmin}
-			<form method="POST" action="?/usageAccess" use:enhance={done}>
-				<Switch
-					name="enabled"
-					checked={data.account.enabled}
-					label={tr('usebill.switchLabel')}
-					description={tr('usebill.switchHelp')}
-					onchange={(_checked, e) => e.currentTarget.form?.requestSubmit()}
-				/>
+	<div class="card-columns">
+		<section class="card">
+			<h2>{tr('usebill.thisMonth')}</h2>
+			<p class="sub">{tr('usebill.thisMonthHelp')}</p>
+			{#each data.usage as u (u.kind + u.unit)}
+				<div class="row">
+					<span>
+						{kindLabel(u.kind)}: {u.quantity}
+						{u.unit}
+						{#if !u.gated}<span class="muted">({tr('usebill.recordedOnly')})</span>{/if}
+					</span>
+					<strong>{u.owed}</strong>
+				</div>
+			{:else}
+				<p class="muted">{tr('usebill.nothingUsed')}</p>
+			{/each}
+			<p class="hint">
+				{data.account.enabled ? tr('usebill.switchOn') : tr('usebill.switchOff')}
+				· {tr('usebill.spent')}: {data.account.spent} · {tr('usebill.cap')}: {data.account
+					.cap}
+				{#if data.account.capReached}· {tr('usebill.capReached')}{/if}
+			</p>
+			<form class="inline" method="POST" action="?/usageCap" use:enhance={done}>
+				<label class="field">
+					<span>{tr('usebill.capLabel')}</span>
+					<input
+						type="number"
+						name="capDollars"
+						min="0"
+						max="1000"
+						step="0.01"
+						value={data.account.capDollars}
+					/>
+				</label>
+				<button class="primary" type="submit">{tr('usebill.save')}</button>
 			</form>
-		{/if}
-	</section>
+			{#if data.isSuperAdmin}
+				<form method="POST" action="?/usageAccess" use:enhance={done}>
+					<Switch
+						name="enabled"
+						checked={data.account.enabled}
+						label={tr('usebill.switchLabel')}
+						description={tr('usebill.switchHelp')}
+						onchange={(_checked, e) => e.currentTarget.form?.requestSubmit()}
+					/>
+				</form>
+			{/if}
+		</section>
 
-	<section class="card">
-		<h2>{tr('usebill.free')}</h2>
-		<p class="sub">{tr('usebill.freeBody')}</p>
-	</section>
+		<section class="card">
+			<h2>{tr('usebill.free')}</h2>
+			<p class="sub">{tr('usebill.freeBody')}</p>
+		</section>
 
-	<section class="card">
-		<h2>{tr('usebill.limits')}</h2>
-		<p class="sub">{tr('usebill.limitsHelp')}</p>
-		{#each limitRows as r (r.key)}
-			<div class="row">
-				<span>{r.label}</span>
-				<span>
-					{#if r.used !== null}{r.used} /
-					{/if}{show((data.limits as any)[r.key])}
-					{#if data.limits.overridden.includes(r.key)}
-						<span class="muted">({tr('usebill.overridden')})</span>
-					{/if}
-				</span>
-			</div>
-		{/each}
-	</section>
+		<section class="card">
+			<h2>{tr('usebill.limits')}</h2>
+			<p class="sub">{tr('usebill.limitsHelp')}</p>
+			{#each limitRows as r (r.key)}
+				<div class="row">
+					<span>{r.label}</span>
+					<span>
+						{#if r.used !== null}{r.used} /
+						{/if}{show((data.limits as any)[r.key])}
+						{#if data.limits.overridden.includes(r.key)}
+							<span class="muted">({tr('usebill.overridden')})</span>
+						{/if}
+					</span>
+				</div>
+			{/each}
+		</section>
+	</div>
 </div>
 
 <style>
 	.page {
-		max-width: 800px;
-		margin: 0 auto;
-		padding: 0 var(--space-4, 1rem) var(--space-12, 3rem);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4, 1rem);

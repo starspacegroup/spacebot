@@ -40,7 +40,7 @@
 	<title>Topics · SpaceBot</title>
 </svelte:head>
 
-<div class="topics-page">
+<div class="topics-page app-page">
 	<header class="page-header">
 		<a class="back-link" href="/admin/{data.serverId}">← Back to server</a>
 		<h1>Topics</h1>
@@ -59,183 +59,181 @@
 	{#if !data.available}
 		<p class="alert alert-error">The topic command is not available on this deployment yet.</p>
 	{:else}
-		<section class="card">
-			<form method="POST" action="?/enable" use:enhance={run('enable')}>
-				<input type="hidden" name="command_id" value={data.commandId} />
-				<div class="card-head">
-					<div>
-						<h2>Turn on /topic</h2>
-						<p class="muted">
-							Members of this server can then use <code>/topic new</code>. Anyone with
-							Manage Server can use the rest.
-						</p>
+		<div class="card-columns">
+			<section class="card">
+				<form method="POST" action="?/enable" use:enhance={run('enable')}>
+					<input type="hidden" name="command_id" value={data.commandId} />
+					<div class="card-head">
+						<div>
+							<h2>Turn on /topic</h2>
+							<p class="muted">
+								Members of this server can then use <code>/topic new</code>. Anyone
+								with Manage Server can use the rest.
+							</p>
+						</div>
+						<Switch
+							name="enabled"
+							bind:checked={enabled}
+							label={enabled ? 'On' : 'Off'}
+							disabled={busy === 'enable'}
+						/>
 					</div>
-					<Switch
-						name="enabled"
-						bind:checked={enabled}
-						label={enabled ? 'On' : 'Off'}
-						disabled={busy === 'enable'}
-					/>
-				</div>
-				<button
-					class="btn btn-primary"
-					type="submit"
-					disabled={busy === 'enable' || enabled === data.enabled}
-				>
-					{busy === 'enable' ? 'Saving…' : 'Save'}
-				</button>
-			</form>
-		</section>
-
-		<section class="card">
-			<form method="POST" action="?/options" use:enhance={run('options')}>
-				<h2>Options</h2>
-				<div class="options">
-					<Switch
-						name="set_voice_status"
-						bind:checked={setVoiceStatus}
-						label="Set the voice channel topic"
-						description="When someone in a voice channel uses /topic new in that channel's chat, the topic also becomes the channel's topic. Anyone else just gets the topic posted."
-					/>
-					<Switch
-						name="custom_only"
-						bind:checked={customOnly}
-						label="Use only my own topics"
-						description="Skip the built-in topics. While your list is empty the built-in ones are used, so the command never goes quiet."
-					/>
-				</div>
-				<button
-					class="btn btn-primary"
-					type="submit"
-					disabled={busy === 'options' ||
-						(setVoiceStatus === data.settings.setVoiceStatus &&
-							customOnly === data.settings.customOnly)}
-				>
-					{busy === 'options' ? 'Saving…' : 'Save options'}
-				</button>
-			</form>
-		</section>
-
-		<section class="card">
-			<h2>Your topics</h2>
-			<p class="muted">
-				{ownCount} of {data.limits.topics}. They are mixed in with the built-in topics
-				unless you turn on “Use only my own topics”.
-			</p>
-
-			<form
-				class="add"
-				method="POST"
-				action="?/add"
-				use:enhance={run('add', () => (newTopic = ''))}
-			>
-				<label class="field grow">
-					<span>New topic</span>
-					<input
-						name="text"
-						bind:value={newTopic}
-						maxlength={data.limits.length}
-						placeholder="Is a hotdog a sandwich?"
-						required
-					/>
-				</label>
-				<button
-					class="btn btn-primary"
-					type="submit"
-					disabled={busy === 'add' || newTopic.trim() === ''}
-				>
-					{busy === 'add' ? 'Adding…' : 'Add'}
-				</button>
-			</form>
-
-			{#if ownCount === 0}
-				<p class="muted empty">No topics of your own yet.</p>
-			{:else}
-				<ul class="list">
-					{#each data.topics as topic (topic.id)}
-						<li>
-							<span class="text">{topic.text}</span>
-							<form
-								method="POST"
-								action="?/remove"
-								use:enhance={run(`rm${topic.id}`)}
-							>
-								<input type="hidden" name="id" value={topic.id} />
-								<button
-									class="btn btn-danger-outline btn-sm"
-									type="submit"
-									aria-label="Remove: {topic.text}"
-									disabled={busy === `rm${topic.id}`}>Remove</button
-								>
-							</form>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-
-		<section class="card">
-			<h2>Set a voice channel's topic</h2>
-			<p class="muted">
-				Set or clear any voice channel's topic yourself. You do not need to be in the
-				channel. SpaceBot needs the <strong>Set Voice Channel Status</strong> permission there.
-			</p>
-			{#if data.voiceChannels.length === 0}
-				<p class="muted empty">
-					No voice channels are cached yet. Open this server's dashboard once to sync
-					them.
-				</p>
-			{:else}
-				<form method="POST" action="?/voice" use:enhance={run('voice')}>
-					<div class="grid">
-						<label class="field">
-							<span>Voice channel</span>
-							<select name="channel_id" bind:value={voiceChannel} required>
-								<option value="">— pick a channel —</option>
-								{#each data.voiceChannels as c (c.id)}
-									<option value={c.id}
-										>🔊 {c.name}{c.parent ? ` — ${c.parent}` : ''}</option
-									>
-								{/each}
-							</select>
-						</label>
-						<label class="field">
-							<span>Topic (blank picks one for you)</span>
-							<input
-								name="text"
-								bind:value={voiceText}
-								maxlength={data.limits.length}
-							/>
-						</label>
-					</div>
-					<div class="actions">
-						<button
-							class="btn btn-primary"
-							type="submit"
-							name="mode"
-							value="set"
-							disabled={busy === 'voice' || voiceChannel === ''}>Set topic</button
-						>
-						<button
-							class="btn btn-secondary"
-							type="submit"
-							name="mode"
-							value="clear"
-							disabled={busy === 'voice' || voiceChannel === ''}>Clear topic</button
-						>
-					</div>
+					<button
+						class="btn btn-primary"
+						type="submit"
+						disabled={busy === 'enable' || enabled === data.enabled}
+					>
+						{busy === 'enable' ? 'Saving…' : 'Save'}
+					</button>
 				</form>
-			{/if}
-		</section>
+			</section>
+
+			<section class="card">
+				<form method="POST" action="?/options" use:enhance={run('options')}>
+					<h2>Options</h2>
+					<div class="options">
+						<Switch
+							name="set_voice_status"
+							bind:checked={setVoiceStatus}
+							label="Set the voice channel topic"
+							description="When someone in a voice channel uses /topic new in that channel's chat, the topic also becomes the channel's topic. Anyone else just gets the topic posted."
+						/>
+						<Switch
+							name="custom_only"
+							bind:checked={customOnly}
+							label="Use only my own topics"
+							description="Skip the built-in topics. While your list is empty the built-in ones are used, so the command never goes quiet."
+						/>
+					</div>
+					<button
+						class="btn btn-primary"
+						type="submit"
+						disabled={busy === 'options' ||
+							(setVoiceStatus === data.settings.setVoiceStatus &&
+								customOnly === data.settings.customOnly)}
+					>
+						{busy === 'options' ? 'Saving…' : 'Save options'}
+					</button>
+				</form>
+			</section>
+
+			<section class="card">
+				<h2>Your topics</h2>
+				<p class="muted">
+					{ownCount} of {data.limits.topics}. They are mixed in with the built-in topics
+					unless you turn on “Use only my own topics”.
+				</p>
+
+				<form
+					class="add"
+					method="POST"
+					action="?/add"
+					use:enhance={run('add', () => (newTopic = ''))}
+				>
+					<label class="field grow">
+						<span>New topic</span>
+						<input
+							name="text"
+							bind:value={newTopic}
+							maxlength={data.limits.length}
+							placeholder="Is a hotdog a sandwich?"
+							required
+						/>
+					</label>
+					<button
+						class="btn btn-primary"
+						type="submit"
+						disabled={busy === 'add' || newTopic.trim() === ''}
+					>
+						{busy === 'add' ? 'Adding…' : 'Add'}
+					</button>
+				</form>
+
+				{#if ownCount === 0}
+					<p class="muted empty">No topics of your own yet.</p>
+				{:else}
+					<ul class="list">
+						{#each data.topics as topic (topic.id)}
+							<li>
+								<span class="text">{topic.text}</span>
+								<form
+									method="POST"
+									action="?/remove"
+									use:enhance={run(`rm${topic.id}`)}
+								>
+									<input type="hidden" name="id" value={topic.id} />
+									<button
+										class="btn btn-danger-outline btn-sm"
+										type="submit"
+										aria-label="Remove: {topic.text}"
+										disabled={busy === `rm${topic.id}`}>Remove</button
+									>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+
+			<section class="card">
+				<h2>Set a voice channel's topic</h2>
+				<p class="muted">
+					Set or clear any voice channel's topic yourself. You do not need to be in the
+					channel. SpaceBot needs the <strong>Set Voice Channel Status</strong> permission there.
+				</p>
+				{#if data.voiceChannels.length === 0}
+					<p class="muted empty">
+						No voice channels are cached yet. Open this server's dashboard once to sync
+						them.
+					</p>
+				{:else}
+					<form method="POST" action="?/voice" use:enhance={run('voice')}>
+						<div class="grid">
+							<label class="field">
+								<span>Voice channel</span>
+								<select name="channel_id" bind:value={voiceChannel} required>
+									<option value="">— pick a channel —</option>
+									{#each data.voiceChannels as c (c.id)}
+										<option value={c.id}
+											>🔊 {c.name}{c.parent ? ` — ${c.parent}` : ''}</option
+										>
+									{/each}
+								</select>
+							</label>
+							<label class="field">
+								<span>Topic (blank picks one for you)</span>
+								<input
+									name="text"
+									bind:value={voiceText}
+									maxlength={data.limits.length}
+								/>
+							</label>
+						</div>
+						<div class="actions">
+							<button
+								class="btn btn-primary"
+								type="submit"
+								name="mode"
+								value="set"
+								disabled={busy === 'voice' || voiceChannel === ''}>Set topic</button
+							>
+							<button
+								class="btn btn-secondary"
+								type="submit"
+								name="mode"
+								value="clear"
+								disabled={busy === 'voice' || voiceChannel === ''}
+								>Clear topic</button
+							>
+						</div>
+					</form>
+				{/if}
+			</section>
+		</div>
 	{/if}
 </div>
 
 <style>
-	.topics-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
 	.page-header {
 		margin-bottom: 1.5rem;
 	}
@@ -265,7 +263,6 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-md);
 		padding: 1.25rem;
-		margin-bottom: 1.5rem;
 	}
 	.card h2 {
 		margin: 0 0 0.25rem;
@@ -367,5 +364,9 @@
 		.card-head {
 			flex-direction: column;
 		}
+	}
+
+	.page-desc {
+		max-width: 80ch;
 	}
 </style>

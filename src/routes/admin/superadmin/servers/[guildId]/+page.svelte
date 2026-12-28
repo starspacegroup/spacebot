@@ -19,8 +19,8 @@
 
 <svelte:head><title>{g.name} · Superadmin</title></svelte:head>
 
-<div class="page">
-	<p class="crumb"><a href="/admin/superadmin/servers">← Servers</a></p>
+<div class="page card-grid">
+	<p class="crumb span-all"><a href="/admin/superadmin/servers">← Servers</a></p>
 	<header>
 		<h1>{g.name}</h1>
 		<p class="muted">
@@ -69,20 +69,20 @@
 		{/if}
 	</section>
 
-	<div class="range">
+	<div class="range span-all">
 		{#each RANGES as [h, name]}
 			<a class:on={data.hours === h} href={`?hours=${h}`}>{name}</a>
 		{/each}
 	</div>
 
 	{#if data.errors.length}
-		<section class="card">
+		<section class="card span-all">
 			<h2>Errors</h2>
 			<LogTable rows={data.errors} servers={none} showServer={false} />
 		</section>
 	{/if}
 
-	<section class="card">
+	<section class="card span-all">
 		<h2>Activity</h2>
 		<LogTable
 			rows={data.activity}
@@ -92,7 +92,7 @@
 		/>
 	</section>
 
-	<section class="card">
+	<section class="card span-all">
 		<h2>Changes</h2>
 		<LogTable
 			rows={data.audit}
@@ -100,7 +100,7 @@
 			showServer={false}
 			empty="No changes in this window."
 		/>
-		<p class="muted small">
+		<p class="muted small span-all">
 			More: <a href={`/admin/superadmin/logs?tab=audit&guild=${g.id}`}>audit trail</a> ·
 			<a href={`/admin/superadmin/logs?tab=errors&guild=${g.id}`}>errors</a>
 		</p>
@@ -109,8 +109,7 @@
 
 <style>
 	.page {
-		display: grid;
-		gap: 1rem;
+		--card-min: 36rem;
 	}
 	h1,
 	h2,

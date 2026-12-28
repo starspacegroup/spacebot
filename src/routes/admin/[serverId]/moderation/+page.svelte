@@ -84,7 +84,7 @@
 
 <svelte:head><title>Moderation</title></svelte:head>
 
-<div class="mod">
+<div class="mod app-page">
 	<a href="/admin/{data.serverId}" class="back">← Back to dashboard</a>
 	<h1>Moderation</h1>
 	<p class="lede">
@@ -92,84 +92,88 @@
 		dashboard to warn, time out, kick or ban them.
 	</p>
 
-	<section class="card">
-		<header>
-			<h2>Banned <span class="count">{loading ? '' : bans.length}</span></h2>
-			<input
-				type="search"
-				placeholder="Find a ban"
-				aria-label="Find a ban"
-				bind:value={query}
-			/>
-		</header>
-		{#if note}<p class="note" role="status">{note}</p>{/if}
-		{#if loading}
-			<p class="muted">Loading…</p>
-		{:else if error}
-			<p class="bad">{error}</p>
-		{:else if shown.length === 0}
-			<p class="muted">{query.trim() ? 'No one matches that.' : 'No one is banned.'}</p>
-		{:else}
-			<ul class="rows">
-				{#each shown as b (b.id)}
-					<li>
-						<img
-							use:memberAvatar={{
-								serverId: data.serverId,
-								id: b.id,
-								avatar: b.avatar,
-								discriminator: b.discriminator,
-								size: 64,
-							}}
-							alt=""
-							width="32"
-							height="32"
-							loading="lazy"
-						/>
-						<div class="who">
-							<strong>{b.name}</strong>
-							<span class="muted">{b.username ? `@${b.username} · ` : ''}{b.id}</span>
-							{#if b.reason}<span class="why">{b.reason}</span>{/if}
-						</div>
-						<button type="button" disabled={busy === b.id} onclick={() => unban(b)}>
-							{busy === b.id ? 'Working…' : 'Unban'}
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+	<div class="card-grid sides">
+		<section class="card">
+			<header>
+				<h2>Banned <span class="count">{loading ? '' : bans.length}</span></h2>
+				<input
+					type="search"
+					placeholder="Find a ban"
+					aria-label="Find a ban"
+					bind:value={query}
+				/>
+			</header>
+			{#if note}<p class="note" role="status">{note}</p>{/if}
+			{#if loading}
+				<p class="muted">Loading…</p>
+			{:else if error}
+				<p class="bad">{error}</p>
+			{:else if shown.length === 0}
+				<p class="muted">{query.trim() ? 'No one matches that.' : 'No one is banned.'}</p>
+			{:else}
+				<ul class="rows">
+					{#each shown as b (b.id)}
+						<li>
+							<img
+								use:memberAvatar={{
+									serverId: data.serverId,
+									id: b.id,
+									avatar: b.avatar,
+									discriminator: b.discriminator,
+									size: 64,
+								}}
+								alt=""
+								width="32"
+								height="32"
+								loading="lazy"
+							/>
+							<div class="who">
+								<strong>{b.name}</strong>
+								<span class="muted"
+									>{b.username ? `@${b.username} · ` : ''}{b.id}</span
+								>
+								{#if b.reason}<span class="why">{b.reason}</span>{/if}
+							</div>
+							<button type="button" disabled={busy === b.id} onclick={() => unban(b)}>
+								{busy === b.id ? 'Working…' : 'Unban'}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
 
-	<section class="card">
-		<header><h2>Recent warnings <span class="count">{data.warnings.length}</span></h2></header>
-		{#if data.warnings.length === 0}
-			<p class="muted">No warnings yet.</p>
-		{:else}
-			<ul class="rows">
-				{#each data.warnings as w (w.id)}
-					<li>
-						<div class="who">
-							<strong
-								><a href="/admin/{data.serverId}/members/{w.user_id}">{w.name}</a
-								></strong
-							>
-							<span class="why">{w.reason}</span>
-							<span class="muted"
-								>{when(w.at)}{w.by ? ` · by ${w.by}` : ''} · {w.source}</span
-							>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+		<section class="card">
+			<header>
+				<h2>Recent warnings <span class="count">{data.warnings.length}</span></h2>
+			</header>
+			{#if data.warnings.length === 0}
+				<p class="muted">No warnings yet.</p>
+			{:else}
+				<ul class="rows">
+					{#each data.warnings as w (w.id)}
+						<li>
+							<div class="who">
+								<strong
+									><a href="/admin/{data.serverId}/members/{w.user_id}"
+										>{w.name}</a
+									></strong
+								>
+								<span class="why">{w.reason}</span>
+								<span class="muted"
+									>{when(w.at)}{w.by ? ` · by ${w.by}` : ''} · {w.source}</span
+								>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	</div>
 </div>
 
 <style>
 	.mod {
-		max-width: 52rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
 		display: flex;
 		flex-direction: column;
 		gap: 1.25rem;
@@ -272,5 +276,13 @@
 	}
 	a {
 		color: inherit;
+	}
+
+	.lede {
+		max-width: 80ch;
+	}
+	.sides {
+		--card-min: 30rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr));
 	}
 </style>

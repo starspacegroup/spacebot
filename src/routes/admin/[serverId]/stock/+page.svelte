@@ -51,7 +51,7 @@
 	<title>Stock charts · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a href="/admin/{data.serverId}/settings" class="back">← Settings</a>
 	<h1>📈 Stock charts</h1>
 	<p class="desc">
@@ -63,7 +63,7 @@
 	<form
 		method="POST"
 		action="?/save"
-		class="card"
+		class="card look"
 		use:enhance={() => {
 			busy = true;
 			return async ({ update }) => {
@@ -72,105 +72,117 @@
 			};
 		}}
 	>
-		<h2>Server look</h2>
-		<div class="switch-line">
-			<Switch
-				name="use_branding"
-				bind:checked={useBranding}
-				label="Use my server's look automatically"
-				description={`Reads the main color of the server icon${
-					data.hasDescription
-						? ', and a theme from the description when it clearly suggests one'
-						: ''
-				}. If neither says anything clear, charts stay plain.`}
-			/>
-		</div>
-		<p class="status">
-			{#if data.detectedAccent}
-				<span class="swatch" style="background:{data.detectedAccent}"></span>
-			{/if}
-			{useBranding || data.source === 'owner' || data.source === 'hint'
-				? sourceText[data.source]
-				: 'Automatic look is off.'}
-		</p>
-		<div class="switch-line">
-			<Switch
-				name="show_badge"
-				bind:checked={showBadge}
-				disabled={!useBranding}
-				label="Show the server icon and name at the bottom of each chart"
-			/>
-		</div>
-
-		<h2>Your own styling</h2>
-		<label>
-			Style hint
-			<input
-				name="style_hint"
-				bind:value={hint}
-				maxlength={data.maxHint}
-				placeholder="ocean, neon, forest, sunset…"
-			/>
-			<small>
-				A few words for the mood. It picks an accent color when it clearly names a theme.
-				Your accent color below wins over it.
-			</small>
-		</label>
-
-		{#each colorFields as f (f.key)}
-			<div class="color-row">
-				<Switch name="{f.key}_on" bind:checked={on[f.key]} label={f.label} />
-				<input type="color" name={f.key} bind:value={val[f.key]} disabled={!on[f.key]} />
-				<small>{f.help}</small>
+		<div>
+			<h2>Server look</h2>
+			<div class="switch-line">
+				<Switch
+					name="use_branding"
+					bind:checked={useBranding}
+					label="Use my server's look automatically"
+					description={`Reads the main color of the server icon${
+						data.hasDescription
+							? ', and a theme from the description when it clearly suggests one'
+							: ''
+					}. If neither says anything clear, charts stay plain.`}
+				/>
 			</div>
-		{/each}
-
-		<h2>Defaults</h2>
-		<p class="desc">Used when someone runs <code>/chart</code> without choosing.</p>
-		<div class="grid">
-			<label>
-				Period
-				<select name="default_period" value={s.default_period}>
-					{#each data.periods as p (p.value)}
-						<option value={p.value}>{p.label}</option>
-					{/each}
-				</select>
-			</label>
-			<label>
-				Style
-				<select name="default_style" value={s.default_style}>
-					{#each data.styles as st (st)}
-						<option value={st}>{st}</option>
-					{/each}
-				</select>
-			</label>
-			<label>
-				Theme
-				<select name="default_theme" value={s.default_theme}>
-					<option value="dark">Dark</option>
-					<option value="light">Light</option>
-				</select>
-			</label>
-		</div>
-		<div class="switch-line">
-			<Switch name="default_volume" bind:checked={volume} label="Show volume by default" />
+			<p class="status">
+				{#if data.detectedAccent}
+					<span class="swatch" style="background:{data.detectedAccent}"></span>
+				{/if}
+				{useBranding || data.source === 'owner' || data.source === 'hint'
+					? sourceText[data.source]
+					: 'Automatic look is off.'}
+			</p>
+			<div class="switch-line">
+				<Switch
+					name="show_badge"
+					bind:checked={showBadge}
+					disabled={!useBranding}
+					label="Show the server icon and name at the bottom of each chart"
+				/>
+			</div>
 		</div>
 
-		<p class="note">
-			Rising and falling stay green and red unless you change them, so a chart still reads at
-			a glance. Colors that are hard to read on the background are lightened or darkened for
-			you.
-		</p>
-		<button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+		<div>
+			<h2>Your own styling</h2>
+			<label>
+				Style hint
+				<input
+					name="style_hint"
+					bind:value={hint}
+					maxlength={data.maxHint}
+					placeholder="ocean, neon, forest, sunset…"
+				/>
+				<small>
+					A few words for the mood. It picks an accent color when it clearly names a
+					theme. Your accent color below wins over it.
+				</small>
+			</label>
+
+			{#each colorFields as f (f.key)}
+				<div class="color-row">
+					<Switch name="{f.key}_on" bind:checked={on[f.key]} label={f.label} />
+					<input
+						type="color"
+						name={f.key}
+						bind:value={val[f.key]}
+						disabled={!on[f.key]}
+					/>
+					<small>{f.help}</small>
+				</div>
+			{/each}
+		</div>
+
+		<div>
+			<h2>Defaults</h2>
+			<p class="desc">Used when someone runs <code>/chart</code> without choosing.</p>
+			<div class="grid">
+				<label>
+					Period
+					<select name="default_period" value={s.default_period}>
+						{#each data.periods as p (p.value)}
+							<option value={p.value}>{p.label}</option>
+						{/each}
+					</select>
+				</label>
+				<label>
+					Style
+					<select name="default_style" value={s.default_style}>
+						{#each data.styles as st (st)}
+							<option value={st}>{st}</option>
+						{/each}
+					</select>
+				</label>
+				<label>
+					Theme
+					<select name="default_theme" value={s.default_theme}>
+						<option value="dark">Dark</option>
+						<option value="light">Light</option>
+					</select>
+				</label>
+			</div>
+			<div class="switch-line">
+				<Switch
+					name="default_volume"
+					bind:checked={volume}
+					label="Show volume by default"
+				/>
+			</div>
+		</div>
+
+		<div class="span-all">
+			<p class="note">
+				Rising and falling stay green and red unless you change them, so a chart still reads
+				at a glance. Colors that are hard to read on the background are lightened or
+				darkened for you.
+			</p>
+			<button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+		</div>
 	</form>
 </div>
 
 <style>
-	.page {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 1rem;
-	}
 	.back,
 	a {
 		color: var(--color-primary);
@@ -260,5 +272,29 @@
 	.btn:disabled {
 		opacity: 0.5;
 		cursor: wait;
+	}
+
+	.desc,
+	.note {
+		max-width: 80ch;
+	}
+	.look {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+		gap: 0 var(--space-8);
+		align-items: start;
+	}
+	.look input[name='style_hint'],
+	.look select {
+		max-width: 32rem;
+	}
+	.color-row {
+		max-width: 32rem;
+	}
+
+	@media (min-width: 70rem) {
+		.look {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 </style>

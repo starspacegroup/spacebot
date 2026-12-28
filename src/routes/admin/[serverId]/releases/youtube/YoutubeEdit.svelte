@@ -102,6 +102,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
+		max-width: 48rem;
 	}
 	.row {
 		display: grid;

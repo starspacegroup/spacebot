@@ -10,7 +10,7 @@
 	<title>{tr('tokens.new')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<a class="back" href="/admin/{data.serverId}/tokens">← {tr('tokens.title')}</a>
 	<h1>{tr('tokens.new')}</h1>
 	{#if form?.message}<div class="banner" role="alert">{form.message}</div>{/if}
@@ -18,14 +18,6 @@
 </div>
 
 <style>
-	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
 	.back {
 		color: var(--color-text-muted);
 		text-decoration: none;
@@ -38,5 +30,11 @@
 		background: var(--color-danger-soft);
 		border-radius: var(--radius-md);
 		padding: 0.5rem 1rem;
+	}
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
 	}
 </style>

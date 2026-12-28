@@ -141,7 +141,7 @@
 	<title>Rooms · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="rooms-page">
+<div class="rooms-page app-page">
 	<header class="page-header">
 		<a href="/admin/{data.serverId}" class="back-link">← Back to dashboard</a>
 		<h1>🚪 Member Rooms</h1>
@@ -164,7 +164,7 @@
 				body="Add one, then enable the /room command for this server."
 			/>
 		{:else}
-			<div class="preset-list">
+			<div class="preset-list card-grid">
 				{#each data.presets as preset (preset.id)}
 					<div class="preset-card" class:disabled={!preset.enabled}>
 						<div class="preset-head">
@@ -242,318 +242,323 @@
 					<input type="hidden" name="presetId" value={editing.id} />
 				{/if}
 
-				<Fieldset title="Basics">
-					<div class="grid">
-						<Field label="Name" name="name" bind:value={editing.name} required />
-						<Select
-							label="Channel type"
-							name="channel_type"
-							bind:value={editing.channel_type}
-						>
-							<option value={data.channelTypes.voice}>Voice</option>
-							<option value={data.channelTypes.text}>Text</option>
-						</Select>
-						<Field
-							label="Name pattern"
-							name="name_pattern"
-							bind:value={editing.name_pattern}
-							hint="Variables like {'{user.name}'} are expanded."
-						/>
-						<Field
-							label="Default user limit"
-							name="default_user_limit"
-							type="number"
-							min={0}
-							max={99}
-							bind:value={editing.default_user_limit}
-							hint="0 or blank means no limit."
-						/>
-					</div>
-				</Fieldset>
-
-				<Fieldset title="Where rooms go">
-					<div class="grid">
-						<Select
-							label="Placement"
-							name="category_mode"
-							bind:value={editing.category_mode}
-							hint={editing.category_mode === 'own'
-								? 'SpaceBot makes the category on first use and adds another once Discord’s 50-channel cap is hit.'
-								: editing.category_mode === 'per_user'
-									? 'Each member’s rooms go in a category of their own, removed when their last room closes.'
-									: 'Rooms are created under the category you pick.'}
-						>
-							<option value="own">Its own category, made by SpaceBot</option>
-							<option value="per_user">A category for each member</option>
-							<option value="existing">A category you already have</option>
-						</Select>
-
-						{#if editing.category_mode === 'own'}
-							<Field
-								label="Category name"
-								name="category_name"
-								bind:value={editing.category_name}
-								placeholder={editing.name || 'Rooms'}
-								hint="Blank uses the preset’s own name."
-							/>
-						{:else if editing.category_mode === 'per_user'}
-							<Field
-								label="Category name"
-								name="category_name"
-								bind:value={editing.category_name}
-								placeholder={"{user}'s rooms"}
-								hint="{'{user}'} becomes the member’s name."
-							/>
-						{:else}
+				<div class="card-grid fieldsets">
+					<Fieldset title="Basics">
+						<div class="grid">
+							<Field label="Name" name="name" bind:value={editing.name} required />
 							<Select
-								label="Category"
-								name="parent_id"
-								bind:value={editing.parent_id}
+								label="Channel type"
+								name="channel_type"
+								bind:value={editing.channel_type}
 							>
-								<option value="">(none)</option>
-								{#each categories as category (category.id)}
-									<option value={category.id}>{category.name}</option>
-								{/each}
+								<option value={data.channelTypes.voice}>Voice</option>
+								<option value={data.channelTypes.text}>Text</option>
 							</Select>
-						{/if}
-
-						<Select
-							label="Join-to-create lobby"
-							name="lobby_channel_id"
-							bind:value={editing.lobby_channel_id}
-							hint="Joining this channel makes a room and moves the member into it."
-						>
-							<option value="">(no lobby)</option>
-							{#each voiceChannels as channel (channel.id)}
-								<option value={channel.id}>{channel.name}</option>
-							{/each}
-						</Select>
-					</div>
-				</Fieldset>
-
-				<Fieldset
-					title="What a new room is like"
-					hint="The default applies to every room. Switch on “Let the member choose” to let whoever creates one pick something else with /room create. A join-to-create lobby has nobody to ask, so it always takes the default."
-				>
-					<div class="grid">
-						<div class="stack">
-							<Select
-								label="Visibility"
-								name="default_visibility"
-								bind:value={editing.default_visibility}
-							>
-								<option value="private"
-									>Private — only people the owner invites</option
-								>
-								<option value="public">Public — anyone can see and join</option>
-							</Select>
-							<Switch
-								name="allow_visibility_choice"
-								label="Let the member choose"
-								bind:checked={editing.allow_visibility_choice}
+							<Field
+								label="Name pattern"
+								name="name_pattern"
+								bind:value={editing.name_pattern}
+								hint="Variables like {'{user.name}'} are expanded."
+							/>
+							<Field
+								label="Default user limit"
+								name="default_user_limit"
+								type="number"
+								min={0}
+								max={99}
+								bind:value={editing.default_user_limit}
+								hint="0 or blank means no limit."
 							/>
 						</div>
+					</Fieldset>
 
-						{#if editing.channel_type === data.channelTypes.voice}
+					<Fieldset title="Where rooms go">
+						<div class="grid">
+							<Select
+								label="Placement"
+								name="category_mode"
+								bind:value={editing.category_mode}
+								hint={editing.category_mode === 'own'
+									? 'SpaceBot makes the category on first use and adds another once Discord’s 50-channel cap is hit.'
+									: editing.category_mode === 'per_user'
+										? 'Each member’s rooms go in a category of their own, removed when their last room closes.'
+										: 'Rooms are created under the category you pick.'}
+							>
+								<option value="own">Its own category, made by SpaceBot</option>
+								<option value="per_user">A category for each member</option>
+								<option value="existing">A category you already have</option>
+							</Select>
+
+							{#if editing.category_mode === 'own'}
+								<Field
+									label="Category name"
+									name="category_name"
+									bind:value={editing.category_name}
+									placeholder={editing.name || 'Rooms'}
+									hint="Blank uses the preset’s own name."
+								/>
+							{:else if editing.category_mode === 'per_user'}
+								<Field
+									label="Category name"
+									name="category_name"
+									bind:value={editing.category_name}
+									placeholder={"{user}'s rooms"}
+									hint="{'{user}'} becomes the member’s name."
+								/>
+							{:else}
+								<Select
+									label="Category"
+									name="parent_id"
+									bind:value={editing.parent_id}
+								>
+									<option value="">(none)</option>
+									{#each categories as category (category.id)}
+										<option value={category.id}>{category.name}</option>
+									{/each}
+								</Select>
+							{/if}
+
+							<Select
+								label="Join-to-create lobby"
+								name="lobby_channel_id"
+								bind:value={editing.lobby_channel_id}
+								hint="Joining this channel makes a room and moves the member into it."
+							>
+								<option value="">(no lobby)</option>
+								{#each voiceChannels as channel (channel.id)}
+									<option value={channel.id}>{channel.name}</option>
+								{/each}
+							</Select>
+						</div>
+					</Fieldset>
+
+					<Fieldset
+						title="What a new room is like"
+						hint="The default applies to every room. Switch on “Let the member choose” to let whoever creates one pick something else with /room create. A join-to-create lobby has nobody to ask, so it always takes the default."
+					>
+						<div class="grid">
 							<div class="stack">
 								<Select
-									label="Voice mode"
-									name="default_voice_mode"
-									bind:value={editing.default_voice_mode}
-									hint={editing.default_voice_mode === 'ptt'
-										? 'Denies Use Voice Activity, so Discord requires push-to-talk.'
-										: editing.default_voice_mode === 'listen'
-											? 'Everyone arrives unable to speak. The owner grants the mic per person with /room unmute.'
-											: 'Discord’s normal behaviour.'}
+									label="Visibility"
+									name="default_visibility"
+									bind:value={editing.default_visibility}
 								>
-									<option value="open">Open mic</option>
-									<option value="ptt"
-										>Push to talk — everyone, owner included</option
+									<option value="private"
+										>Private — only people the owner invites</option
 									>
-									<option value="listen"
-										>Listen only — the owner hands out the mic</option
-									>
+									<option value="public">Public — anyone can see and join</option>
 								</Select>
 								<Switch
-									name="allow_voice_mode_choice"
+									name="allow_visibility_choice"
 									label="Let the member choose"
-									bind:checked={editing.allow_voice_mode_choice}
+									bind:checked={editing.allow_visibility_choice}
 								/>
 							</div>
-						{/if}
-					</div>
-				</Fieldset>
 
-				<Fieldset title="Lifetime">
-					<div class="grid">
-						<Select
-							label="Closes"
-							name="lifetime_mode"
-							bind:value={editing.lifetime_mode}
-							hint={editing.channel_type === data.channelTypes.text
-								? 'Text rooms have no occupancy, so idle uses the fixed lifetime.'
-								: ''}
-						>
-							<option value="idle">Idle — closes once empty</option>
-							<option value="fixed">Fixed — closes after a set time</option>
-							<option value="manual">Manual — never closes on its own</option>
-						</Select>
-						<Field
-							label="Fixed lifetime (minutes)"
-							name="ttl_minutes"
-							type="number"
-							min={1}
-							bind:value={editing.ttl_minutes}
-						/>
-						<Field
-							label="Idle window (minutes)"
-							name="idle_minutes"
-							type="number"
-							min={1}
-							bind:value={editing.idle_minutes}
-						/>
-						<Field
-							label="Grace window (minutes)"
-							name="grace_minutes"
-							type="number"
-							min={0}
-							bind:value={editing.grace_minutes}
-							hint="A new room is never closed inside this window."
-						/>
-						<Field
-							label="Extension length (minutes)"
-							name="extend_minutes"
-							type="number"
-							min={1}
-							bind:value={editing.extend_minutes}
-						/>
-						<Field
-							label="Max extensions"
-							name="max_extensions"
-							type="number"
-							min={0}
-							bind:value={editing.max_extensions}
-						/>
-					</div>
-				</Fieldset>
+							{#if editing.channel_type === data.channelTypes.voice}
+								<div class="stack">
+									<Select
+										label="Voice mode"
+										name="default_voice_mode"
+										bind:value={editing.default_voice_mode}
+										hint={editing.default_voice_mode === 'ptt'
+											? 'Denies Use Voice Activity, so Discord requires push-to-talk.'
+											: editing.default_voice_mode === 'listen'
+												? 'Everyone arrives unable to speak. The owner grants the mic per person with /room unmute.'
+												: 'Discord’s normal behaviour.'}
+									>
+										<option value="open">Open mic</option>
+										<option value="ptt"
+											>Push to talk — everyone, owner included</option
+										>
+										<option value="listen"
+											>Listen only — the owner hands out the mic</option
+										>
+									</Select>
+									<Switch
+										name="allow_voice_mode_choice"
+										label="Let the member choose"
+										bind:checked={editing.allow_voice_mode_choice}
+									/>
+								</div>
+							{/if}
+						</div>
+					</Fieldset>
 
-				<Fieldset title="Limits">
-					<div class="grid">
-						<Field
-							label="Rooms per member"
-							name="max_per_user"
-							type="number"
-							min={1}
-							bind:value={editing.max_per_user}
-						/>
-						<Field
-							label="Rooms per server"
-							name="max_per_guild"
-							type="number"
-							min={1}
-							bind:value={editing.max_per_guild}
-							hint="Discord caps a server at 500 channels and a category at 50."
-						/>
-						<Field
-							label="Renames allowed"
-							name="max_renames"
-							type="number"
-							min={0}
-							bind:value={editing.max_renames}
-							hint="Discord throttles renames to 2 per 10 minutes per channel."
-						/>
-					</div>
-				</Fieldset>
-
-				<Fieldset
-					title="Who may create a room"
-					hint="Leave both lists empty to allow anyone who can use the command. A denied role always wins."
-				>
-					<div class="check-grid">
-						{#each roles as item (item.id)}
-							<Checkbox
-								name="allow_role_ids"
-								value={item.id}
-								label={item.name}
-								checked={editing.allow_role_ids.includes(item.id)}
-								onchange={() =>
-									(editing.allow_role_ids = toggle(
-										editing.allow_role_ids,
-										item.id
-									))}
+					<Fieldset title="Lifetime">
+						<div class="grid">
+							<Select
+								label="Closes"
+								name="lifetime_mode"
+								bind:value={editing.lifetime_mode}
+								hint={editing.channel_type === data.channelTypes.text
+									? 'Text rooms have no occupancy, so idle uses the fixed lifetime.'
+									: ''}
+							>
+								<option value="idle">Idle — closes once empty</option>
+								<option value="fixed">Fixed — closes after a set time</option>
+								<option value="manual">Manual — never closes on its own</option>
+							</Select>
+							<Field
+								label="Fixed lifetime (minutes)"
+								name="ttl_minutes"
+								type="number"
+								min={1}
+								bind:value={editing.ttl_minutes}
 							/>
-						{/each}
-					</div>
-				</Fieldset>
-
-				<Fieldset title="Roles that may never create a room">
-					<div class="check-grid">
-						{#each roles as item (item.id)}
-							<Checkbox
-								name="deny_role_ids"
-								value={item.id}
-								label={item.name}
-								checked={editing.deny_role_ids.includes(item.id)}
-								onchange={() =>
-									(editing.deny_role_ids = toggle(
-										editing.deny_role_ids,
-										item.id
-									))}
+							<Field
+								label="Idle window (minutes)"
+								name="idle_minutes"
+								type="number"
+								min={1}
+								bind:value={editing.idle_minutes}
 							/>
-						{/each}
-					</div>
-				</Fieldset>
-
-				<Fieldset
-					title="What the creator may do"
-					hint="Remove blocks the member from the room for good. Disconnect only drops them from voice, and they can rejoin. Moderators with Manage Channels can always do both."
-				>
-					<div class="check-grid">
-						{#each data.verbs as item (item)}
-							<Checkbox
-								name="owner_can"
-								value={item}
-								label={VERB_LABELS[item] ?? item}
-								checked={editing.owner_can.includes(item)}
-								onchange={() =>
-									(editing.owner_can = toggle(editing.owner_can, item))}
+							<Field
+								label="Grace window (minutes)"
+								name="grace_minutes"
+								type="number"
+								min={0}
+								bind:value={editing.grace_minutes}
+								hint="A new room is never closed inside this window."
 							/>
-						{/each}
-					</div>
-				</Fieldset>
-
-				<Fieldset
-					title="Permissions granted to the creator"
-					hint="Manage Channels is never granted. Every action runs through SpaceBot with an ownership check, so the room can’t be edited or deleted out from under it."
-				>
-					<div class="check-grid">
-						{#each data.permissions as item (item)}
-							<Checkbox
-								name="owner_allow"
-								value={item}
-								label={humanize(item)}
-								checked={editing.owner_allow.includes(item)}
-								onchange={() =>
-									(editing.owner_allow = toggle(editing.owner_allow, item))}
+							<Field
+								label="Extension length (minutes)"
+								name="extend_minutes"
+								type="number"
+								min={1}
+								bind:value={editing.extend_minutes}
 							/>
-						{/each}
-					</div>
-				</Fieldset>
-
-				<Fieldset title="Denied to @everyone">
-					<div class="check-grid">
-						{#each data.permissions as item (item)}
-							<Checkbox
-								name="everyone_deny"
-								value={item}
-								label={humanize(item)}
-								checked={editing.everyone_deny.includes(item)}
-								onchange={() =>
-									(editing.everyone_deny = toggle(editing.everyone_deny, item))}
+							<Field
+								label="Max extensions"
+								name="max_extensions"
+								type="number"
+								min={0}
+								bind:value={editing.max_extensions}
 							/>
-						{/each}
-					</div>
-				</Fieldset>
+						</div>
+					</Fieldset>
+
+					<Fieldset title="Limits">
+						<div class="grid">
+							<Field
+								label="Rooms per member"
+								name="max_per_user"
+								type="number"
+								min={1}
+								bind:value={editing.max_per_user}
+							/>
+							<Field
+								label="Rooms per server"
+								name="max_per_guild"
+								type="number"
+								min={1}
+								bind:value={editing.max_per_guild}
+								hint="Discord caps a server at 500 channels and a category at 50."
+							/>
+							<Field
+								label="Renames allowed"
+								name="max_renames"
+								type="number"
+								min={0}
+								bind:value={editing.max_renames}
+								hint="Discord throttles renames to 2 per 10 minutes per channel."
+							/>
+						</div>
+					</Fieldset>
+
+					<Fieldset
+						title="Who may create a room"
+						hint="Leave both lists empty to allow anyone who can use the command. A denied role always wins."
+					>
+						<div class="check-grid">
+							{#each roles as item (item.id)}
+								<Checkbox
+									name="allow_role_ids"
+									value={item.id}
+									label={item.name}
+									checked={editing.allow_role_ids.includes(item.id)}
+									onchange={() =>
+										(editing.allow_role_ids = toggle(
+											editing.allow_role_ids,
+											item.id
+										))}
+								/>
+							{/each}
+						</div>
+					</Fieldset>
+
+					<Fieldset title="Roles that may never create a room">
+						<div class="check-grid">
+							{#each roles as item (item.id)}
+								<Checkbox
+									name="deny_role_ids"
+									value={item.id}
+									label={item.name}
+									checked={editing.deny_role_ids.includes(item.id)}
+									onchange={() =>
+										(editing.deny_role_ids = toggle(
+											editing.deny_role_ids,
+											item.id
+										))}
+								/>
+							{/each}
+						</div>
+					</Fieldset>
+
+					<Fieldset
+						title="What the creator may do"
+						hint="Remove blocks the member from the room for good. Disconnect only drops them from voice, and they can rejoin. Moderators with Manage Channels can always do both."
+					>
+						<div class="check-grid">
+							{#each data.verbs as item (item)}
+								<Checkbox
+									name="owner_can"
+									value={item}
+									label={VERB_LABELS[item] ?? item}
+									checked={editing.owner_can.includes(item)}
+									onchange={() =>
+										(editing.owner_can = toggle(editing.owner_can, item))}
+								/>
+							{/each}
+						</div>
+					</Fieldset>
+
+					<Fieldset
+						title="Permissions granted to the creator"
+						hint="Manage Channels is never granted. Every action runs through SpaceBot with an ownership check, so the room can’t be edited or deleted out from under it."
+					>
+						<div class="check-grid">
+							{#each data.permissions as item (item)}
+								<Checkbox
+									name="owner_allow"
+									value={item}
+									label={humanize(item)}
+									checked={editing.owner_allow.includes(item)}
+									onchange={() =>
+										(editing.owner_allow = toggle(editing.owner_allow, item))}
+								/>
+							{/each}
+						</div>
+					</Fieldset>
+
+					<Fieldset title="Denied to @everyone">
+						<div class="check-grid">
+							{#each data.permissions as item (item)}
+								<Checkbox
+									name="everyone_deny"
+									value={item}
+									label={humanize(item)}
+									checked={editing.everyone_deny.includes(item)}
+									onchange={() =>
+										(editing.everyone_deny = toggle(
+											editing.everyone_deny,
+											item
+										))}
+								/>
+							{/each}
+						</div>
+					</Fieldset>
+				</div>
 
 				<div class="editor-actions">
 					<Button type="submit">Save preset</Button>
@@ -583,12 +588,6 @@
 </div>
 
 <style>
-	.rooms-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	.page-header {
 		margin-bottom: 2rem;
 	}
@@ -612,6 +611,7 @@
 	}
 
 	.page-desc {
+		max-width: 70ch;
 		color: var(--color-text-muted);
 		margin: 0;
 		font-size: 0.9rem;
@@ -631,12 +631,6 @@
 		margin: 0;
 		font-size: 1.1rem;
 		color: var(--color-text);
-	}
-
-	.preset-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
 	}
 
 	.preset-card {
@@ -753,5 +747,13 @@
 
 	.room-meta {
 		color: var(--color-text-muted);
+	}
+
+	.fieldsets {
+		--card-min: 30rem;
+	}
+	.fieldsets > :global(*) {
+		min-width: 0;
+		margin: 0;
 	}
 </style>

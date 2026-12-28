@@ -471,8 +471,8 @@
 	<title>Superadmin Panel | SpaceBot</title>
 </svelte:head>
 
-<div class="superadmin-dashboard">
-	<header class="dashboard-header">
+<div class="superadmin-dashboard card-grid">
+	<header class="dashboard-header span-all">
 		<div class="header-content">
 			<div class="header-text">
 				<h1>
@@ -486,13 +486,13 @@
 
 	{#if !isLoaded}
 		<!-- Loading State -->
-		<div class="loading-state">
+		<div class="loading-state span-all">
 			<div class="loading-spinner"></div>
 			<p>Loading superadmin data...</p>
 		</div>
 	{:else}
 		{#if botApp}
-			<section class="bot-info-section">
+			<section class="bot-info-section span-all">
 				<div class="bot-info-card">
 					{#if botApp.icon}
 						<img
@@ -528,7 +528,7 @@
 		{/if}
 
 		<!-- Summary Stats -->
-		<section class="stats-section">
+		<section class="stats-section span-all">
 			<h2 class="section-title">
 				<span class="section-icon">📊</span>
 				Overview
@@ -737,7 +737,7 @@
 		</section>
 
 		<!-- Cron Jobs -->
-		<section class="cron-section">
+		<section class="cron-section span-all">
 			<h2 class="section-title">
 				<span class="section-icon">⏰</span>
 				Scheduled Jobs
@@ -908,7 +908,7 @@
 		</section>
 
 		<!-- Built-in Commands -->
-		<section class="builtin-commands-section">
+		<section class="builtin-commands-section span-all">
 			<h2 class="section-title">
 				<span class="section-icon">⚡</span>
 				Built-in Commands
@@ -1201,7 +1201,7 @@
 		</section>
 
 		<!-- Integration Management -->
-		<section class="integrations-management-section">
+		<section class="integrations-management-section span-all">
 			<h2 class="section-title">
 				<span class="section-icon">🔌</span>
 				External Integrations
@@ -1218,7 +1218,7 @@
 		</section>
 
 		<!-- Server List -->
-		<section class="servers-section">
+		<section class="servers-section span-all">
 			<h2 class="section-title">
 				<span class="section-icon">🏠</span>
 				All Servers ({guilds.length})
@@ -1305,7 +1305,7 @@
 
 		<!-- Recent Activity by Guild -->
 		{#if globalStats.recentActivityByGuild?.length > 0}
-			<section class="activity-section">
+			<section class="activity-section span-all">
 				<h2 class="section-title">
 					<span class="section-icon">📈</span>
 					Most Active Servers (Last 7 Days)
@@ -1343,6 +1343,8 @@
 	.superadmin-dashboard {
 		width: 100%;
 		min-height: 100vh;
+		--card-min: 44rem;
+		column-gap: var(--space-6);
 	}
 
 	/* Header */
@@ -2810,5 +2812,14 @@
 
 	.dm-alert-row {
 		padding: 0.5rem 0;
+	}
+
+	@media (min-width: 1100px) {
+		.cron-jobs-grid,
+		.activity-list {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr));
+			align-items: start;
+		}
 	}
 </style>

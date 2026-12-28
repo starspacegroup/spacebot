@@ -111,7 +111,7 @@
 	<title>{tr('aiJobs.metaTitle')}</title>
 </svelte:head>
 
-<div class="container">
+<div class="container app-page">
 	<header class="header">
 		<div>
 			<h1>{tr('aiJobs.title')}</h1>
@@ -667,12 +667,6 @@
 </div>
 
 <style>
-	.container {
-		max-width: 1200px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	.header h1 {
 		margin: 0;
 		font-size: 1.6rem;

@@ -100,6 +100,7 @@
 	}
 	.run-filters input {
 		flex: 1;
+		min-width: 0;
 	}
 	.run-filters input,
 	.run-filters select {

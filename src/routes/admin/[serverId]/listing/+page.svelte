@@ -365,7 +365,7 @@
 	<title>{tr('lst.pageTitle')} — {data.guild?.name || 'SpaceBot'}</title>
 </svelte:head>
 
-<div class="lst">
+<div class="app-page lst">
 	<header class="lst-head">
 		<div class="lst-head-text">
 			<a class="lst-back" href="/admin/{data.serverId}/settings"
@@ -874,22 +874,7 @@
 
 <style>
 	.lst {
-		max-width: 1180px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
 		color: var(--color-text);
-	}
-
-	@media (min-width: 768px) {
-		.lst {
-			padding: 2rem 1.5rem 4rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.lst {
-			padding: 2.5rem 2rem 4rem;
-		}
 	}
 
 	/* Header */
@@ -967,16 +952,21 @@
 	/* Two columns: the form, and a preview that follows you down the page */
 	.lst-grid {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 360px;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
 		gap: 1.5rem;
 		align-items: start;
 	}
 
 	.lst-main {
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(32rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-items: start;
 		min-width: 0;
+	}
+
+	.lst-status {
+		grid-column: 1 / -1;
 	}
 
 	.lst-side {
@@ -986,7 +976,7 @@
 
 	@media (max-width: 960px) {
 		.lst-grid {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 
 		/* On a phone the preview comes first: it is what you are making. */

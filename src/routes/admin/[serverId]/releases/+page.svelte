@@ -28,7 +28,7 @@
 	<title>{tr('releases.title')} · {data.guild?.name || 'Server'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page app-page">
 	<header class="head">
 		<div>
 			<h1>🎙️ {tr('releases.title')}</h1>
@@ -43,209 +43,218 @@
 		</p>
 	{/if}
 
-	<form class="card" method="POST" action="?/settings" use:enhance={done()}>
-		<h2>{tr('releases.settings')}</h2>
-		<Switch
-			name="enabled"
-			checked={data.settings.enabled}
-			label={tr('releases.featureOn')}
-			description={tr('releases.featureOnHelp')}
-		/>
+	<div class="card-columns">
+		<form class="card" method="POST" action="?/settings" use:enhance={done()}>
+			<h2>{tr('releases.settings')}</h2>
+			<Switch
+				name="enabled"
+				checked={data.settings.enabled}
+				label={tr('releases.featureOn')}
+				description={tr('releases.featureOnHelp')}
+			/>
 
-		<label class="field">
-			<span>{tr('releases.hostRoles')}</span>
-			<select name="hostRoleIds" multiple size="4">
-				{#each data.pickers.roles as r (r.id)}
-					<option value={r.id} selected={data.settings.hostRoleIds.includes(r.id)}
-						>{r.name}</option
-					>
-				{/each}
-			</select>
-			<small>{tr('releases.hostRolesHelp')}</small>
-		</label>
-
-		<div class="row">
 			<label class="field">
-				<span>{tr('releases.hostChannel')}</span>
-				<select name="hostChannelId">
-					<option value="">{tr('releases.none')}</option>
-					{#each data.pickers.textChannels as c (c.id)}
-						<option value={c.id} selected={data.settings.hostChannelId === c.id}
-							>#{c.name}</option
-						>
-					{/each}
-				</select>
-			</label>
-			<label class="field">
-				<span>{tr('releases.hostPing')}</span>
-				<select name="hostPingRoleId">
-					<option value="">{tr('releases.none')}</option>
+				<span>{tr('releases.hostRoles')}</span>
+				<select name="hostRoleIds" multiple size="4">
 					{#each data.pickers.roles as r (r.id)}
-						<option value={r.id} selected={data.settings.hostPingRoleId === r.id}
+						<option value={r.id} selected={data.settings.hostRoleIds.includes(r.id)}
 							>{r.name}</option
 						>
 					{/each}
 				</select>
+				<small>{tr('releases.hostRolesHelp')}</small>
 			</label>
-		</div>
 
-		<fieldset>
-			<legend>{tr('releases.notify')}</legend>
-			{#each data.notifyEvents as ev (ev)}
-				<label class="check">
-					<input
-						type="checkbox"
-						name="notifyOn"
-						value={ev}
-						checked={data.settings.notifyOn.includes(ev)}
-					/>
-					<span>{tr(`releases.notify.${ev}`)}</span>
+			<div class="row">
+				<label class="field">
+					<span>{tr('releases.hostChannel')}</span>
+					<select name="hostChannelId">
+						<option value="">{tr('releases.none')}</option>
+						{#each data.pickers.textChannels as c (c.id)}
+							<option value={c.id} selected={data.settings.hostChannelId === c.id}
+								>#{c.name}</option
+							>
+						{/each}
+					</select>
 				</label>
-			{/each}
-		</fieldset>
-
-		<label class="field narrow">
-			<span>{tr('releases.retention')}</span>
-			<input
-				type="number"
-				name="retentionDays"
-				min="1"
-				max="3650"
-				value={data.settings.retentionDays ?? ''}
-				placeholder={tr('releases.keepForever')}
-			/>
-			<small>{tr('releases.retentionHelp')}</small>
-		</label>
-		<button class="primary" type="submit">{tr('releases.save')}</button>
-	</form>
-
-	<section class="card">
-		<div class="split">
-			<h2>{tr('releases.list')}</h2>
-			{#if atLimit}<span class="hint"
-					>{tr('releases.atLimit', { n: data.limits.releases })}</span
-				>{/if}
-		</div>
-		{#each data.releases as r (r.id)}
-			<a class="item" href="/admin/{data.serverId}/releases/{r.id}">
-				<strong>{r.name}</strong>
-				<span class="meta">
-					{r.enabled ? tr('releases.on') : tr('releases.off')} · {tr(
-						'releases.signedCount',
-						{ n: r.signed }
-					)}
-					{#if r.live}· 🔴 {tr('releases.live')}{/if}
-				</span>
-			</a>
-		{:else}
-			<p class="muted">{tr('releases.empty')}</p>
-		{/each}
-		{#if !atLimit}
-			<form class="inline" method="POST" action="?/create" use:enhance={done()}>
-				<input name="name" placeholder={tr('releases.newName')} maxlength="60" required />
-				<button class="primary" type="submit">+ {tr('releases.new')}</button>
-			</form>
-		{/if}
-	</section>
-
-	<a class="card linked" href="/admin/{data.serverId}/releases/brand">
-		<h2>🎨 {tr('brand.link')} →</h2>
-		<p class="sub">{tr('brand.linkHelp')}</p>
-	</a>
-
-	<a class="card linked" href="/admin/{data.serverId}/releases/youtube">
-		<h2>▶️ {tr('youtube.link')} →</h2>
-		<p class="sub">{tr('youtube.linkHelp')}</p>
-	</a>
-
-	<section class="card">
-		<h2>{tr('releases.usage')}</h2>
-		<p class="sub">{tr('releases.usageHelp')}</p>
-		{#each data.usage as u (u.kind)}
-			<div class="item plain">
-				<span>{tr(`releases.usage.${u.kind}`)}: {u.quantity} {u.unit}</span>
-				<strong>{u.owed}</strong>
+				<label class="field">
+					<span>{tr('releases.hostPing')}</span>
+					<select name="hostPingRoleId">
+						<option value="">{tr('releases.none')}</option>
+						{#each data.pickers.roles as r (r.id)}
+							<option value={r.id} selected={data.settings.hostPingRoleId === r.id}
+								>{r.name}</option
+							>
+						{/each}
+					</select>
+				</label>
 			</div>
-		{:else}
-			<p class="muted">{tr('releases.noUsage')}</p>
-		{/each}
-		<p class="hint">
-			{data.account.enabled ? tr('releases.hostedOn') : tr('releases.hostedOff')}
-			· {tr('releases.spentThisMonth')}: {data.account.spent}
-		</p>
-		<form class="inline" method="POST" action="?/usageCap" use:enhance={done()}>
+
+			<fieldset>
+				<legend>{tr('releases.notify')}</legend>
+				{#each data.notifyEvents as ev (ev)}
+					<label class="check">
+						<input
+							type="checkbox"
+							name="notifyOn"
+							value={ev}
+							checked={data.settings.notifyOn.includes(ev)}
+						/>
+						<span>{tr(`releases.notify.${ev}`)}</span>
+					</label>
+				{/each}
+			</fieldset>
+
 			<label class="field narrow">
-				<span>{tr('releases.cap')}</span>
+				<span>{tr('releases.retention')}</span>
 				<input
 					type="number"
-					name="capDollars"
-					min="0"
-					max="1000"
-					step="0.01"
-					value={data.account.capDollars}
+					name="retentionDays"
+					min="1"
+					max="3650"
+					value={data.settings.retentionDays ?? ''}
+					placeholder={tr('releases.keepForever')}
 				/>
+				<small>{tr('releases.retentionHelp')}</small>
 			</label>
 			<button class="primary" type="submit">{tr('releases.save')}</button>
 		</form>
-		{#if data.isSuperAdmin}
-			<form method="POST" action="?/usageAccess" use:enhance={done()}>
-				<Switch
-					name="enabled"
-					checked={data.account.enabled}
-					label={tr('releases.hostedSwitch')}
-					onchange={(_checked, e) => e.currentTarget.form?.requestSubmit()}
-				/>
-			</form>
-		{/if}
-	</section>
 
-	<section class="card">
-		<h2>{tr('releases.agents')}</h2>
-		<p class="sub">{tr('releases.agentsHelp')}</p>
-		{#if newToken}
-			<div class="token">
-				<strong>{tr('releases.tokenOnce')}</strong>
-				<code>{newToken}</code>
+		<section class="card">
+			<div class="split">
+				<h2>{tr('releases.list')}</h2>
+				{#if atLimit}<span class="hint"
+						>{tr('releases.atLimit', { n: data.limits.releases })}</span
+					>{/if}
 			</div>
-		{/if}
-		{#each data.agents as a (a.id)}
-			<div class="item plain">
-				<span>
-					<strong>{a.name}</strong>
+			{#each data.releases as r (r.id)}
+				<a class="item" href="/admin/{data.serverId}/releases/{r.id}">
+					<strong>{r.name}</strong>
 					<span class="meta">
-						{a.tokenPrefix}… · {a.lastSeenAt
-							? tr('releases.seen', {
-									when: new Date(a.lastSeenAt * 1000).toLocaleString(),
-								})
-							: tr('releases.neverSeen')}
+						{r.enabled ? tr('releases.on') : tr('releases.off')} · {tr(
+							'releases.signedCount',
+							{ n: r.signed }
+						)}
+						{#if r.live}· 🔴 {tr('releases.live')}{/if}
 					</span>
-				</span>
-				<form method="POST" action="?/agentRevoke" use:enhance={done()}>
-					<input type="hidden" name="id" value={a.id} />
-					<button class="danger" type="submit">{tr('releases.revoke')}</button>
+				</a>
+			{:else}
+				<p class="muted">{tr('releases.empty')}</p>
+			{/each}
+			{#if !atLimit}
+				<form class="inline" method="POST" action="?/create" use:enhance={done()}>
+					<input
+						name="name"
+						placeholder={tr('releases.newName')}
+						maxlength="60"
+						required
+					/>
+					<button class="primary" type="submit">+ {tr('releases.new')}</button>
 				</form>
-			</div>
-		{/each}
-		{#if data.agents.length < data.limits.agents}
-			<form
-				class="inline"
-				method="POST"
-				action="?/agentCreate"
-				use:enhance={done((d) => (newToken = d.token ?? ''))}
-			>
-				<input name="name" placeholder={tr('releases.agentName')} maxlength="60" required />
-				<button class="primary" type="submit">+ {tr('releases.agentNew')}</button>
+			{/if}
+		</section>
+
+		<a class="card linked" href="/admin/{data.serverId}/releases/brand">
+			<h2>🎨 {tr('brand.link')} →</h2>
+			<p class="sub">{tr('brand.linkHelp')}</p>
+		</a>
+
+		<a class="card linked" href="/admin/{data.serverId}/releases/youtube">
+			<h2>▶️ {tr('youtube.link')} →</h2>
+			<p class="sub">{tr('youtube.linkHelp')}</p>
+		</a>
+
+		<section class="card">
+			<h2>{tr('releases.usage')}</h2>
+			<p class="sub">{tr('releases.usageHelp')}</p>
+			{#each data.usage as u (u.kind)}
+				<div class="item plain">
+					<span>{tr(`releases.usage.${u.kind}`)}: {u.quantity} {u.unit}</span>
+					<strong>{u.owed}</strong>
+				</div>
+			{:else}
+				<p class="muted">{tr('releases.noUsage')}</p>
+			{/each}
+			<p class="hint">
+				{data.account.enabled ? tr('releases.hostedOn') : tr('releases.hostedOff')}
+				· {tr('releases.spentThisMonth')}: {data.account.spent}
+			</p>
+			<form class="inline" method="POST" action="?/usageCap" use:enhance={done()}>
+				<label class="field narrow">
+					<span>{tr('releases.cap')}</span>
+					<input
+						type="number"
+						name="capDollars"
+						min="0"
+						max="1000"
+						step="0.01"
+						value={data.account.capDollars}
+					/>
+				</label>
+				<button class="primary" type="submit">{tr('releases.save')}</button>
 			</form>
-		{/if}
-		<p class="hint">{tr('releases.agentsDocs')}</p>
-	</section>
+			{#if data.isSuperAdmin}
+				<form method="POST" action="?/usageAccess" use:enhance={done()}>
+					<Switch
+						name="enabled"
+						checked={data.account.enabled}
+						label={tr('releases.hostedSwitch')}
+						onchange={(_checked, e) => e.currentTarget.form?.requestSubmit()}
+					/>
+				</form>
+			{/if}
+		</section>
+
+		<section class="card">
+			<h2>{tr('releases.agents')}</h2>
+			<p class="sub">{tr('releases.agentsHelp')}</p>
+			{#if newToken}
+				<div class="token">
+					<strong>{tr('releases.tokenOnce')}</strong>
+					<code>{newToken}</code>
+				</div>
+			{/if}
+			{#each data.agents as a (a.id)}
+				<div class="item plain">
+					<span>
+						<strong>{a.name}</strong>
+						<span class="meta">
+							{a.tokenPrefix}… · {a.lastSeenAt
+								? tr('releases.seen', {
+										when: new Date(a.lastSeenAt * 1000).toLocaleString(),
+									})
+								: tr('releases.neverSeen')}
+						</span>
+					</span>
+					<form method="POST" action="?/agentRevoke" use:enhance={done()}>
+						<input type="hidden" name="id" value={a.id} />
+						<button class="danger" type="submit">{tr('releases.revoke')}</button>
+					</form>
+				</div>
+			{/each}
+			{#if data.agents.length < data.limits.agents}
+				<form
+					class="inline"
+					method="POST"
+					action="?/agentCreate"
+					use:enhance={done((d) => (newToken = d.token ?? ''))}
+				>
+					<input
+						name="name"
+						placeholder={tr('releases.agentName')}
+						maxlength="60"
+						required
+					/>
+					<button class="primary" type="submit">+ {tr('releases.agentNew')}</button>
+				</form>
+			{/if}
+			<p class="hint">{tr('releases.agentsDocs')}</p>
+		</section>
+	</div>
 </div>
 
 <style>
 	.page {
-		max-width: 56rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 4rem;
 		display: flex;
 		flex-direction: column;
 		gap: 1.25rem;
@@ -373,5 +382,14 @@
 	.token code {
 		word-break: break-all;
 		user-select: all;
+	}
+
+	.head .sub {
+		max-width: 80ch;
+	}
+
+	.item > span {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 </style>

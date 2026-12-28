@@ -250,7 +250,7 @@
 	<title>{tr('adash.metaTitle', { name: data.guild?.name || tr('adash.serverFallback') })}</title>
 </svelte:head>
 
-<div class="admin-dashboard">
+<div class="app-page admin-dashboard">
 	{#if !data.isAdmin}
 		<!-- Access Denied State -->
 		<div class="access-denied-container">
@@ -329,111 +329,117 @@
 			</ul>
 		</header>
 
-		<!-- Needs attention -->
-		<section class="attention" aria-labelledby="attn-h">
-			<div class="section-head">
-				<h2 id="attn-h">{tr('adash.attn.heading')}</h2>
-				{#if urgent.length > 0}<span class="count">{urgent.length}</span>{/if}
-			</div>
-			{#if urgent.length > 0}
-				<ul class="attn-list">
-					{#each urgent as item (item.id)}
-						<li class="attn-item sev-{item.severity}">
-							<span class="attn-mark" aria-hidden="true"
-								>{item.severity === 'critical' ? '!' : '•'}</span
-							>
-							<div class="attn-text">
-								<strong>{tr(`adash.attn.${item.id}.title`)}</strong>
-								<p>{tr(`adash.attn.${item.id}.body`)}</p>
-							</div>
-							{#if item.href}
-								<a href={item.href} class="btn btn-primary btn-sm"
-									>{tr(`adash.attn.${item.id}.cta`)}</a
-								>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{:else if checklist.length === 0 || checklistComplete}
-				<p class="all-clear">
-					<span class="ok-mark" aria-hidden="true">✓</span>
-					<span
-						><strong>{tr('adash.attn.allGood')}.</strong>
-						{tr('adash.attn.allGoodBody')}</span
-					>
-				</p>
-			{/if}
-
-			{#if checklist.length > 0 && !checklistComplete}
-				<div class="checklist">
-					<div class="checklist-head">
-						<strong>{tr('adash.checklist.title')}</strong>
-						<span class="muted"
-							>{tr('adash.checklist.progress', {
-								done: checklistDone(checklist),
-								total: checklist.length,
-							})}</span
-						>
-					</div>
-					<div
-						class="meter"
-						role="progressbar"
-						aria-valuemin="0"
-						aria-valuemax={checklist.length}
-						aria-valuenow={checklistDone(checklist)}
-					>
-						<span style="width: {(checklistDone(checklist) / checklist.length) * 100}%"
-						></span>
-					</div>
-					<ul class="steps">
-						{#each checklist as step (step.id)}
-							<li class:done={step.done}>
-								<span class="check" aria-hidden="true">{step.done ? '✓' : ''}</span>
-								<a href={step.href}>{tr(`adash.checklist.${step.id}`)}</a>
-							</li>
-						{/each}
-					</ul>
+		<div class="overview">
+			<!-- Needs attention -->
+			<section class="attention" aria-labelledby="attn-h">
+				<div class="section-head">
+					<h2 id="attn-h">{tr('adash.attn.heading')}</h2>
+					{#if urgent.length > 0}<span class="count">{urgent.length}</span>{/if}
 				</div>
-			{/if}
-
-			{#if suggestions.length > 0}
-				<details class="suggestions">
-					<summary>{tr('adash.attn.suggestions')} ({suggestions.length})</summary>
-					<ul class="sugg-list">
-						{#each suggestions as item (item.id)}
-							<li>
+				{#if urgent.length > 0}
+					<ul class="attn-list">
+						{#each urgent as item (item.id)}
+							<li class="attn-item sev-{item.severity}">
+								<span class="attn-mark" aria-hidden="true"
+									>{item.severity === 'critical' ? '!' : '•'}</span
+								>
 								<div class="attn-text">
 									<strong>{tr(`adash.attn.${item.id}.title`)}</strong>
 									<p>{tr(`adash.attn.${item.id}.body`)}</p>
 								</div>
 								{#if item.href}
-									<a href={item.href} class="btn btn-secondary btn-sm"
+									<a href={item.href} class="btn btn-primary btn-sm"
 										>{tr(`adash.attn.${item.id}.cta`)}</a
 									>
 								{/if}
 							</li>
 						{/each}
 					</ul>
-				</details>
-			{/if}
-		</section>
+				{:else if checklist.length === 0 || checklistComplete}
+					<p class="all-clear">
+						<span class="ok-mark" aria-hidden="true">✓</span>
+						<span
+							><strong>{tr('adash.attn.allGood')}.</strong>
+							{tr('adash.attn.allGoodBody')}</span
+						>
+					</p>
+				{/if}
 
-		<!-- Live numbers -->
-		{#if data.botInGuild}
-			<section class="tiles" aria-label={tr('adash.statistics')}>
-				{#each [{ k: 'members', v: dashboard.basicStats?.members, href: 'stats' }, { k: 'eventsToday', v: dashboard.basicStats?.eventsToday, href: 'logs' }, { k: 'commands', v: (dashboard.featureCounts?.commands?.active ?? 0) + (dashboard.featureCounts?.commands?.builtInActive ?? 0), href: 'commands', sub: dashboard.featureCounts?.commands ? tr( 'adash.tiles.commandsSplit', { custom: dashboard.featureCounts.commands.active, builtIn: dashboard.featureCounts.commands.builtInActive ?? 0 } ) : '' }, { k: 'automations', v: dashboard.featureCounts?.automations?.active, href: 'automations' }] as tile (tile.k)}
-					<a class="tile" href="/admin/{data.serverId}/{tile.href}">
-						{#if isDashboardLoading || (!statsReady && tile.v === undefined)}
-							<span class="skeleton tile-skel"></span>
-						{:else}
-							<span class="tile-value">{(tile.v ?? 0).toLocaleString()}</span>
-						{/if}
-						<span class="tile-label">{tr(`adash.tiles.${tile.k}`)}</span>
-						{#if tile.sub}<span class="tile-sub">{tile.sub}</span>{/if}
-					</a>
-				{/each}
+				{#if checklist.length > 0 && !checklistComplete}
+					<div class="checklist">
+						<div class="checklist-head">
+							<strong>{tr('adash.checklist.title')}</strong>
+							<span class="muted"
+								>{tr('adash.checklist.progress', {
+									done: checklistDone(checklist),
+									total: checklist.length,
+								})}</span
+							>
+						</div>
+						<div
+							class="meter"
+							role="progressbar"
+							aria-valuemin="0"
+							aria-valuemax={checklist.length}
+							aria-valuenow={checklistDone(checklist)}
+						>
+							<span
+								style="width: {(checklistDone(checklist) / checklist.length) *
+									100}%"
+							></span>
+						</div>
+						<ul class="steps">
+							{#each checklist as step (step.id)}
+								<li class:done={step.done}>
+									<span class="check" aria-hidden="true"
+										>{step.done ? '✓' : ''}</span
+									>
+									<a href={step.href}>{tr(`adash.checklist.${step.id}`)}</a>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+
+				{#if suggestions.length > 0}
+					<details class="suggestions">
+						<summary>{tr('adash.attn.suggestions')} ({suggestions.length})</summary>
+						<ul class="sugg-list">
+							{#each suggestions as item (item.id)}
+								<li>
+									<div class="attn-text">
+										<strong>{tr(`adash.attn.${item.id}.title`)}</strong>
+										<p>{tr(`adash.attn.${item.id}.body`)}</p>
+									</div>
+									{#if item.href}
+										<a href={item.href} class="btn btn-secondary btn-sm"
+											>{tr(`adash.attn.${item.id}.cta`)}</a
+										>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</details>
+				{/if}
 			</section>
-		{/if}
+
+			<!-- Live numbers -->
+			{#if data.botInGuild}
+				<section class="tiles" aria-label={tr('adash.statistics')}>
+					{#each [{ k: 'members', v: dashboard.basicStats?.members, href: 'stats' }, { k: 'eventsToday', v: dashboard.basicStats?.eventsToday, href: 'logs' }, { k: 'commands', v: (dashboard.featureCounts?.commands?.active ?? 0) + (dashboard.featureCounts?.commands?.builtInActive ?? 0), href: 'commands', sub: dashboard.featureCounts?.commands ? tr( 'adash.tiles.commandsSplit', { custom: dashboard.featureCounts.commands.active, builtIn: dashboard.featureCounts.commands.builtInActive ?? 0 } ) : '' }, { k: 'automations', v: dashboard.featureCounts?.automations?.active, href: 'automations' }] as tile (tile.k)}
+						<a class="tile" href="/admin/{data.serverId}/{tile.href}">
+							{#if isDashboardLoading || (!statsReady && tile.v === undefined)}
+								<span class="skeleton tile-skel"></span>
+							{:else}
+								<span class="tile-value">{(tile.v ?? 0).toLocaleString()}</span>
+							{/if}
+							<span class="tile-label">{tr(`adash.tiles.${tile.k}`)}</span>
+							{#if tile.sub}<span class="tile-sub">{tile.sub}</span>{/if}
+						</a>
+					{/each}
+				</section>
+			{/if}
+		</div>
 
 		<!-- Destinations -->
 		<section class="destinations" aria-labelledby="dest-h">
@@ -458,72 +464,80 @@
 				</div>
 			</div>
 
-			{#each visibleGroups as group (group.id)}
-				<div class="group">
-					<h3>{tr(`adash.group.${group.id}`)}</h3>
-					{#if !query}<p class="group-desc">{tr(`adash.group.${group.id}Desc`)}</p>{/if}
-					<div class="links-grid">
-						{#each group.items as item (item.id)}
-							{@const usage = item.usage ? usageFor(item.usage) : null}
-							<a
-								href={item.href}
-								class="link-card"
-								class:locked={item.locked}
-								aria-disabled={item.locked || undefined}
-								onclick={(event) => {
-									if (item.locked) event.preventDefault();
-								}}
-							>
-								<span class="link-icon">
-									{#if item.id === 'ai'}<img
-											src="/logo.webp"
-											alt=""
-											class="inline-logo"
-										/>{:else if item.iconHtml}<!-- eslint-disable-next-line svelte/no-at-html-tags -- item.iconHtml is a trusted constant from dashboard-guide.ts -->
-										{@html item.iconHtml}{:else}{item.icon}{/if}
-								</span>
-								<span class="link-info">
-									<span class="link-title">{tr(`adash.links.${item.id}`)}</span>
-									<span class="link-desc">{tr(`adash.links.${item.id}Desc`)}</span
-									>
-									{#if usage}
-										<span class="link-usage" class:at-limit={usage.capped}>
-											<span class="usage-count"
-												>{usage.fc.active}{usage.limit !== null
-													? `/${usage.limit}`
-													: ''}</span
-											>
-											{tr(
-												'adash.usage.active'
-											)}{#if usage.fc.inactive > 0}<span
-													class="usage-inactive"
+			<div class="groups">
+				{#each visibleGroups as group (group.id)}
+					<div class="group">
+						<h3>{tr(`adash.group.${group.id}`)}</h3>
+						{#if !query}<p class="group-desc">
+								{tr(`adash.group.${group.id}Desc`)}
+							</p>{/if}
+						<div class="links-grid">
+							{#each group.items as item (item.id)}
+								{@const usage = item.usage ? usageFor(item.usage) : null}
+								<a
+									href={item.href}
+									class="link-card"
+									class:locked={item.locked}
+									aria-disabled={item.locked || undefined}
+									onclick={(event) => {
+										if (item.locked) event.preventDefault();
+									}}
+								>
+									<span class="link-icon">
+										{#if item.id === 'ai'}<img
+												src="/logo.webp"
+												alt=""
+												class="inline-logo"
+											/>{:else if item.iconHtml}<!-- eslint-disable-next-line svelte/no-at-html-tags -- item.iconHtml is a trusted constant from dashboard-guide.ts -->
+											{@html item.iconHtml}{:else}{item.icon}{/if}
+									</span>
+									<span class="link-info">
+										<span class="link-title"
+											>{tr(`adash.links.${item.id}`)}</span
+										>
+										<span class="link-desc"
+											>{tr(`adash.links.${item.id}Desc`)}</span
+										>
+										{#if usage}
+											<span class="link-usage" class:at-limit={usage.capped}>
+												<span class="usage-count"
+													>{usage.fc.active}{usage.limit !== null
+														? `/${usage.limit}`
+														: ''}</span
 												>
-													{tr(
-														item.usage === 'integrations'
-															? 'adash.usage.available'
-															: 'adash.usage.disabled',
-														{ count: usage.fc.inactive }
-													)}</span
-												>{/if}
-										</span>
-									{/if}
-									{#if item.id === 'ai' && item.locked}
-										<span class="link-usage"
-											>{tr('adash.superadminPreview')}</span
+												{tr(
+													'adash.usage.active'
+												)}{#if usage.fc.inactive > 0}<span
+														class="usage-inactive"
+													>
+														{tr(
+															item.usage === 'integrations'
+																? 'adash.usage.available'
+																: 'adash.usage.disabled',
+															{ count: usage.fc.inactive }
+														)}</span
+													>{/if}
+											</span>
+										{/if}
+										{#if item.id === 'ai' && item.locked}
+											<span class="link-usage"
+												>{tr('adash.superadminPreview')}</span
+											>
+										{/if}
+									</span>
+									<span class="link-arrow" aria-hidden="true">→</span>
+									{#if item.comingSoon}
+										<span class="coming-soon-badge">{tr('cmd.comingSoon')}</span
 										>
 									{/if}
-								</span>
-								<span class="link-arrow" aria-hidden="true">→</span>
-								{#if item.comingSoon}
-									<span class="coming-soon-badge">{tr('cmd.comingSoon')}</span>
-								{/if}
-							</a>
-						{/each}
+								</a>
+							{/each}
+						</div>
 					</div>
-				</div>
-			{:else}
-				<p class="empty">{tr('adash.search.none', { query })}</p>
-			{/each}
+				{:else}
+					<p class="empty">{tr('adash.search.none', { query })}</p>
+				{/each}
+			</div>
 		</section>
 
 		{#if data.botInGuild && dashboard.localRunnerAssist?.enabled}
@@ -677,24 +691,24 @@
 
 <style>
 	.admin-dashboard {
-		width: 100%;
-		max-width: 1400px;
-		margin: 0 auto;
-		padding: 1rem;
 		min-height: 100vh;
-		box-sizing: border-box;
 	}
 
-	@media (min-width: 640px) {
-		.admin-dashboard {
-			padding: 1.5rem;
-		}
+	/* What needs attention and the live numbers share a row on a wide screen. */
+	.overview {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(36rem, 100%), 1fr));
+		gap: var(--space-4);
+		align-items: stretch;
+		margin-bottom: var(--space-6);
 	}
 
-	@media (min-width: 1024px) {
-		.admin-dashboard {
-			padding: 2rem 3rem;
-		}
+	/* The four destination groups sit two to a row on a wide screen. */
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(40rem, 100%), 1fr));
+		column-gap: var(--space-6);
+		align-items: start;
 	}
 
 	h2,
@@ -896,7 +910,7 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius-lg);
 		padding: 1rem;
-		margin-bottom: 1.25rem;
+		min-width: 0;
 	}
 
 	.attn-list,
@@ -1104,7 +1118,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
-		margin-bottom: 1.5rem;
+		min-width: 0;
 	}
 
 	@media (min-width: 720px) {
@@ -1239,26 +1253,8 @@
 
 	.links-grid {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
 		gap: 0.5rem;
-	}
-
-	@media (min-width: 640px) {
-		.links-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	@media (min-width: 1100px) {
-		.links-grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-	}
-
-	@media (min-width: 1500px) {
-		.links-grid {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
 	}
 
 	.link-card {

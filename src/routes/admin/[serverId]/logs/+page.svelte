@@ -275,7 +275,7 @@
 	<title>{tr('logs.metaTitle', { name: data.guild?.name || tr('adash.unknownServer') })}</title>
 </svelte:head>
 
-<div class="logs-container">
+<div class="app-page logs-container">
 	<header class="logs-header">
 		<div class="header-left">
 			<a href="/admin/{data.serverId}" class="back-link">{tr('logs.backToAdmin')}</a>
@@ -713,30 +713,6 @@
 </div>
 
 <style>
-	.logs-container {
-		width: 100%;
-		margin: 0 auto;
-		padding: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.logs-container {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.logs-container {
-			padding: 2rem 3rem;
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.logs-container {
-			padding: 2rem 4rem;
-		}
-	}
-
 	.logs-header {
 		display: flex;
 		flex-direction: column;

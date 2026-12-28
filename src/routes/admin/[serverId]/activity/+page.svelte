@@ -59,7 +59,7 @@
 	<title>Activity · {data.guild?.name || 'Server'} · SpaceBot</title>
 </svelte:head>
 
-<div class="activity-page">
+<div class="app-page activity-page">
 	<header class="page-header">
 		<a href="/admin/{data.serverId}" class="back-link">← Back to dashboard</a>
 		<h1>🚀 Activity</h1>
@@ -253,9 +253,6 @@
 
 <style>
 	.activity-page {
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 1.5rem 1rem 3rem;
 		font-size: 1rem;
 	}
 
@@ -324,6 +321,7 @@
 	}
 
 	.howto {
+		max-width: 56rem;
 		margin-bottom: 2rem;
 		padding: 1rem 1.25rem;
 		background: var(--color-info-soft);
@@ -369,8 +367,9 @@
 	.tool-list,
 	.game-list {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr));
 		gap: 1rem;
+		align-items: start;
 	}
 
 	.tool {
@@ -481,16 +480,5 @@
 
 	.settings a {
 		color: var(--color-primary);
-	}
-
-	@media (min-width: 900px) {
-		.activity-page {
-			padding: 2rem 1.5rem 3rem;
-		}
-
-		.tool-list {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			align-items: start;
-		}
 	}
 </style>

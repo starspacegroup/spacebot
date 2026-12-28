@@ -103,7 +103,7 @@
 	<title>{tr('apik.metaTitle', { name: data.guild?.name || tr('adash.serverFallback') })}</title>
 </svelte:head>
 
-<div class="api-keys-page">
+<div class="api-keys-page app-page">
 	<header class="page-header">
 		<a href="/admin/{data.serverId}" class="back-link">{tr('account.backToDashboard')}</a>
 		<h1>🔑 {tr('apik.title')}</h1>
@@ -158,227 +158,233 @@
 		</div>
 	{/if}
 
-	<!-- API Keys List -->
-	<section class="keys-section">
-		<div class="section-header">
-			<h2>{tr('apik.yourKeys')}</h2>
-			<button class="btn btn-primary" onclick={openCreateModal}>
-				+ {tr('apik.createKey')}
-			</button>
-		</div>
-
-		{#if data.apiKeys.length === 0}
-			<div class="empty-state">
-				<span class="empty-icon">🔑</span>
-				<p>{tr('apik.noKeys')}</p>
-				<span class="empty-hint">{tr('apik.noKeysHint')}</span>
+	<div class="key-columns">
+		<!-- API Keys List -->
+		<section class="keys-section">
+			<div class="section-header">
+				<h2>{tr('apik.yourKeys')}</h2>
+				<button class="btn btn-primary" onclick={openCreateModal}>
+					+ {tr('apik.createKey')}
+				</button>
 			</div>
-		{:else}
-			<div class="keys-list">
-				{#each data.apiKeys as key (key.id)}
-					{@const status = getKeyStatus(key)}
-					<div
-						class="key-card"
-						class:key-revoked={key.revoked}
-						class:key-expired={isExpired(key.expires_at)}
-					>
-						<div class="key-header">
-							<div class="key-info">
-								<h3 class="key-name">{key.name}</h3>
-								<span class="key-prefix">{key.key_prefix}...</span>
-								<span class="status-badge {status.class}">{status.label}</span>
+
+			{#if data.apiKeys.length === 0}
+				<div class="empty-state">
+					<span class="empty-icon">🔑</span>
+					<p>{tr('apik.noKeys')}</p>
+					<span class="empty-hint">{tr('apik.noKeysHint')}</span>
+				</div>
+			{:else}
+				<div class="keys-list card-grid">
+					{#each data.apiKeys as key (key.id)}
+						{@const status = getKeyStatus(key)}
+						<div
+							class="key-card"
+							class:key-revoked={key.revoked}
+							class:key-expired={isExpired(key.expires_at)}
+						>
+							<div class="key-header">
+								<div class="key-info">
+									<h3 class="key-name">{key.name}</h3>
+									<span class="key-prefix">{key.key_prefix}...</span>
+									<span class="status-badge {status.class}">{status.label}</span>
+								</div>
 							</div>
-						</div>
 
-						{#if key.description}
-							<p class="key-description">{key.description}</p>
-						{/if}
-
-						<div class="key-scopes">
-							{#each key.scopes as scope}
-								<span class="scope-badge">{scope}</span>
-							{/each}
-						</div>
-
-						<div class="key-meta">
-							<span
-								>{tr('apik.createdMeta', {
-									date: formatDate(key.created_at),
-								})}</span
-							>
-							<span
-								>{tr('apik.lastUsed', { date: formatDate(key.last_used_at) })}</span
-							>
-							{#if key.expires_at}
-								<span class:expired-text={isExpired(key.expires_at)}>
-									{isExpired(key.expires_at)
-										? tr('apik.expiredMeta', {
-												date: formatDate(key.expires_at),
-											})
-										: tr('apik.expiresMeta', {
-												date: formatDate(key.expires_at),
-											})}
-								</span>
-							{:else}
-								<span>{tr('apik.noExpiration')}</span>
+							{#if key.description}
+								<p class="key-description">{key.description}</p>
 							{/if}
-						</div>
 
-						<div class="key-actions">
-							{#if !key.revoked}
-								{#if revokeConfirmId === key.id}
+							<div class="key-scopes">
+								{#each key.scopes as scope}
+									<span class="scope-badge">{scope}</span>
+								{/each}
+							</div>
+
+							<div class="key-meta">
+								<span
+									>{tr('apik.createdMeta', {
+										date: formatDate(key.created_at),
+									})}</span
+								>
+								<span
+									>{tr('apik.lastUsed', {
+										date: formatDate(key.last_used_at),
+									})}</span
+								>
+								{#if key.expires_at}
+									<span class:expired-text={isExpired(key.expires_at)}>
+										{isExpired(key.expires_at)
+											? tr('apik.expiredMeta', {
+													date: formatDate(key.expires_at),
+												})
+											: tr('apik.expiresMeta', {
+													date: formatDate(key.expires_at),
+												})}
+									</span>
+								{:else}
+									<span>{tr('apik.noExpiration')}</span>
+								{/if}
+							</div>
+
+							<div class="key-actions">
+								{#if !key.revoked}
+									{#if revokeConfirmId === key.id}
+										<form
+											method="POST"
+											action="?/revokeApiKey"
+											use:enhance={() => {
+												return async ({ update }) => {
+													revokeConfirmId = null;
+													await update({ invalidateAll: true });
+												};
+											}}
+										>
+											<input type="hidden" name="keyId" value={key.id} />
+											<span class="confirm-text"
+												>{tr('apik.confirmRevoke')}</span
+											>
+											<button type="submit" class="btn btn-danger btn-small"
+												>{tr('apik.yesRevoke')}</button
+											>
+											<button
+												type="button"
+												class="btn btn-secondary btn-small"
+												onclick={() => (revokeConfirmId = null)}
+												>{tr('common.cancel')}</button
+											>
+										</form>
+									{:else}
+										<button
+											class="btn btn-warning-outline btn-small"
+											onclick={() => (revokeConfirmId = key.id)}
+										>
+											{tr('apik.revoke')}
+										</button>
+									{/if}
+								{/if}
+
+								{#if deleteConfirmId === key.id}
 									<form
 										method="POST"
-										action="?/revokeApiKey"
+										action="?/deleteApiKey"
 										use:enhance={() => {
 											return async ({ update }) => {
-												revokeConfirmId = null;
+												deleteConfirmId = null;
 												await update({ invalidateAll: true });
 											};
 										}}
 									>
 										<input type="hidden" name="keyId" value={key.id} />
-										<span class="confirm-text">{tr('apik.confirmRevoke')}</span>
+										<span class="confirm-text">{tr('apik.confirmDelete')}</span>
 										<button type="submit" class="btn btn-danger btn-small"
-											>{tr('apik.yesRevoke')}</button
+											>{tr('apik.yesDelete')}</button
 										>
 										<button
 											type="button"
 											class="btn btn-secondary btn-small"
-											onclick={() => (revokeConfirmId = null)}
+											onclick={() => (deleteConfirmId = null)}
 											>{tr('common.cancel')}</button
 										>
 									</form>
 								{:else}
 									<button
-										class="btn btn-warning-outline btn-small"
-										onclick={() => (revokeConfirmId = key.id)}
+										class="btn btn-danger-outline btn-small"
+										onclick={() => (deleteConfirmId = key.id)}
 									>
-										{tr('apik.revoke')}
+										{tr('common.delete')}
 									</button>
 								{/if}
-							{/if}
-
-							{#if deleteConfirmId === key.id}
-								<form
-									method="POST"
-									action="?/deleteApiKey"
-									use:enhance={() => {
-										return async ({ update }) => {
-											deleteConfirmId = null;
-											await update({ invalidateAll: true });
-										};
-									}}
-								>
-									<input type="hidden" name="keyId" value={key.id} />
-									<span class="confirm-text">{tr('apik.confirmDelete')}</span>
-									<button type="submit" class="btn btn-danger btn-small"
-										>{tr('apik.yesDelete')}</button
-									>
-									<button
-										type="button"
-										class="btn btn-secondary btn-small"
-										onclick={() => (deleteConfirmId = null)}
-										>{tr('common.cancel')}</button
-									>
-								</form>
-							{:else}
-								<button
-									class="btn btn-danger-outline btn-small"
-									onclick={() => (deleteConfirmId = key.id)}
-								>
-									{tr('common.delete')}
-								</button>
-							{/if}
+							</div>
 						</div>
+					{/each}
+				</div>
+			{/if}
+		</section>
+
+		<!-- API Documentation Hint -->
+		<section class="docs-section">
+			<h2><span class="section-icon">📖</span> {tr('apik.apiUsage')}</h2>
+			<div class="docs-card">
+				<h3>{tr('apik.authentication')}</h3>
+				<p><TrustedHtml html={tr('apik.authDesc')} /></p>
+				<pre><code>Authorization: Bearer sb_live_your_key_here</code></pre>
+
+				<h3>{tr('apik.availableEndpoints')}</h3>
+				<div class="endpoint-list">
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/logs</code>
+						<span class="endpoint-scope">logs:read</span>
 					</div>
-				{/each}
-			</div>
-		{/if}
-	</section>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/automations</code>
+						<span class="endpoint-scope">automations:read</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/commands</code>
+						<span class="endpoint-scope">commands:read</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method patch">PATCH</span>
+						<code>/api/v1/automations/:id</code>
+						<span class="endpoint-scope">automations:write</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method patch">PATCH</span>
+						<code>/api/v1/commands/:id</code>
+						<span class="endpoint-scope">commands:write</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method post">POST</span>
+						<code>/api/v1/scheduled-messages</code>
+						<span class="endpoint-scope">messages:write</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/stats</code>
+						<span class="endpoint-scope">stats:read</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/stats/members</code>
+						<span class="endpoint-scope">stats:read</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/members/:userId</code>
+						<span class="endpoint-scope">members:read</span>
+					</div>
+					<div class="endpoint">
+						<span class="endpoint-method get">GET</span>
+						<code>/api/v1/settings</code>
+						<span class="endpoint-scope">settings:read</span>
+					</div>
+				</div>
 
-	<!-- API Documentation Hint -->
-	<section class="docs-section">
-		<h2><span class="section-icon">📖</span> {tr('apik.apiUsage')}</h2>
-		<div class="docs-card">
-			<h3>{tr('apik.authentication')}</h3>
-			<p><TrustedHtml html={tr('apik.authDesc')} /></p>
-			<pre><code>Authorization: Bearer sb_live_your_key_here</code></pre>
-
-			<h3>{tr('apik.availableEndpoints')}</h3>
-			<div class="endpoint-list">
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/logs</code>
-					<span class="endpoint-scope">logs:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/automations</code>
-					<span class="endpoint-scope">automations:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/commands</code>
-					<span class="endpoint-scope">commands:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method patch">PATCH</span>
-					<code>/api/v1/automations/:id</code>
-					<span class="endpoint-scope">automations:write</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method patch">PATCH</span>
-					<code>/api/v1/commands/:id</code>
-					<span class="endpoint-scope">commands:write</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method post">POST</span>
-					<code>/api/v1/scheduled-messages</code>
-					<span class="endpoint-scope">messages:write</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/stats</code>
-					<span class="endpoint-scope">stats:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/stats/members</code>
-					<span class="endpoint-scope">stats:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/members/:userId</code>
-					<span class="endpoint-scope">members:read</span>
-				</div>
-				<div class="endpoint">
-					<span class="endpoint-method get">GET</span>
-					<code>/api/v1/settings</code>
-					<span class="endpoint-scope">settings:read</span>
-				</div>
-			</div>
-
-			<h3>{tr('apik.mcpServer')}</h3>
-			<p>{tr('apik.mcpDesc')}</p>
-			<pre><code
-					>{JSON.stringify(
-						{
-							mcpServers: {
-								spacebot: {
-									url: 'https://spacebot-dev.starspace.group/api/v1/mcp',
-									headers: {
-										Authorization: 'Bearer sb_live_your_key_here',
+				<h3>{tr('apik.mcpServer')}</h3>
+				<p>{tr('apik.mcpDesc')}</p>
+				<pre><code
+						>{JSON.stringify(
+							{
+								mcpServers: {
+									spacebot: {
+										url: 'https://spacebot-dev.starspace.group/api/v1/mcp',
+										headers: {
+											Authorization: 'Bearer sb_live_your_key_here',
+										},
 									},
 								},
 							},
-						},
-						null,
-						2
-					)}</code
-				></pre>
-		</div>
-	</section>
+							null,
+							2
+						)}</code
+					></pre>
+			</div>
+		</section>
+	</div>
 
 	<!-- Create API Key Modal -->
 	{#if showCreateModal}
@@ -507,12 +513,6 @@
 </div>
 
 <style>
-	.api-keys-page {
-		max-width: 900px;
-		margin: 0 auto;
-		padding: 1.5rem;
-	}
-
 	/* Page Header */
 	.page-header {
 		margin-bottom: 2rem;
@@ -537,6 +537,7 @@
 	}
 
 	.page-desc {
+		max-width: 70ch;
 		color: var(--color-text-muted);
 		margin: 0;
 		font-size: 0.9rem;
@@ -676,12 +677,6 @@
 	}
 
 	/* Key Cards */
-	.keys-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
 	.key-card {
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
@@ -1066,10 +1061,6 @@
 
 	/* Responsive */
 	@media (max-width: 640px) {
-		.api-keys-page {
-			padding: 1rem;
-		}
-
 		.section-header {
 			flex-direction: column;
 			align-items: flex-start;
@@ -1092,6 +1083,22 @@
 
 		.endpoint-scope {
 			margin-left: 0;
+		}
+	}
+
+	.key-columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-6);
+		align-items: start;
+	}
+	.key-columns > section {
+		min-width: 0;
+		margin: 0;
+	}
+	@media (min-width: 1200px) {
+		.key-columns {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 		}
 	}
 </style>

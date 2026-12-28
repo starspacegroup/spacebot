@@ -25,7 +25,7 @@
 	<title>{tr('logDetail.metaTitle', { desc: data.eventTypeInfo.description })}</title>
 </svelte:head>
 
-<div class="event-detail-container">
+<div class="app-page event-detail-container">
 	<header class="event-header">
 		<div class="header-left">
 			<a href="/admin/{data.serverId}/logs" class="back-link">{tr('logDetail.backToLogs')}</a>
@@ -269,30 +269,6 @@
 </div>
 
 <style>
-	.event-detail-container {
-		width: 100%;
-		margin: 0 auto;
-		padding: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.event-detail-container {
-			padding: 1.5rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.event-detail-container {
-			padding: 2rem 3rem;
-		}
-	}
-
-	@media (min-width: 1536px) {
-		.event-detail-container {
-			padding: 2rem 4rem;
-		}
-	}
-
 	.event-header {
 		margin-bottom: 2rem;
 	}
@@ -588,10 +564,6 @@
 
 	/* Responsive */
 	@media (max-width: 768px) {
-		.event-detail-container {
-			padding: 1rem;
-		}
-
 		.details-grid {
 			grid-template-columns: 1fr;
 		}
