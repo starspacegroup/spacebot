@@ -802,7 +802,9 @@
 										>{/if}
 									{#if nsfw}<span class="pv-nsfw">18+</span>{/if}
 								</div>
-								<span class="pv-join">{tr('browse.join')}</span>
+								<span class="pv-join"
+									><DiscordLogo size={14} />{tr('browse.join')}</span
+								>
 							</div>
 						</div>
 					</article>
