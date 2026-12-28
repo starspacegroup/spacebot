@@ -274,7 +274,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.4rem;
+		gap: var(--space-2);
 		padding: 0.5rem 1.25rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);

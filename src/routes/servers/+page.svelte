@@ -1123,7 +1123,7 @@
 	.browse-page a.btn-join {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
+		gap: var(--space-2);
 		position: relative;
 		z-index: 2;
 		padding: 0.5rem 1rem;

@@ -1724,7 +1724,7 @@
 	.pv-join {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: var(--space-2);
 		padding: 0.25rem 0.75rem;
 		border-radius: var(--radius-md);
 		background: var(--color-primary-button);
