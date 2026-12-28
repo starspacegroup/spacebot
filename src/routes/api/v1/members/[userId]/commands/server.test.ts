@@ -77,6 +77,17 @@ describe('GET /api/v1/members/:userId/commands', () => {
 		expect(await names(await call())).toEqual(['ping', 'purge']);
 	});
 
+	it('marks only what @everyone cannot run as restricted', async () => {
+		discord(200, ['333333']);
+		const { commands } = (await (await call()).json()) as {
+			commands: { name: string; restricted: boolean }[];
+		};
+		expect(commands.map((c) => [c.name, c.restricted])).toEqual([
+			['ping', false],
+			['purge', true],
+		]);
+	});
+
 	it('answers member: false for somebody not in the server', async () => {
 		discord(404);
 		expect(await (await call()).json()).toEqual({ member: false, commands: [] });
@@ -93,6 +104,12 @@ describe('GET /api/v1/members/:userId/commands', () => {
 			authenticated: true,
 			guildId: GUILD,
 			scopes: ['commands:read'],
+		});
+		expect((await call()).status).toBe(403);
+		mocks.authenticateApiKey.mockResolvedValue({
+			authenticated: true,
+			guildId: GUILD,
+			scopes: ['members:read'],
 		});
 		expect((await call()).status).toBe(403);
 	});

@@ -5,7 +5,8 @@
  *
  * The same answer `/help` gives that member: the guild's commands, filtered by
  * their permissions and the role rules. Roles are read from Discord on each
- * call and are not returned.
+ * call and are not returned. `restricted` is true for a command that a member
+ * with only @everyone could not run.
  *
  * As with `/api/v1/members/:userId`, the caller is trusted to have established
  * that the person asking owns the account. A user who is not in the server
@@ -77,10 +78,17 @@ export async function GET({ request, platform, params }) {
 			memberRoles: member.roles,
 			guildRoles: guild.roles,
 		});
-		const commands = buildHelpEntries(await collectGuildCommands(db, auth.guildId), {
-			permissions,
-			roles: member.roles,
-		});
+		const all = await collectGuildCommands(db, auth.guildId);
+		const everyone = guild.roles.find((role) => role.id === auth.guildId);
+		const open = new Set(
+			buildHelpEntries(all, { permissions: everyone?.permissions, roles: [] }).map(
+				(c) => c.name
+			)
+		);
+		const commands = buildHelpEntries(all, { permissions, roles: member.roles }).map((c) => ({
+			...c,
+			restricted: !open.has(c.name),
+		}));
 
 		return json({ member: true, commands }, { headers: HEADERS });
 	} catch (error) {

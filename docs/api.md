@@ -30,6 +30,11 @@ Errors return JSON with a top-level `error` string. Rate-limited requests return
   remains.
 - `GET /api/v1/members/:userId?days=30` requires `members:read`. One member's
   own counts — see below.
+- `GET /api/v1/members/:userId/commands` requires `members:read` and
+  `commands:read`. The commands that member can run, as `/help` would list them:
+  `{ member, commands: [{ name, description, subcommands, source, restricted }] }`.
+  `restricted` marks one that a member with only @everyone cannot run. As with
+  the endpoint above, the caller must know the person asking owns the account.
 - `GET /api/v1/settings` requires `settings:read`.
 - `GET /api/v1/channels?type=text` requires `channels:read`. The public channel
   directory — see below.
