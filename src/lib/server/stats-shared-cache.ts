@@ -13,7 +13,7 @@
 
 const ORIGIN = 'https://stats-cache.spacebot.internal/';
 /** Longest an entry is kept; callers still decide how old is too old to use. */
-const KEEP_SECONDS = 15 * 60;
+const KEEP_SECONDS = 24 * 60 * 60;
 
 type Entry = { cachedAt: number; data: any };
 

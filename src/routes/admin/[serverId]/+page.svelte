@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { observancesAvailable } from '$lib/observances-access.js';
+	import { readSaved, save } from '$lib/stats/local-cache.js';
 	import { toast } from '$lib/toast.svelte.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { formatChartDate } from '$lib/timezone.js';
@@ -34,11 +35,25 @@
 	// so say what actually happened instead.
 	let statsSessionExpired = $state(false);
 
+	// The last numbers this browser saw, drawn while new ones are fetched.
+	let saved = $state(null);
+	const savedId = () => `${data.user?.id}:${data.serverId}:dashboard`;
+	$effect(() => {
+		const serverId = data.serverId;
+		if (data.loadMeta?.source === 'cache') return;
+		const found = readSaved(savedId());
+		saved = found ? { serverId, data: found.data } : null;
+	});
+	const savedData = $derived(
+		data.loadMeta?.source !== 'cache' && saved?.serverId === data.serverId ? saved.data : null
+	);
+
 	$effect(() => {
 		const serverId = data.serverId;
 		if (!data.loadMeta?.needsHotload || statsServerId === serverId) return;
 
 		statsLoading = true;
+		const cacheId = savedId();
 		fetchRetry(`/api/admin/${serverId}/dashboard-stats`)
 			.then((res) => {
 				if (res.status === 401) {
@@ -50,6 +65,7 @@
 			.then((json) => {
 				liveStats = json;
 				statsServerId = serverId;
+				save(cacheId, json);
 			})
 			.catch((err) => {
 				console.error('[Dashboard] Failed to load live stats:', err);
@@ -66,7 +82,7 @@
 	const dashboard = $derived(
 		liveStats && statsServerId === data.serverId
 			? liveStats
-			: {
+			: (savedData ?? {
 					basicStats: data.basicStats,
 					memberGrowthChartData: data.memberGrowthChartData,
 					voiceActivityChartData: data.voiceActivityChartData,
@@ -75,16 +91,21 @@
 					localRunnerAssist: data.localRunnerAssist,
 					aiAutopilotSummary: data.aiAutopilotSummary,
 					settings: data.settings,
-				}
+				})
 	);
 
-	const isDashboardLoading = $derived(statsLoading);
+	// Placeholders only when there is nothing to draw.
+	const isDashboardLoading = $derived(
+		statsLoading && !savedData && data.loadMeta?.source !== 'cache'
+	);
 
 	// True once the numbers are real: live stats arrived, or the page load served them from the
 	// cache. In a cold shell the counts are placeholder zeros, and nothing below may treat them
 	// as fact.
 	const statsReady = $derived(
-		(liveStats !== null && statsServerId === data.serverId) || data.loadMeta?.source === 'cache'
+		(liveStats !== null && statsServerId === data.serverId) ||
+			data.loadMeta?.source === 'cache' ||
+			savedData !== null
 	);
 
 	// Fire a toast once per new form-action result (reference comparison, so a

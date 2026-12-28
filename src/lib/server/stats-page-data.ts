@@ -57,7 +57,8 @@ export function normalizeStatsPeriod(requested, retentionDays) {
 }
 
 export const STATS_CACHE_FRESH_MS = 30 * 1000;
-export const STATS_CACHE_STALE_MS = 15 * 60 * 1000;
+/** How old an answer may be and still be shown while a new one is worked out. */
+export const STATS_CACHE_STALE_MS = 24 * 60 * 60 * 1000;
 export const STATS_CACHE = ((globalThis as any).__spacebotStatsPageCache ||= new Map());
 
 export function statsCacheKey(serverId, selectedPeriod, timezone) {

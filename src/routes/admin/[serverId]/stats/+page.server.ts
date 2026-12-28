@@ -152,7 +152,8 @@ export async function load({ params, cookies, platform, parent, url }) {
 		liveVoiceSnapshot = cachedEntry.data.liveVoiceSnapshot;
 		loadMeta = {
 			source: 'cache',
-			needsHotload: false,
+			// Shown at once, then replaced by a fresh answer.
+			needsHotload: !hasFreshCache,
 			isStale: !hasFreshCache,
 			updatedAt: new Date(cachedEntry.cachedAt).toISOString(),
 		};
@@ -185,14 +186,19 @@ export async function load({ params, cookies, platform, parent, url }) {
 	}
 
 	// Outside the stats cache: a fixed channel must clear its warning at once.
+	// Streamed: it can ask Discord, and the page must not wait for that.
 	const missingChannels = db
-		? await findMissingChannels(
-				db,
-				getEnv(platform, 'DISCORD_BOT_TOKEN'),
-				serverId,
-				(await getAutomations(db, serverId, { limit: 100 })).automations
-			)
-		: {};
+		? getAutomations(db, serverId, { limit: 100 })
+				.then(({ automations }) =>
+					findMissingChannels(
+						db,
+						getEnv(platform, 'DISCORD_BOT_TOKEN'),
+						serverId,
+						automations
+					)
+				)
+				.catch(() => ({}))
+		: Promise.resolve({});
 
 	return {
 		serverId,

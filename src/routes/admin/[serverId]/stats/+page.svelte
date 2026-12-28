@@ -17,9 +17,19 @@
 	import VoiceMembers from '$lib/components/stats/VoiceMembers.svelte';
 	import VoicePresence from '$lib/components/stats/VoicePresence.svelte';
 	import TextConversations from '$lib/components/stats/TextConversations.svelte';
+	import { readSaved, save } from '$lib/stats/local-cache.js';
 	import ListingStats from '$lib/components/stats/ListingStats.svelte';
 
 	const { data } = $props();
+
+	let missingChannels = $state<Record<string, any>>({});
+	$effect(() => {
+		let current = true;
+		Promise.resolve(data.missingChannels).then((found) => {
+			if (current) missingChannels = found ?? {};
+		});
+		return () => (current = false);
+	});
 
 	// The page load returns a fast "shell" (loadMeta.needsHotload) when the
 	// in-memory stats cache is cold, instead of blocking navigation on Discord
@@ -64,6 +74,16 @@
 		'liveVoiceSnapshot',
 	];
 
+	// The last answer this browser saw, drawn while a new one is fetched.
+	let saved = $state<{ key: string; data: any } | null>(null);
+	const savedId = () => `${data.user?.id}:${data.serverId}:stats:${data.selectedPeriod}`;
+	$effect(() => {
+		const key = `${data.serverId}:${data.selectedPeriod}`;
+		if (preview || data.statistics) return;
+		const found = readSaved(savedId());
+		saved = found ? { key, data: found.data } : null;
+	});
+
 	$effect(() => {
 		const serverId = data.serverId;
 		const period = data.selectedPeriod;
@@ -75,6 +95,7 @@
 
 		statsLoading = true;
 		statsFailed = false;
+		const cacheId = savedId();
 		// Leaving the page (or changing the range) cancels the request, so the server
 		// stops queuing queries nobody is waiting for.
 		const controller = new AbortController();
@@ -90,6 +111,7 @@
 				statsKey = key;
 				// Some parts could not be read; they show as empty, not as real zeros.
 				statsFailed = Array.isArray(json?.failedParts) && json.failedParts.length > 0;
+				if (!statsFailed) save(cacheId, json);
 			})
 			.catch((err) => {
 				if (err?.name === 'AbortError') return; // left the page; load again on return
@@ -110,14 +132,18 @@
 			? previewData.live
 			: liveStats && statsKey === `${data.serverId}:${data.selectedPeriod}`
 				? liveStats
-				: Object.fromEntries(LIVE_FIELDS.map((key) => [key, data[key]]))
+				: !data.statistics && saved?.key === `${data.serverId}:${data.selectedPeriod}`
+					? saved.data
+					: Object.fromEntries(LIVE_FIELDS.map((key) => [key, data[key]]))
 	);
 
 	// Raw events, voice sessions and member snapshots are deleted after 90 days.
 	const RAW_HISTORY_DAYS = 90;
 	const periodDays = $derived(Number.parseInt(String(data.selectedPeriod), 10) || 30);
 
-	const isStatisticsLoading = $derived(statsLoading);
+	// Placeholders only when there is nothing to draw; a refresh leaves the numbers in place.
+	const isStatisticsLoading = $derived(statsLoading && !liveData.statistics);
+	const isRefreshing = $derived(statsLoading && Boolean(liveData.statistics));
 	const hasStatisticsData = $derived(Boolean(liveData.statistics));
 
 	function createEmptyStatistics() {
@@ -810,6 +836,8 @@
 		</div>
 	{/if}
 
+	<p class="sp-refreshing" aria-live="polite">{isRefreshing ? 'Updating…' : ''}</p>
+
 	<div class="sp-bar">
 		<div class="sp-tabs" role="tablist" aria-label="Statistics sections">
 			{#each TABS as t (t.id)}
@@ -1204,7 +1232,7 @@
 			{/snippet}
 		</VoiceLive>
 	{:else if tab === 'browser' && !preview}
-		<ListingStats serverId={data.serverId} period={selectedPeriod} />
+		<ListingStats userId={data.user?.id} serverId={data.serverId} period={selectedPeriod} />
 	{:else if tab === 'text' && !preview}
 		<TextConversations serverId={data.serverId} period={selectedPeriod} />
 	{:else if !hasStatisticsData && !isStatisticsLoading}
@@ -2161,7 +2189,7 @@
 									automation.last_triggered_at
 								)}</span
 							>
-							{#if data.missingChannels?.[automation.id]}
+							{#if missingChannels[automation.id]}
 								<span class="failure-reason" role="alert">{CHANNEL_GONE_EN}</span>
 							{/if}
 							<a
@@ -3670,5 +3698,13 @@
 		color: var(--color-danger);
 		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+
+	.sp-refreshing {
+		min-height: 1.25rem;
+		margin: 0;
+		text-align: right;
+		font-size: 0.8rem;
+		color: var(--color-text-secondary);
 	}
 </style>

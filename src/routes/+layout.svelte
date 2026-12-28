@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { clearSaved } from '$lib/stats/local-cache.js';
 	import { untrack, setContext } from 'svelte';
 	import '$lib/styles/global.css';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
@@ -157,6 +158,7 @@
 	$effect(() => {
 		// A signed-out browser keeps no list of someone's servers (shared computers).
 		if (!isLoggedIn) {
+			clearSaved();
 			try {
 				localStorage.removeItem(GUILD_CACHE_KEY);
 			} catch {

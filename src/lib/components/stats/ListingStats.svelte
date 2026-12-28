@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { readSaved, save } from '$lib/stats/local-cache.js';
 	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { AreaChart, ChartCard } from '$lib/components/charts';
 	/** The server's listing in the public server browser. Loads its own data. */
 
-	const { serverId, period }: { serverId: string; period: string } = $props();
+	const { serverId, period, userId }: { serverId: string; period: string; userId?: string } =
+		$props();
 
 	let data = $state<any>(null);
 	let loading = $state(true);
@@ -11,7 +13,10 @@
 
 	$effect(() => {
 		const controller = new AbortController();
-		loading = true;
+		const cacheId = `${userId}:${serverId}:listing:${period}`;
+		const found = readSaved(cacheId);
+		data = found?.data ?? null;
+		loading = !found;
 		failed = false;
 		fetchRetry(`/api/admin/${serverId}/listing-stats?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
@@ -20,10 +25,11 @@
 			.then((body) => {
 				data = body;
 				loading = false;
+				save(cacheId, body);
 			})
 			.catch((err) => {
 				if (err?.name === 'AbortError') return;
-				failed = true;
+				failed = !found;
 				loading = false;
 			});
 		return () => controller.abort();

@@ -82,6 +82,14 @@ and add no storage: voice from `voice_sessions`, text from the `MESSAGE_CREATE` 
 - A busy server is read from its newest 30,000 messages in the range; the tab says so when it
   cut the older part. A channel excluded from logging has no events and shows nothing.
 
+## Loading
+
+The statistics page and the server dashboard draw the last numbers this browser saw, then fetch
+new ones and swap them in. The statistics page shows "Updating…" meanwhile. The browser keeps at
+most 12 views for 7 days (`src/lib/stats/local-cache.ts`), under the signed-in user's id, and
+drops them on sign-out. The server also keeps each statistics answer for 24 hours and shows it
+while it works out a new one.
+
 ## Server browser
 
 The **Server browser** tab shows one server's public listing over the chosen range: card views,

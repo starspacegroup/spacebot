@@ -202,7 +202,8 @@ export async function load({ cookies, platform, parent, params }) {
 		settings = cachedEntry.data.settings || settings;
 		loadMeta = {
 			source: 'cache',
-			needsHotload: false,
+			// Shown at once, then replaced by a fresh answer.
+			needsHotload: !hasFreshCache,
 			isStale: !hasFreshCache,
 			updatedAt: new Date(cachedEntry.cachedAt).toISOString(),
 		};
