@@ -294,6 +294,21 @@ export const openApiDocument = {
 				},
 			},
 		},
+		'/members/{userId}/commands': {
+			get: {
+				summary:
+					'List the commands one member can run (scopes members:read, commands:read)',
+				parameters: [
+					{ name: 'userId', in: 'path', required: true, schema: { type: 'string' } },
+				],
+				responses: {
+					'200': { description: 'Membership and the commands they can run' },
+					'400': { description: 'Invalid user id' },
+					'403': { description: 'Missing scope' },
+					'502': { description: 'Discord did not answer' },
+				},
+			},
+		},
 		'/voice': {
 			get: {
 				summary: 'Read who is in voice now (scope voice:read)',
