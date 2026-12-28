@@ -59,6 +59,19 @@ describe('axisLabels', () => {
 		);
 	});
 
+	it('never prints two ticks the same way for one-decimal readings', () => {
+		const tenths = fc.nat(100_000).map((n) => n / 10);
+		fc.assert(
+			fc.property(fc.array(tenths, { minLength: 1, maxLength: 40 }), (values) => {
+				const min = Math.min(...values);
+				const range = Math.max(...values, 1) - min || 1;
+				const whole = values.every(Number.isInteger);
+				const labels = axisLabels(axisTicks(min, range, whole));
+				expect(new Set(labels).size).toBe(labels.length);
+			})
+		);
+	});
+
 	it('stays short when short is already distinct', () => {
 		expect(axisLabels([0, 1500, 3000])).toEqual(['0', '1.5K', '3.0K']);
 	});

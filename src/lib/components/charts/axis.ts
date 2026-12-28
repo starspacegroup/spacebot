@@ -50,16 +50,18 @@ export function dateLabels(xs: number[], widths: number[], gap = 8): DateLabel[]
  * different values read the same.
  */
 export function axisLabels(values: number[]): string[] {
+	const whole = values.every(Number.isInteger);
 	const short = (value: number, decimals: number) => {
 		if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(decimals)}M`;
 		if (value >= 1000) return `${(value / 1000).toFixed(decimals)}K`;
-		return Math.round(value).toString();
+		return value.toFixed(whole ? 0 : decimals);
 	};
+	const wanted = new Set(values).size;
 	for (let decimals = 1; decimals <= 6; decimals++) {
 		const labels = values.map((v) => short(v, decimals));
-		if (new Set(labels).size === new Set(values.map(Math.round)).size) return labels;
+		if (new Set(labels).size === wanted) return labels;
 	}
-	return values.map((v) => Math.round(v).toLocaleString('en-US'));
+	return values.map((v) => v.toLocaleString('en-US', { maximumFractionDigits: 6 }));
 }
 
 /** Pixels a 12px label needs, rounded up so that nothing is cut off. */
