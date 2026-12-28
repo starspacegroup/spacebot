@@ -98,6 +98,8 @@ export const SERVER_TARGETS: Target[] = [
 	own('guild_cache_metadata'),
 	own('guild_metadata'),
 	own('guild_branding'),
+	own('integration_role_members'),
+	own('integration_roles'),
 	own('guild_integrations'),
 	own('guild_command_sync'),
 	own('built_in_command_overrides'),

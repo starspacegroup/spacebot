@@ -7,13 +7,14 @@ const ROOT = 'src/routes/api/v1';
 
 // Not part of the bearer-key API: the connect flow, the MCP transport and the
 // integration push routes (a GitHub webhook, an integration's own events,
-// heartbeat and sync) have their own auth and their own docs.
+// heartbeat, roles and sync) have their own auth and their own docs.
 const EXCLUDED = [
 	'/connect',
 	'/mcp',
 	'/integrations/events',
 	'/integrations/github',
 	'/integrations/heartbeat',
+	'/integrations/roles',
 	'/integrations/sync',
 ];
 
