@@ -1,0 +1,161 @@
+<script lang="ts">
+	import { fetchRetry } from '$lib/fetch-retry.js';
+	import { AreaChart, ChartCard } from '$lib/components/charts';
+	/** The server's listing in the public server browser. Loads its own data. */
+
+	const { serverId, period }: { serverId: string; period: string } = $props();
+
+	let data = $state<any>(null);
+	let loading = $state(true);
+	let failed = $state(false);
+
+	$effect(() => {
+		const controller = new AbortController();
+		loading = true;
+		failed = false;
+		fetchRetry(`/api/admin/${serverId}/listing-stats?period=${encodeURIComponent(period)}`, {
+			signal: controller.signal,
+		})
+			.then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+			.then((body) => {
+				data = body;
+				loading = false;
+			})
+			.catch((err) => {
+				if (err?.name === 'AbortError') return;
+				failed = true;
+				loading = false;
+			});
+		return () => controller.abort();
+	});
+
+	const tiles = $derived(
+		data
+			? [
+					{
+						label: 'Card views',
+						value: data.totals.impressions,
+						note: 'Seen in the browser list',
+					},
+					{
+						label: 'Page views',
+						value: data.totals.views,
+						note: 'Your listing page opened',
+					},
+					{
+						label: 'Join clicks',
+						value: data.totals.clicks,
+						note: 'Join button pressed',
+					},
+					{
+						label: 'Joined',
+						value: data.counting || data.totals.joined ? data.totals.joined : null,
+						note: 'Came in through the invite',
+					},
+				]
+			: []
+	);
+	const charts = [
+		{ key: 'views', title: 'Page views', color: '#FEE75C' },
+		{ key: 'clicks', title: 'Join clicks', color: '#5865F2' },
+		{ key: 'joined', title: 'Joined', color: '#57F287' },
+	];
+	// Days are UTC; noon keeps the date the same in every time zone.
+	const points = (key: string) =>
+		(data?.series ?? []).map((d: any) => ({ date: `${d.date}T12:00:00Z`, value: d[key] }));
+</script>
+
+{#if loading}
+	<p class="note">Loading…</p>
+{:else if failed}
+	<p class="note" role="alert">The server browser numbers could not be loaded.</p>
+{:else}
+	{#if !data.listed}
+		<div class="callout">
+			<p>This server is not in the server browser, so people cannot find it there.</p>
+			<a href="/admin/{serverId}/listing">Add it to the server browser</a>
+		</div>
+	{:else if !data.counting}
+		<div class="callout">
+			<p>
+				Joins are counted only for an invite SpaceBot made. Make one and use it in your
+				listing.
+			</p>
+			<a href="/admin/{serverId}/listing">Open the listing page</a>
+		</div>
+	{/if}
+
+	<div class="tiles">
+		{#each tiles as tile (tile.label)}
+			<div class="tile">
+				<strong>{tile.value === null ? '—' : tile.value.toLocaleString()}</strong>
+				<span>{tile.label}</span>
+				<small>{tile.note}</small>
+			</div>
+		{/each}
+	</div>
+
+	<div class="charts">
+		{#each charts as chart (chart.key)}
+			<ChartCard title={chart.title}>
+				<AreaChart
+					data={points(chart.key)}
+					color={chart.color}
+					gradientId="listing-{chart.key}"
+					emptyMessage="Nothing counted yet"
+				/>
+			</ChartCard>
+		{/each}
+	</div>
+
+	<p class="note">
+		Days are UTC. {#if data.countedSince}Joins are counted from {data.countedSince}, and a new
+			one can take 15 minutes to show.{/if}
+	</p>
+{/if}
+
+<style>
+	.note {
+		color: var(--color-text-secondary);
+	}
+	.callout {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		border: 1px solid var(--color-primary);
+		border-radius: var(--radius-lg);
+		padding: var(--space-4);
+		margin-bottom: var(--space-4);
+	}
+	.callout p {
+		margin: 0;
+	}
+	.charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		padding: var(--space-4);
+	}
+	.tile strong {
+		font-size: 1.75rem;
+	}
+	.tile small {
+		color: var(--color-text-secondary);
+	}
+</style>

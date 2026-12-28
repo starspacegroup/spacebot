@@ -12,6 +12,7 @@
 	import VoiceMembers from '$lib/components/stats/VoiceMembers.svelte';
 	import VoicePresence from '$lib/components/stats/VoicePresence.svelte';
 	import TextConversations from '$lib/components/stats/TextConversations.svelte';
+	import ListingStats from '$lib/components/stats/ListingStats.svelte';
 
 	const { data } = $props();
 
@@ -156,6 +157,7 @@
 		{ id: 'text', label: 'Text' },
 		{ id: 'activity', label: 'Activity' },
 		{ id: 'automations', label: 'Automations' },
+		{ id: 'browser', label: 'Server browser' },
 	] as const;
 	type TabId = (typeof TABS)[number]['id'];
 	const VOICE_LOG_PARAMS = [
@@ -1196,6 +1198,8 @@
 				</section>
 			{/snippet}
 		</VoiceLive>
+	{:else if tab === 'browser' && !preview}
+		<ListingStats serverId={data.serverId} period={selectedPeriod} />
 	{:else if tab === 'text' && !preview}
 		<TextConversations serverId={data.serverId} period={selectedPeriod} />
 	{:else if !hasStatisticsData && !isStatisticsLoading}

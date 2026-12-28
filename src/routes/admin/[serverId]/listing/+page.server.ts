@@ -16,6 +16,8 @@ import {
 } from '$lib/db/server-listings.js';
 import { hasFullAdminPermission, verifyGuildAdmin } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
+import { syncListingJoins } from '$lib/server/listing-stats.js';
+import { getEnv } from '$lib/env.js';
 import { notifyDirectoryListed } from '$lib/server/superadmin-notifications.js';
 
 /**
@@ -145,11 +147,20 @@ export const actions = {
 		}
 
 		const before = await getGuildListing(db, serverId);
+		// Count the old invite's last joins before a new one replaces it, then start the new one.
+		const botToken = getEnv('DISCORD_BOT_TOKEN', platform);
+		const changed = before?.invite_url !== validation.value.invite_url;
+		const count = () =>
+			botToken && changed
+				? syncListingJoins(db, botToken, serverId).catch(() => {})
+				: Promise.resolve();
+		await count();
 		const saved = await saveGuildListing(db, serverId, validation.value, userId);
 		if (saved && saved.success === false) {
 			log.error(`[Listing] Failed to save listing for ${serverId}: ${saved.error}`);
 			return fail(500, { success: false, message: 'Could not save the listing.' });
 		}
+		await count();
 
 		// Only the moment a server goes public is news; later edits are not.
 		if (validation.value.listed && !before?.listed) {

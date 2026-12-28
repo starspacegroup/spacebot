@@ -499,6 +499,7 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       per-server disclosure toggle. Migration 0057→**0059** (`guild_listings`), 19 new
       tests, 390 green. Docs: `docs/server-browser.md`.
       Server browser invites: SpaceBot makes a dedicated link, and owners and administrators see its join count, pick the one the browser uses, and delete old ones (2026-12-26).
+      Server browser stats on the Statistics page: card views, page views, Join clicks and actual joins through the listing's own invite (migration 0133) (2026-12-28).
 - [~] Bot voting and reviews — _(in-app `/vote` page; external listing-site voting/reviews not integrated)_
 - [~] Discord server for support — _(in-app `/support` page added; the support Discord server itself is external)_
 

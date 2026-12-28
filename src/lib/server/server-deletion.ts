@@ -89,6 +89,8 @@ export const SERVER_TARGETS: Target[] = [
 	own('stats_processing_checkpoint'),
 	own('site_listing_daily'),
 	own('guild_listings'),
+	own('listing_invite_state'),
+	own('listing_invite_joins'),
 	own('community_reviews'),
 	own('guild_members_cache'),
 	own('guild_roles_cache'),

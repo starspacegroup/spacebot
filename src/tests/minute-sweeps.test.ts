@@ -24,6 +24,10 @@ vi.mock('$lib/server/word-guess.js', async (o) => ({
 	...(await o()),
 	sweepWordGuess: spy('wordGuess'),
 }));
+vi.mock('$lib/server/listing-stats.js', async (o) => ({
+	...(await o()),
+	sweepListingJoins: spy('listingJoins'),
+}));
 vi.mock('$lib/server/game.js', async (o) => ({ ...(await o()), sweepGame: spy('game') }));
 vi.mock('$lib/server/shiritori-game.js', async (o) => ({
 	...(await o()),
@@ -53,7 +57,13 @@ describe('scheduled minute sweeps', () => {
 
 	it('the quorum job runs every sweep that belongs to it', async () => {
 		await executeWorkflowOperation('sweepQuorum', ctx);
-		expect(calls).toEqual(['quorum', 'voteDisconnect', 'contracts', 'wordGuess']);
+		expect(calls).toEqual([
+			'quorum',
+			'voteDisconnect',
+			'contracts',
+			'wordGuess',
+			'listingJoins',
+		]);
 	});
 
 	it('the game job runs every sweep that belongs to it', async () => {

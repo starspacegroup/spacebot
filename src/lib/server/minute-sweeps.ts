@@ -11,6 +11,7 @@ import { restRenameIO } from '$lib/automation/channel-rename-rest.js';
 import { sweepVoiceChat } from '$lib/server/clearchat-command.js';
 import { sweepContracts } from '$lib/server/contract-service.js';
 import { sweepGame } from '$lib/server/game.js';
+import { sweepListingJoins } from '$lib/server/listing-stats.js';
 import { sweepQuorum } from '$lib/server/quorum.js';
 import { sweepAllReleases } from '$lib/server/release-service.js';
 import { sweepShiritori } from '$lib/server/shiritori-game.js';
@@ -27,7 +28,8 @@ export async function runQuorumSweeps(db: any, botToken: string, origin: string)
 	const voteDisconnect = await sweepVoteDisconnects(db, rest).catch(failed);
 	const contracts = await sweepContracts({ db, rest, origin }).catch(failed);
 	const wordGuess = await sweepWordGuess(db, rest).catch(failed);
-	return { ...result, voteDisconnect, contracts, wordGuess };
+	const listingJoins = await sweepListingJoins(db, botToken).catch(failed);
+	return { ...result, voteDisconnect, contracts, wordGuess, listingJoins };
 }
 
 /** Game first. Each later sweep fails on its own, because the Game sweep lifts mutes. */

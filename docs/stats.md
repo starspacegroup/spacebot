@@ -82,6 +82,21 @@ and add no storage: voice from `voice_sessions`, text from the `MESSAGE_CREATE` 
 - A busy server is read from its newest 30,000 messages in the range; the tab says so when it
   cut the older part. A channel excluded from logging has no events and shows nothing.
 
+## Server browser
+
+The **Server browser** tab shows one server's public listing over the chosen range: card views,
+listing page views, Join clicks, and people who joined. Its admins read it from
+`GET /api/admin/[serverId]/listing-stats`. A server that is not listed gets a link to the listing
+page.
+
+- The first three come from the browser's daily counters (`site_listing_daily`).
+- **Joined** comes from the use count of the listing's invite, and only when SpaceBot made that
+  invite. Discord gives a running count with no history, so the minute quorum job reads it about
+  every 15 minutes, and saving the listing or opening the tab reads it too. The rise is added to
+  that day (`listing_invite_joins`, migration 0133). Counting starts when the invite is first
+  seen; joins before that are not recorded.
+- Days are UTC. No person is stored.
+
 ## Long ranges (60d, 90d)
 
 Hourly aggregates are pruned after 30 days; the daily rollups are kept. The voice and
