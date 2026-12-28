@@ -10,6 +10,8 @@
 	let data = $state<any>(null);
 	let loading = $state(true);
 	let failed = $state(false);
+	/** Set when the numbers on screen are saved ones that could not be updated. */
+	let oldFrom = $state<number | null>(null);
 
 	$effect(() => {
 		const controller = new AbortController();
@@ -18,6 +20,7 @@
 		data = found?.data ?? null;
 		loading = !found;
 		failed = false;
+		oldFrom = null;
 		fetchRetry(`/api/admin/${serverId}/listing-stats?period=${encodeURIComponent(period)}`, {
 			signal: controller.signal,
 		})
@@ -30,6 +33,7 @@
 			.catch((err) => {
 				if (err?.name === 'AbortError') return;
 				failed = !found;
+				oldFrom = found?.savedAt ?? null;
 				loading = false;
 			});
 		return () => controller.abort();
@@ -80,6 +84,11 @@
 {:else if failed}
 	<p class="note" role="alert">The server browser numbers could not be loaded.</p>
 {:else}
+	{#if oldFrom}
+		<p class="note" role="alert">
+			These numbers could not be updated. They are from {new Date(oldFrom).toLocaleString()}.
+		</p>
+	{/if}
 	{#if !data.listed}
 		<div class="callout">
 			<p>This server is not in the server browser, so people cannot find it there.</p>

@@ -91,7 +91,11 @@
 		// Reading statsRetry re-runs this effect when someone presses Try again.
 		const forced = statsRetry !== handledRetry;
 		handledRetry = statsRetry;
-		if (preview || !data.loadMeta?.needsHotload || (statsKey === key && !forced)) return;
+		if (preview || !data.loadMeta?.needsHotload || (statsKey === key && !forced)) {
+			statsLoading = false;
+			if (!data.loadMeta?.needsHotload) statsFailed = false;
+			return;
+		}
 
 		statsLoading = true;
 		statsFailed = false;
@@ -120,7 +124,8 @@
 				statsFailed = true;
 			})
 			.finally(() => {
-				statsLoading = false;
+				// A cancelled request must not end the wait for the one that replaced it.
+				if (!controller.signal.aborted) statsLoading = false;
 			});
 		return () => controller.abort();
 	});
@@ -829,9 +834,11 @@
 
 	{#if statsFailed && !statsLoading}
 		<div class="sp-failed" role="alert">
-			<span
-				>Some statistics could not be loaded, so empty charts below are not real zeros.</span
-			>
+			<span>
+				{liveStats || !hasStatisticsData
+					? 'Some statistics could not be loaded, so empty charts below are not real zeros.'
+					: 'These statistics could not be updated. You are seeing older numbers.'}
+			</span>
 			<button type="button" onclick={() => (statsRetry += 1)}>Try again</button>
 		</div>
 	{/if}

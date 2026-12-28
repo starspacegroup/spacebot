@@ -34,6 +34,7 @@
 	// shell defaults below would otherwise render a convincing all-zero dashboard,
 	// so say what actually happened instead.
 	let statsSessionExpired = $state(false);
+	let statsFailed = $state(false);
 
 	// The last numbers this browser saw, drawn while new ones are fetched.
 	let saved = $state(null);
@@ -42,7 +43,7 @@
 		const serverId = data.serverId;
 		if (data.loadMeta?.source === 'cache') return;
 		const found = readSaved(savedId());
-		saved = found ? { serverId, data: found.data } : null;
+		saved = found ? { serverId, data: found.data, at: found.savedAt } : null;
 	});
 	const savedData = $derived(
 		data.loadMeta?.source !== 'cache' && saved?.serverId === data.serverId ? saved.data : null
@@ -53,6 +54,7 @@
 		if (!data.loadMeta?.needsHotload || statsServerId === serverId) return;
 
 		statsLoading = true;
+		statsFailed = false;
 		const cacheId = savedId();
 		fetchRetry(`/api/admin/${serverId}/dashboard-stats`)
 			.then((res) => {
@@ -69,6 +71,7 @@
 			})
 			.catch((err) => {
 				console.error('[Dashboard] Failed to load live stats:', err);
+				statsFailed = true;
 				// Stop retrying automatically; fall back to the shell defaults below.
 				statsServerId = serverId;
 			})
@@ -106,6 +109,11 @@
 		(liveStats !== null && statsServerId === data.serverId) ||
 			data.loadMeta?.source === 'cache' ||
 			savedData !== null
+	);
+
+	// What is on screen after a failed refresh: how old it is, or null if there is nothing.
+	const oldNumbersFrom = $derived(
+		data.loadMeta?.source === 'cache' ? data.loadMeta.updatedAt : savedData ? saved.at : null
 	);
 
 	// Fire a toast once per new form-action result (reference comparison, so a
@@ -275,6 +283,15 @@
 			</div>
 		</div>
 	{:else}
+		{#if statsFailed && !statsSessionExpired}
+			<p class="refresh-failed" role="alert">
+				{oldNumbersFrom
+					? tr('adash.refreshFailedOld', {
+							time: new Date(oldNumbersFrom).toLocaleString(dateLocale),
+						})
+					: tr('adash.refreshFailed')}
+			</p>
+		{/if}
 		<!-- Identity and health -->
 		<header class="dashboard-header">
 			<div class="guild-header">
@@ -1525,5 +1542,12 @@
 		.charts-grid {
 			grid-template-columns: 1fr 1fr;
 		}
+	}
+
+	.refresh-failed {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		padding: var(--space-3) var(--space-4);
+		color: var(--color-text-secondary);
 	}
 </style>

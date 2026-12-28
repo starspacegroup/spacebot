@@ -540,6 +540,8 @@
 		border-color: var(--color-error, #d33);
 	}
 	.steps {
+		min-width: 0;
+		overflow-wrap: anywhere;
 		margin: 0;
 		padding-left: 1.5rem;
 		display: flex;

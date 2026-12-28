@@ -1409,6 +1409,8 @@ export const es: Record<string, string> = {
 	'adash.memberGrowth': 'Crecimiento de miembros',
 	'adash.last30days': 'Últimos 30 días',
 	'adash.members': 'Miembros',
+	'adash.refreshFailed': 'No se pudieron cargar estas cifras.',
+	'adash.refreshFailedOld': 'No se pudieron actualizar estas cifras. Son de {time}.',
 	'adash.joined': 'Se unieron',
 	'adash.left': 'Se fueron',
 	'adash.net': 'Neto',

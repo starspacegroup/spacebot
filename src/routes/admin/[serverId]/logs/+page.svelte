@@ -1188,7 +1188,6 @@
 	/* Logs Table */
 	.logs-table-container {
 		overflow-x: auto;
-		overflow: hidden;
 		border: 1px solid var(--color-border);
 		border-radius: 8px;
 	}
