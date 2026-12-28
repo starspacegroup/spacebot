@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { failureKind } from '$lib/automation/failure-reason.js';
+import { failureKind, repeatsChannelWarning } from '$lib/automation/failure-reason.js';
 import { getGuildChannels } from '$lib/db/guild-channels.js';
 import { configuredChannelIds, findMissingChannels } from './automation-channels.js';
 
@@ -81,5 +81,13 @@ describe('failureKind', () => {
 		expect(failureKind('Missing Permissions')).toBe('noPermission');
 		expect(failureKind('Something else')).toBeNull();
 		expect(failureKind(null)).toBeNull();
+	});
+});
+
+describe('repeatsChannelWarning', () => {
+	it('hides only the reason the warning already states', () => {
+		expect(repeatsChannelWarning('Channel not found', true)).toBe(true);
+		expect(repeatsChannelWarning('Channel not found', false)).toBe(false);
+		expect(repeatsChannelWarning('Missing Permissions', true)).toBe(false);
 	});
 });

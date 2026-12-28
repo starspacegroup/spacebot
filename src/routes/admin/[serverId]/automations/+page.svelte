@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { failureKind } from '$lib/automation/failure-reason.js';
+	import { failureKind, repeatsChannelWarning } from '$lib/automation/failure-reason.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -653,7 +653,7 @@
 								</form>
 							</div>
 						</div>
-						{#if run && !run.success && run.error_message}
+						{#if run && !run.success && run.error_message && !repeatsChannelWarning(run.error_message, !!data.missingChannels?.[automation.id])}
 							{@const kind = failureKind(run.error_message)}
 							<p class="run-error">
 								{run.error_message}{#if kind && !data.missingChannels?.[automation.id]}.

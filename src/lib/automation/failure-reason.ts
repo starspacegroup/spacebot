@@ -20,3 +20,11 @@ export const FAILURE_HINTS_EN: Record<FailureKind, string> = {
 	noPermission:
 		'The bot lacks a permission for this action. Check its role and the channel permissions.',
 };
+
+/** A card that already warns about a gone channel does not say so a second time. */
+export function repeatsChannelWarning(
+	message: string | null | undefined,
+	channelMissing: boolean
+): boolean {
+	return channelMissing && failureKind(message) === 'channelGone';
+}
