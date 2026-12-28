@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FAILURE_HINTS_EN, failureKind } from '$lib/automation/failure-reason.js';
 	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
@@ -2156,6 +2157,11 @@
 									automation.last_triggered_at
 								)}</span
 							>
+							{#if data.missingChannels?.[automation.id]}
+								<span class="failure-reason" role="alert"
+									>{FAILURE_HINTS_EN.channelGone}</span
+								>
+							{/if}
 							<a
 								href="/admin/{data.serverId}/automations/{automation.public_id ||
 									automation.id}"
@@ -2197,7 +2203,17 @@
 									>
 								{/if}
 							</span>
-							<span class="col-automation">{execution.automation_name}</span>
+							<span class="col-automation">
+								{execution.automation_name}
+								{#if !execution.success && execution.error_message}
+									{@const kind = failureKind(execution.error_message)}
+									<span class="failure-reason">
+										{execution.error_message}{#if kind}. {FAILURE_HINTS_EN[
+												kind
+											]}{/if}
+									</span>
+								{/if}
+							</span>
 							<span class="col-trigger">{execution.trigger_event}</span>
 							<span class="col-time"
 								>{execution.execution_time_ms
@@ -3643,5 +3659,14 @@
 		background: var(--color-surface-hover);
 		color: var(--color-text);
 		border-color: var(--color-primary);
+	}
+
+	.failure-reason {
+		display: block;
+		font-size: 0.8rem;
+		line-height: 1.4;
+		color: var(--color-danger);
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 </style>

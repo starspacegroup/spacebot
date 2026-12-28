@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { failureKind } from '$lib/automation/failure-reason.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -568,6 +569,19 @@
 						<p class="sentence" class:incomplete={summary.incomplete}>
 							{summary.sentence}
 						</p>
+
+						{#if data.missingChannels?.[automation.id]}
+							<p class="run-problem" role="alert">
+								{tr('automations.list.channelGone')}
+							</p>
+						{:else if run && !run.success && run.error_message}
+							{@const kind = failureKind(run.error_message)}
+							<p class="run-problem">
+								{run.error_message}{#if kind}. {tr(
+										`automations.failure.${kind}`
+									)}{/if}
+							</p>
+						{/if}
 
 						<div class="card-foot">
 							<div class="run-status">
@@ -1488,5 +1502,14 @@
 		.action-error-msg {
 			padding-left: calc(18px + 0.5rem);
 		}
+	}
+
+	.run-problem {
+		margin: 0;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		color: var(--color-danger);
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 </style>

@@ -2176,6 +2176,14 @@ export const en: Record<string, string> = {
 	'automations.list.turnOff': 'Turn off',
 	'automations.list.lastOk': 'Last run OK',
 	'automations.list.lastFailed': 'Last run failed',
+	'automations.list.channelGone':
+		'Its channel does not exist in this server. Edit the automation and pick another one.',
+	'automations.failure.channelGone':
+		'Its channel does not exist in this server. Edit the automation and pick another one.',
+	'automations.failure.noAccess':
+		'The bot cannot see the channel. Give it access to the channel.',
+	'automations.failure.noPermission':
+		'The bot lacks a permission for this action. Check its role and the channel permissions.',
 	'automations.list.timesRun': 'Times it has run',
 	'automations.list.edit': 'Edit',
 	'automations.list.confirmDelete': 'Delete "{name}"?',

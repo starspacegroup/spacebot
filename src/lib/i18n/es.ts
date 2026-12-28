@@ -2208,6 +2208,13 @@ export const es: Record<string, string> = {
 	'automations.list.turnOff': 'Desactivar',
 	'automations.list.lastOk': 'Última ejecución correcta',
 	'automations.list.lastFailed': 'Última ejecución fallida',
+	'automations.list.channelGone':
+		'Su canal no existe en este servidor. Edita la automatización y elige otro.',
+	'automations.failure.channelGone':
+		'Su canal no existe en este servidor. Edita la automatización y elige otro.',
+	'automations.failure.noAccess': 'El bot no puede ver el canal. Dale acceso al canal.',
+	'automations.failure.noPermission':
+		'Al bot le falta un permiso para esta acción. Revisa su rol y los permisos del canal.',
 	'automations.list.timesRun': 'Veces que se ha ejecutado',
 	'automations.list.edit': 'Editar',
 	'automations.list.confirmDelete': '¿Eliminar "{name}"?',

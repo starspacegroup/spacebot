@@ -3,6 +3,8 @@ import { EVENT_CATEGORIES } from '$lib/db/logger.js';
 import { getGuildMetadata } from '$lib/db/guild-metadata.js';
 import { getServerPlan, resolveLimits } from '$lib/db/server-plans.js';
 import { LIVE_UPDATE_TOKEN_TTL_SECONDS, signLiveUpdateAccess } from '$lib/live-updates.js';
+import { getAutomations } from '$lib/db/automations.js';
+import { findMissingChannels } from '$lib/server/automation-channels.js';
 import { getStatsCacheEntryShared, statsCacheKey } from '$lib/server/stats-page-data.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
 import { getVoiceEventTypeOptions } from '$lib/server/voice-activity-log.js';
@@ -182,8 +184,19 @@ export async function load({ params, cookies, platform, parent, url }) {
 		};
 	}
 
+	// Outside the stats cache: a fixed channel must clear its warning at once.
+	const missingChannels = db
+		? await findMissingChannels(
+				db,
+				getEnv(platform, 'DISCORD_BOT_TOKEN'),
+				serverId,
+				(await getAutomations(db, serverId, { limit: 100 })).automations
+			)
+		: {};
+
 	return {
 		serverId,
+		missingChannels,
 		guild,
 		statistics,
 		heatmapData,

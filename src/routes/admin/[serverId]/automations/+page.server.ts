@@ -12,6 +12,7 @@ import {
 	updateAutomation,
 } from '$lib/db/automations.js';
 import { EVENT_CATEGORIES, EVENT_TYPES, log } from '$lib/db/logger.js';
+import { findMissingChannels } from '$lib/server/automation-channels.js';
 import { setAutomationEnabled } from '$lib/server/control-actions.js';
 import { checkPlanLimit } from '$lib/db/server-plans.js';
 import { intParam } from '$lib/server/query-params.js';
@@ -48,6 +49,7 @@ export async function load({ cookies, platform, parent, url, params }) {
 	let total = 0;
 	let recentLogs = [];
 	let lastRuns = {};
+	let missingChannels = {};
 	let counts = { total: 0, enabled: 0 };
 
 	log.info(`[Automations Page] Loading automations for guild: ${guildId}, db available: ${!!db}`);
@@ -75,6 +77,12 @@ export async function load({ cookies, platform, parent, url, params }) {
 				guildId,
 				automations.map((a) => a.id)
 			);
+			missingChannels = await findMissingChannels(
+				db,
+				(platform as any)?.env?.DISCORD_BOT_TOKEN,
+				guildId,
+				automations
+			);
 			const enabledResult = await getAutomations(db, guildId, { enabled: true, limit: 1 });
 			const allResult = await getAutomations(db, guildId, { limit: 1 });
 			counts = { total: allResult.total, enabled: enabledResult.total };
@@ -97,6 +105,7 @@ export async function load({ cookies, platform, parent, url, params }) {
 		},
 		recentLogs,
 		lastRuns,
+		missingChannels,
 		counts,
 		// Meta info for the UI
 		actionTypes: ACTION_TYPES,
