@@ -73,6 +73,25 @@ describe('listing join counting', () => {
 		expect(await joined()).toBe(2);
 	});
 
+	it('a late first read does not move the count back', async () => {
+		use('ours');
+		discord.uses = { ours: 9 };
+		await sync();
+		// A read that saw no state yet, arriving late with an older count.
+		const late = {
+			...db,
+			prepare: (sql: string) =>
+				sql.startsWith('SELECT * FROM listing_invite_state')
+					? { bind: () => ({ first: async () => null }) }
+					: db.prepare(sql),
+		};
+		discord.uses = { ours: 2 };
+		await syncListingJoins(late, 't', G, NOW);
+		discord.uses = { ours: 9 };
+		await sync();
+		expect(await joined()).toBe(0);
+	});
+
 	it('property: joins equal the total rise of the invite, however often it is read', async () => {
 		await fc.assert(
 			fc.asyncProperty(fc.array(fc.nat(5), { maxLength: 8 }), async (rises) => {

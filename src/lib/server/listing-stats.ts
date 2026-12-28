@@ -58,17 +58,20 @@ export async function syncListingJoins(
 
 	const day = utcDay(now);
 	if (!invite || state?.code !== invite.code) {
-		// A new or different invite starts from its count now.
+		// A new or different invite starts from its count now. A read that arrives after another
+		// has already started this invite must not move its count back.
 		await db
 			.prepare(
 				`INSERT INTO listing_invite_state (guild_id, code, last_uses, counted_since)
 				 VALUES (?, ?, ?, ?)
 				 ON CONFLICT (guild_id) DO UPDATE SET code = excluded.code,
 				   last_uses = excluded.last_uses, checked_at = datetime('now'),
-				   counted_since = COALESCE(listing_invite_state.counted_since, excluded.counted_since)`
+				   counted_since = COALESCE(listing_invite_state.counted_since, excluded.counted_since)
+				 WHERE listing_invite_state.code IS NOT excluded.code`
 			)
 			.bind(guildId, invite?.code ?? null, invite?.uses ?? 0, invite ? day : null)
 			.run();
+		await seen();
 		return none;
 	}
 

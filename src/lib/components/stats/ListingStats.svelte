@@ -78,8 +78,8 @@
 	{:else if !data.counting}
 		<div class="callout">
 			<p>
-				Joins are counted only for an invite SpaceBot made. Make one and use it in your
-				listing.
+				Joins are not being counted yet. They are counted only for an invite SpaceBot made
+				and your listing uses.
 			</p>
 			<a href="/admin/{serverId}/listing">Open the listing page</a>
 		</div>
