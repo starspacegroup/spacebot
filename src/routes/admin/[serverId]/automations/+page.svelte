@@ -574,13 +574,6 @@
 							<p class="run-problem" role="alert">
 								{tr('automations.list.channelGone')}
 							</p>
-						{:else if run && !run.success && run.error_message}
-							{@const kind = failureKind(run.error_message)}
-							<p class="run-problem">
-								{run.error_message}{#if kind}. {tr(
-										`automations.failure.${kind}`
-									)}{/if}
-							</p>
 						{/if}
 
 						<div class="card-foot">
@@ -661,7 +654,11 @@
 							</div>
 						</div>
 						{#if run && !run.success && run.error_message}
-							<p class="run-error">{run.error_message}</p>
+							{@const kind = failureKind(run.error_message)}
+							<p class="run-error">
+								{run.error_message}{#if kind && !data.missingChannels?.[automation.id]}.
+									{tr(`automations.failure.${kind}`)}{/if}
+							</p>
 						{/if}
 					</li>
 				{/each}

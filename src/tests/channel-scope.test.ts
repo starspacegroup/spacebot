@@ -41,6 +41,25 @@ describe('fetchGuildChannel', () => {
 	});
 });
 
+describe('fetchGuildChannel failures', () => {
+	const failing = (error: object) => ({
+		channels: {
+			fetch: vi.fn(async () => Promise.reject(Object.assign(new Error('x'), error))),
+		},
+	});
+
+	it('returns null only for a channel that does not exist', async () => {
+		expect(await fetchGuildChannel(failing({ status: 404 }), FOREIGN_CHANNEL, HOME)).toBeNull();
+		expect(await fetchGuildChannel(failing({ code: 10003 }), FOREIGN_CHANNEL, HOME)).toBeNull();
+	});
+
+	it.each([403, 429, 503, undefined])('throws on status %s', async (status) => {
+		await expect(
+			fetchGuildChannel(failing({ status }), FOREIGN_CHANNEL, HOME)
+		).rejects.toThrow();
+	});
+});
+
 describe('automation actions refuse foreign-guild channels', () => {
 	it.each([
 		['SEND_MESSAGE', { channel_id: FOREIGN_CHANNEL, content: 'hi' }],

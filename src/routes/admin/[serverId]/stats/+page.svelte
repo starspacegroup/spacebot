@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { FAILURE_HINTS_EN, failureKind } from '$lib/automation/failure-reason.js';
+	import {
+		CHANNEL_GONE_EN,
+		FAILURE_HINTS_EN,
+		failureKind,
+	} from '$lib/automation/failure-reason.js';
 	import { fetchRetry } from '$lib/fetch-retry.js';
 	import { AreaChart, BarChart, ChartCard } from '$lib/components/charts';
 	import { getDiscordCategoryMeta } from '$lib/discord/event-metadata.js';
@@ -2158,9 +2162,7 @@
 								)}</span
 							>
 							{#if data.missingChannels?.[automation.id]}
-								<span class="failure-reason" role="alert"
-									>{FAILURE_HINTS_EN.channelGone}</span
-								>
+								<span class="failure-reason" role="alert">{CHANNEL_GONE_EN}</span>
 							{/if}
 							<a
 								href="/admin/{data.serverId}/automations/{automation.public_id ||

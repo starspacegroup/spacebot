@@ -100,7 +100,14 @@ export async function purgeMessages(
 		if (maxMessages != null && totalDeleted >= maxMessages) break;
 		if (totalScanned >= maxScan) break;
 
-		const channel = await fetchGuildChannel(discord, channelId, guildId);
+		let channel: any;
+		try {
+			channel = await fetchGuildChannel(discord, channelId, guildId);
+		} catch (error: any) {
+			// One unreadable channel must not stop the rest of the sweep.
+			channelResults[channelId] = { error: error?.message || String(error) };
+			continue;
+		}
 		if (!channel || !channel.messages) {
 			channelResults[channelId] = { error: 'Channel not found or not text-based' };
 			continue;

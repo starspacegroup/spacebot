@@ -12,13 +12,21 @@ export function channelGuildId(channel: any): string | null {
 	return id == null ? null : String(id);
 }
 
+/**
+ * The channel, or null when it does not exist or belongs to another guild.
+ * Any other failure (no access, rate limit, outage) throws, so a run records
+ * the real cause and never reports a live channel as missing.
+ */
 export async function fetchGuildChannel(
 	discord: any,
 	channelId: string,
 	guildId: string | null | undefined
 ) {
 	if (!guildId || !channelId) return null;
-	const channel = await discord.channels.fetch(channelId).catch(() => null);
+	const channel = await discord.channels.fetch(channelId).catch((error: any) => {
+		if (error?.status === 404 || error?.code === 10003) return null;
+		throw error;
+	});
 	if (!channel || channelGuildId(channel) !== String(guildId)) return null;
 	return channel;
 }

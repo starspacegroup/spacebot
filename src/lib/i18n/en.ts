@@ -2179,7 +2179,7 @@ export const en: Record<string, string> = {
 	'automations.list.channelGone':
 		'Its channel does not exist in this server. Edit the automation and pick another one.',
 	'automations.failure.channelGone':
-		'Its channel does not exist in this server. Edit the automation and pick another one.',
+		'The bot could not find the channel. Check that it still exists and that the bot can see it.',
 	'automations.failure.noAccess':
 		'The bot cannot see the channel. Give it access to the channel.',
 	'automations.failure.noPermission':
