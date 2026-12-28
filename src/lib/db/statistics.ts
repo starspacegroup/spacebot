@@ -679,6 +679,20 @@ export async function getTopVoiceUsers(db, guildId, limit = 20, period = '30d') 
         WHERE guild_id = ?
           AND joined_at < datetime('now')
           AND (left_at IS NULL OR left_at > datetime('now', ?))
+      ),
+      -- Pick the top members first: the name and avatar lookups below search the event
+      -- log, and ran for every voice member before the limit cut them off.
+      top AS (
+        SELECT
+          user_id,
+          MAX(COALESCE(is_bot, (SELECT e.actor_is_bot FROM event_logs e WHERE e.id = clipped.join_event_id), 0)) as actor_is_bot,
+          SUM(secs) as total_seconds,
+          MAX(ended) as last_active
+        FROM clipped
+        GROUP BY user_id
+        HAVING total_seconds > 0
+        ORDER BY total_seconds DESC
+        LIMIT ?
       )
       SELECT
         user_id as actor_id,
@@ -686,17 +700,17 @@ export async function getTopVoiceUsers(db, guildId, limit = 20, period = '30d') 
           SELECT COALESCE(NULLIF(l.actor_name, ''), NULLIF(l.target_name, ''), 'Unknown member')
           FROM event_logs l
           WHERE l.guild_id = ?
-            AND COALESCE(l.actor_id, l.target_id) = clipped.user_id
+            AND COALESCE(l.actor_id, l.target_id) = top.user_id
             AND l.event_type IN ('VOICE_JOIN', 'VOICE_LEAVE', 'VOICE_MOVE')
           ORDER BY l.created_at DESC, l.id DESC
           LIMIT 1
         ) as actor_name,
-        MAX(COALESCE(is_bot, (SELECT e.actor_is_bot FROM event_logs e WHERE e.id = clipped.join_event_id), 0)) as actor_is_bot,
+        actor_is_bot,
         (
           SELECT COALESCE(l.actor_avatar, l.target_avatar)
           FROM event_logs l
           WHERE l.guild_id = ?
-            AND COALESCE(l.actor_id, l.target_id) = clipped.user_id
+            AND COALESCE(l.actor_id, l.target_id) = top.user_id
             AND COALESCE(l.actor_avatar, l.target_avatar) IS NOT NULL
           ORDER BY l.created_at DESC, l.id DESC
           LIMIT 1
@@ -705,20 +719,17 @@ export async function getTopVoiceUsers(db, guildId, limit = 20, period = '30d') 
           SELECT COALESCE(l.actor_discriminator, '0')
           FROM event_logs l
           WHERE l.guild_id = ?
-            AND COALESCE(l.actor_id, l.target_id) = clipped.user_id
+            AND COALESCE(l.actor_id, l.target_id) = top.user_id
           ORDER BY l.created_at DESC, l.id DESC
           LIMIT 1
         ) as actor_discriminator,
-        SUM(secs) as total_seconds,
-        MAX(ended) as last_active
-      FROM clipped
-      GROUP BY user_id
-      HAVING total_seconds > 0
+        total_seconds,
+        last_active
+      FROM top
       ORDER BY total_seconds DESC
-      LIMIT ?
     `
 			)
-			.bind(timeRange, guildId, timeRange, guildId, guildId, guildId, limit)
+			.bind(timeRange, guildId, timeRange, limit, guildId, guildId, guildId)
 			.all();
 
 		return enrichRowsWithActorAvatars(db, guildId, result.results || []);
