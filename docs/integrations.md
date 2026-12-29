@@ -589,6 +589,38 @@ Content-Type: application/json
 
 ---
 
+## Roles
+
+Your service can give members of your **official guild** a role, for example for playing or for a place in a top 10:
+
+```http
+POST /api/v1/integrations/roles
+Authorization: Bearer sbi_your-slug_yourtoken123...
+Content-Type: application/json
+
+{
+	"role": { "key": "player", "name": "Player", "color": 5793266 },
+	"add": ["234567890123456789"]
+}
+```
+
+- `add` gives the role and takes it from nobody.
+- `members`, sent instead of `add`, is the full list: the listed members get the role, and everyone else who got it this way loses it. An empty list takes it from all of them.
+- Send at most 25 members. An integration can have at most 10 roles.
+- SpaceBot creates the role on first use, with no permissions, and remembers it by your `key`. Server admins can rename, recolour or move it. If they delete it, the next request makes a new one.
+- You cannot reach any role that SpaceBot did not make for you.
+- The request is safe to repeat. On any error, send it again later.
+
+SpaceBot needs **Manage Roles**. Its own role must stay above these roles.
+
+**Response:** `not_members` are people who are not in the server.
+
+```json
+{ "success": true, "given": ["234567890123456789"], "not_members": [], "removed": [] }
+```
+
+---
+
 ## Template Variables
 
 An integration can contribute **per-user template variables** — placeholders admins insert from the message editor's `{} Variable` picker anywhere a message template is composed (command responses, automation messages, embeds). SpaceBot resolves them at send time by asking your service.

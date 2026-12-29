@@ -152,6 +152,7 @@ async function discordFetch(botToken, path, options: Record<string, any> = {}) {
 			const data = await res.json().catch(() => ({}));
 			const error: any = new Error(data.message || `Discord API ${res.status}`);
 			error.status = res.status;
+			error.code = data.code; // Discord's own code: tells one 404 from another
 			throw error;
 		}
 

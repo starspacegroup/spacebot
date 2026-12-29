@@ -11,7 +11,7 @@
 
 import { isSafeLinkUrl } from '../safe-link-url.js';
 import { log } from '../log.js';
-import { upsertIntegration } from '../db/integrations.js';
+import { getIntegrationBySlug, upsertIntegration } from '../db/integrations.js';
 import { parseEphemeralOptionConditions } from '../command-ephemeral.js';
 import { safeFetch } from '../server/safe-fetch.js';
 
@@ -144,7 +144,18 @@ export async function seedBuiltInIntegrations(db) {
 	}
 
 	for (const integration of BUILT_IN_INTEGRATIONS) {
-		const result = await upsertIntegration(db, integration);
+		// The seed is only a placeholder for an integration that syncs its own
+		// manifest. Writing it again would wipe the synced commands and webhooks.
+		const saved = integration.manifest_url
+			? await getIntegrationBySlug(db, integration.slug)
+			: null;
+		const synced = saved?.manifest?.webhooks?.command_handler ? saved : null;
+		const result = await upsertIntegration(
+			db,
+			synced
+				? { ...integration, version: synced.version, manifest_json: synced.manifest }
+				: integration
+		);
 		if (result.success) {
 			log.debug(`[IntegrationRegistry] Seeded integration: ${integration.slug}`);
 
