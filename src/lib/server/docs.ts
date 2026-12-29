@@ -5,6 +5,8 @@
  * prerender), so no external docs host is involved.
  */
 import { Marked } from 'marked';
+import { API_KEY_SCOPES } from '$lib/db/api-keys';
+import { MCP_TOOLS } from '$lib/server/mcp-tools';
 
 const GITHUB_BLOB = 'https://github.com/starspacegroup/spacebot/blob/main';
 
@@ -30,13 +32,15 @@ export interface DocHeading {
 
 export interface RenderedDoc extends DocMeta {
 	html: string;
+	/** Show the production address in this doc as the address of the open site. */
+	liveAddress: boolean;
 	headings: DocHeading[];
 }
 
 // Curated order + grouping, mirroring the old docs/index.md landing page.
 // Docs not listed here still render; they just sort to the end alphabetically.
 const SECTIONS: Array<{ title: string; slugs: string[] }> = [
-	{ title: 'Start here', slugs: ['architecture', 'api', 'integrations'] },
+	{ title: 'Start here', slugs: ['architecture', 'api', 'mcp', 'integrations'] },
 	{
 		title: 'Features & subsystems',
 		slugs: ['ai-autopilot', 'local-runner-v2', 'superadmin-workflows', 'server-browser'],
@@ -105,8 +109,35 @@ function firstParagraph(body: string): string {
 	return '';
 }
 
+/** One table cell: no pipes, no line breaks. */
+const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+
+/** The tool reference, built from the list the MCP endpoint runs. */
+function mcpToolsTable(): string {
+	const scopes: Record<string, string> = API_KEY_SCOPES;
+	const rows = MCP_TOOLS.map((tool) => {
+		const required = new Set(tool.inputSchema.required ?? []);
+		const inputs = Object.keys(tool.inputSchema.properties).map((name) =>
+			required.has(name) ? `\`${name}\`` : `\`${name}\` (optional)`
+		);
+		return `| \`${tool.name}\` | ${cell(tool.description)} | ${inputs.join(', ') || 'none'} | ${cell(scopes[tool.requiredScope])} (\`${tool.requiredScope}\`) |`;
+	});
+	return [
+		'| Tool | What it does | Inputs | Permission |',
+		'| --- | --- | --- | --- |',
+		...rows,
+	].join('\n');
+}
+
+/** Markers in a doc that stand for something built from the code. */
+const GENERATED: Record<string, () => string> = { '<!-- mcp-tools -->': mcpToolsTable };
+
 function renderDoc(slug: string, raw: string): RenderedDoc {
-	const { body, title: fmTitle } = stripFrontMatter(raw);
+	const { body: written, title: fmTitle } = stripFrontMatter(raw);
+	const body = Object.entries(GENERATED).reduce(
+		(text, [marker, build]) => text.replace(marker, build),
+		written
+	);
 	const knownSlugs = new Set(Object.keys(RAW_DOCS).map(slugFromPath));
 	const headings: DocHeading[] = [];
 	const seenIds = new Map<string, number>();
@@ -152,7 +183,8 @@ function renderDoc(slug: string, raw: string): RenderedDoc {
 		.replace(/<table>/g, '<div class="doc-table"><table>')
 		.replace(/<\/table>/g, '</table></div>');
 
-	return { slug, title, description: firstParagraph(bodyWithoutH1), html, headings };
+	const description = firstParagraph(bodyWithoutH1);
+	return { slug, title, description, html, headings, liveAddress: slug === 'mcp' };
 }
 
 /** Metadata for every doc, grouped into curated sections for the index. */

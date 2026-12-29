@@ -188,6 +188,7 @@ export const en: Record<string, string> = {
 	'home.community.mcp.title': 'Ask your AI about your server',
 	'home.community.mcp.body':
 		'Connect an AI tool to your server’s logs, automations, commands and stats through the built-in MCP server. It only reads unless you switch writing on.',
+	'home.community.mcp.link': 'How to connect it',
 	'home.pricing.heading': 'Pay only for what costs us',
 	'home.pricing.subtitle':
 		'SpaceBot has no plans, no subscriptions and no base fee. Almost everything costs us next to nothing, so it is free for every server.',
@@ -1516,6 +1517,7 @@ export const en: Record<string, string> = {
 	'apik.availableEndpoints': 'Available Endpoints',
 	'apik.mcpServer': 'MCP Server',
 	'apik.mcpDesc': 'Use your API key with the SpaceBot MCP server to connect AI assistants:',
+	'apik.mcpDocs': 'Setup guide and list of tools',
 	'apik.close': 'Close',
 	'apik.name': 'Name',
 	'apik.namePlaceholder': 'e.g., My Dashboard App',

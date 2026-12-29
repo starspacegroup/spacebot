@@ -4,6 +4,7 @@
 	import { formatDate as tzFormatDate, parseUTCDate } from '$lib/timezone.js';
 	import { getTranslator } from '$lib/i18n.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
+	import { page } from '$app/state';
 
 	const tr = getTranslator();
 	let { data, form } = $props();
@@ -137,12 +138,15 @@
 						<span class="usage-label">{tr('apik.curl')}</span>
 						<code
 							>curl -H "Authorization: Bearer {form.rawKey}"
-							https://spacebot-dev.starspace.group/api/v1/logs</code
+							{page.url.origin}/api/v1/logs</code
 						>
 					</div>
 					<div class="usage-example">
 						<span class="usage-label">{tr('apik.mcpConfig')}</span>
-						<code>{`{ "apiKey": "${form.rawKey}" }`}</code>
+						<code
+							>claude mcp add --transport http spacebot {page.url.origin}/api/v1/mcp
+							--header "Authorization: Bearer {form.rawKey}"</code
+						>
 					</div>
 				</div>
 			</div>
@@ -366,12 +370,13 @@
 
 				<h3>{tr('apik.mcpServer')}</h3>
 				<p>{tr('apik.mcpDesc')}</p>
+				<p><a href="/docs/dev/mcp">{tr('apik.mcpDocs')}</a></p>
 				<pre><code
 						>{JSON.stringify(
 							{
 								mcpServers: {
 									spacebot: {
-										url: 'https://spacebot-dev.starspace.group/api/v1/mcp',
+										url: `${page.url.origin}/api/v1/mcp`,
 										headers: {
 											Authorization: 'Bearer sb_live_your_key_here',
 										},

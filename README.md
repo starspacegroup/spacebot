@@ -78,7 +78,9 @@ beautiful admin dashboard.
 - **Superadmin Workflows** — Scheduled, server-spanning workflow templates driven
   by `cron_expression` values stored in D1 (see
   [docs/superadmin-workflows.md](docs/superadmin-workflows.md)).
-- **MCP Server** — A standalone Model Context Protocol server (`mcp-server/`) that
+- **MCP endpoint** — Server owners connect AI tools to their server with an API key. See
+  [docs/mcp.md](docs/mcp.md).
+- **Local MCP server** — A standalone Model Context Protocol server (`mcp-server/`) that
   exposes SpaceBot data/operations to MCP-aware clients.
 
 ### 🔐 Authentication & Security

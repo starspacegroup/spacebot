@@ -268,6 +268,7 @@
 				<span class="feature-icon">🧰</span>
 				<h3>{tr('home.community.mcp.title')}</h3>
 				<p>{tr('home.community.mcp.body')}</p>
+				<p><a href="/docs/dev/mcp">{tr('home.community.mcp.link')}</a></p>
 			</div>
 		</div>
 	</section>

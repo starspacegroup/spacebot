@@ -589,6 +589,8 @@ that display bug is tracked in Dashboard's `planning/` docs, not here.)
       `src/routes/api/account/preferences/+server.ts`)
 - [x] Superadmin workflow engine + cron dispatch
 - [x] Standalone MCP server
+- [x] MCP developer docs at `/docs/dev/mcp`; the tool table comes from `src/lib/server/mcp-tools.ts`,
+      and the shown address follows the open site
 - [x] Full JavaScript → TypeScript migration
 
 ---

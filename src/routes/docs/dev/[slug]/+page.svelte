@@ -1,10 +1,19 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { getTranslator } from '$lib/i18n.js';
+	import { SITE_URL } from '$lib/seo/social.js';
 	import TrustedHtml from '$lib/components/TrustedHtml.svelte';
 	import SocialMeta from '$lib/components/SocialMeta.svelte';
 
 	const { data } = $props();
 	const doc = $derived(data.doc);
+	// The page shows the address of the site you have open (dev, local or live).
+	// The "docs site" link stays as written.
+	const html = $derived(
+		doc.liveAddress
+			? doc.html.replaceAll(`${SITE_URL}/api/`, `${page.url.origin}/api/`)
+			: doc.html
+	);
 	const tr = getTranslator();
 </script>
 
@@ -47,7 +56,7 @@
 	<main class="doc-main">
 		<article class="doc-article">
 			<h1>{doc.title}</h1>
-			<TrustedHtml html={doc.html} />
+			<TrustedHtml {html} />
 		</article>
 	</main>
 
@@ -247,7 +256,7 @@
 
 	/* Wide tables scroll within their own container instead of stretching the
 	   page. Wrapper (added in docs.ts) is the scroll box; the table keeps its
-	   natural width and fills when it fits. */
+	   width down to 36rem and fills when it fits. */
 	.doc-article :global(.doc-table) {
 		max-width: 100%;
 		overflow-x: auto;
@@ -256,7 +265,8 @@
 
 	.doc-article :global(table) {
 		width: 100%;
-		min-width: max-content;
+		/* Long text wraps; the wrapper scrolls only under a readable width. */
+		min-width: 36rem;
 		border-collapse: collapse;
 		font-size: 0.9rem;
 	}

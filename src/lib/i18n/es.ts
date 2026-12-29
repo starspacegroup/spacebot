@@ -187,6 +187,7 @@ export const es: Record<string, string> = {
 	'home.community.mcp.title': 'Pregunta a tu IA por tu servidor',
 	'home.community.mcp.body':
 		'Conecta una herramienta de IA a los registros, automatizaciones, comandos y estadísticas de tu servidor mediante el servidor MCP integrado. Solo lee, salvo que actives la escritura.',
+	'home.community.mcp.link': 'Cómo conectarlo',
 	'home.pricing.heading': 'Paga solo lo que nos cuesta',
 	'home.pricing.subtitle':
 		'SpaceBot no tiene planes, ni suscripciones, ni cuota base. Casi todo nos cuesta prácticamente nada, así que es gratis para todos los servidores.',
@@ -1538,6 +1539,7 @@ export const es: Record<string, string> = {
 	'apik.mcpServer': 'Servidor MCP',
 	'apik.mcpDesc':
 		'Usa tu clave de API con el servidor MCP de SpaceBot para conectar asistentes de IA:',
+	'apik.mcpDocs': 'Guía de configuración y lista de herramientas',
 	'apik.close': 'Cerrar',
 	'apik.name': 'Nombre',
 	'apik.namePlaceholder': 'p. ej., Mi app de panel',
