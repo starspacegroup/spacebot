@@ -20,7 +20,7 @@ import { pruneSiteTraffic, recordPageView } from '../lib/server/site-traffic.js'
 const migration = (file: string) =>
 	readFileSync(new URL(`../../migrations/${file}`, import.meta.url), 'utf8');
 
-const NOW = new Date('2026-11-05T12:00:00Z');
+const NOW = new Date('2027-02-05T12:00:00Z');
 const day = (offset: number) =>
 	new Date(NOW.getTime() - offset * 86_400_000).toISOString().slice(0, 10);
 
@@ -123,6 +123,24 @@ describe('recording', () => {
 });
 
 describe('reading', () => {
+	it('shows no Join clicks from before the count was reliable, and keeps the row', async () => {
+		listing('a', 'A', 'gaming');
+		const early = new Date('2026-12-30T12:00:00Z');
+		await recordListingView(db, 'a', early);
+		await recordJoin(db, 'a', early);
+		await recordJoin(db, 'a', new Date('2026-12-31T12:00:00Z'));
+		const since = '2026-12-01';
+		expect(await browserTotals(db, since)).toMatchObject({ views: 1, joins: 1 });
+		expect((await listingTable(db, since))[0].joins).toBe(1);
+		expect((await categoryTable(db, since))[0].joins).toBe(1);
+		const series = await browserSeries(db, 40, NOW);
+		expect(series.find((d) => d.label === '2026-12-30')?.joins).toBe(0);
+		const kept = await db
+			.prepare("SELECT joins FROM site_listing_daily WHERE day = '2026-12-30'")
+			.first();
+		expect(kept).toEqual({ joins: 1 });
+	});
+
 	it('totals a range and builds a dense daily series', async () => {
 		await recordImpressions(db, ['a', 'b'], new Date(NOW.getTime() - 2 * 86_400_000));
 		await recordListingView(db, 'a', NOW);

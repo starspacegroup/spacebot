@@ -330,6 +330,7 @@
 						</li>
 					{/each}
 				</ol>
+				<p class="sp">Join clicks are counted from 2026-12-31.</p>
 				<p class="note">
 					The list page opened {fmt(data.counts.browsePageViews)} times and a server’s own page
 					{fmt(data.counts.listingPageViews)} times (full page loads). Steps are separate counts,

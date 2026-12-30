@@ -40,6 +40,17 @@ export function countableJoin(request: Request): boolean {
 	);
 }
 
+/**
+ * The first UTC day whose Join clicks are shown. Before it (and for part of the day before)
+ * any request to the Join address counted, scanners included, and daily totals cannot be
+ * sorted afterwards. The old rows stay in the table.
+ */
+export const JOIN_CLICKS_FROM = '2026-12-31';
+
+/** SQL for one row's Join clicks: nothing before the count became reliable. */
+export const countedClicks = (row = '') =>
+	`CASE WHEN ${row}day >= '${JOIN_CLICKS_FROM}' THEN ${row}joins ELSE 0 END`;
+
 const bump = (db: Db, day: string, guildId: string, column: 'impressions' | 'views' | 'joins') =>
 	db
 		.prepare(
@@ -117,7 +128,7 @@ export async function browserTotals(db: Db, since: string, until = '9999-12-31')
 	const r: any = await db
 		.prepare(
 			`SELECT COALESCE(SUM(impressions), 0) AS impressions, COALESCE(SUM(views), 0) AS views,
-			        COALESCE(SUM(joins), 0) AS joins
+			        COALESCE(SUM(${countedClicks()}), 0) AS joins
 			   FROM site_listing_daily WHERE day >= ? AND day <= ?`
 		)
 		.bind(since, until)
@@ -135,7 +146,7 @@ export async function browserSeries(db: Db, days: number, now = new Date()) {
 	const found = rows(
 		await db
 			.prepare(
-				`SELECT day, SUM(impressions) AS impressions, SUM(views) AS views, SUM(joins) AS joins
+				`SELECT day, SUM(impressions) AS impressions, SUM(views) AS views, SUM(${countedClicks()}) AS joins
 				   FROM site_listing_daily WHERE day >= ? GROUP BY day`
 			)
 			.bind(since)
@@ -186,7 +197,7 @@ export async function listingTable(
 			.prepare(
 				`SELECT g.guild_id AS guild_id,
 				        COALESCE(SUM(d.impressions), 0) AS impressions,
-				        COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(d.joins), 0) AS joins,
+				        COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(${countedClicks('d.')}), 0) AS joins,
 				        m.name AS name, m.icon AS icon, m.approximate_member_count AS members,
 				        l.category AS category,
 				        CASE WHEN l.listed = 1 AND l.review_status = 'approved' THEN 1 ELSE 0 END AS live
@@ -246,7 +257,7 @@ export async function categoryTable(db: Db, since: string): Promise<CategoryRow[
 			.prepare(
 				`SELECT COALESCE(l.category, 'other') AS category, COUNT(DISTINCT l.guild_id) AS listings,
 				        COALESCE(SUM(d.impressions), 0) AS impressions,
-				        COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(d.joins), 0) AS joins
+				        COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(${countedClicks('d.')}), 0) AS joins
 				   FROM guild_listings l
 				   LEFT JOIN site_listing_daily d ON d.guild_id = l.guild_id AND d.day >= ?
 				  WHERE l.listed = 1 AND l.review_status = 'approved'

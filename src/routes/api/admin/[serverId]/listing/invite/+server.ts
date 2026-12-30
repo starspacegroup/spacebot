@@ -10,6 +10,7 @@
  * that page's form, not here.
  */
 
+import { countedClicks } from '$lib/server/browser-stats.js';
 import { json } from '@sveltejs/kit';
 import {
 	createBotInvite,
@@ -65,8 +66,8 @@ export async function GET(event: any) {
 		}),
 		db
 			?.prepare(
-				`SELECT COALESCE(SUM(joins), 0) AS total,
-					COALESCE(SUM(CASE WHEN day >= date('now', '-29 days') THEN joins END), 0) AS recent
+				`SELECT COALESCE(SUM(${countedClicks()}), 0) AS total,
+					COALESCE(SUM(CASE WHEN day >= date('now', '-29 days') THEN ${countedClicks()} END), 0) AS recent
 				 FROM site_listing_daily WHERE guild_id = ?`
 			)
 			.bind(serverId)

@@ -1881,7 +1881,7 @@ export const es: Record<string, string> = {
 		'Cada una es un enlace aparte, así que su cuenta es el número de personas que entraron con él.',
 	'listing.invitesRetry': 'Reintentar',
 	'listing.invitesPresses':
-		'El botón Unirse se pulsó {recent} veces en los últimos 30 días, {total} en total.',
+		'El botón Unirse se pulsó {recent} veces en los últimos 30 días, {total} en total. Contados desde el 2026-12-31.',
 	'listing.invitesOutside':
 		'El explorador de servidores usa un enlace que SpaceBot no creó, así que aquí no hay cuenta.',
 	'listing.invitesChannel': 'Canal de la nueva invitación',

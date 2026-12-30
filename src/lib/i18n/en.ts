@@ -1853,7 +1853,7 @@ export const en: Record<string, string> = {
 		'Each one is a separate link, so its count is the number of people who joined through it.',
 	'listing.invitesRetry': 'Try again',
 	'listing.invitesPresses':
-		'Join button pressed {recent} times in the last 30 days, {total} in all.',
+		'Join button pressed {recent} times in the last 30 days, {total} in all. Counted from 2026-12-31.',
 	'listing.invitesOutside':
 		'The server browser uses a link that SpaceBot did not make, so there is no count for it here.',
 	'listing.invitesChannel': 'Channel for the new invite',

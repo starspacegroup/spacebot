@@ -107,7 +107,8 @@ The tab says so.
 - A **Join click** counts only when a browser says someone followed the link from a SpaceBot
   page (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: same-origin`). Scanners and direct hits do
   not count; a very old browser does not either; a robot that drives a real browser still does.
-  Until 2026-12-30 every request without a bot user agent counted, so earlier days read high.
+  Until 2026-12-30 every request without a bot user agent counted. Clicks before 2026-12-31 are
+  kept in the database but not shown anywhere (`JOIN_CLICKS_FROM`).
 - Days are UTC. No person is stored.
 
 ## Long ranges (60d, 90d)

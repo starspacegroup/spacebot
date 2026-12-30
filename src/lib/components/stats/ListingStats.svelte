@@ -7,9 +7,6 @@
 	const { serverId, period, userId }: { serverId: string; period: string; userId?: string } =
 		$props();
 
-	/** Before the end of this UTC day, any request to the Join address was counted. */
-	const LOOSE_CLICKS_UNTIL = '2026-12-30';
-
 	let data = $state<any>(null);
 	let loading = $state(true);
 	let failed = $state(false);
@@ -78,8 +75,11 @@
 		{ key: 'joined', title: 'Joined', color: '#57F287' },
 	];
 	// Days are UTC; noon keeps the date the same in every time zone.
+	// A day with no reliable count has no point, which is not the same as zero clicks.
 	const points = (key: string) =>
-		(data?.series ?? []).map((d: any) => ({ date: `${d.date}T12:00:00Z`, value: d[key] }));
+		(data?.series ?? [])
+			.filter((d: any) => key !== 'clicks' || !(d.date < data.clicksFrom))
+			.map((d: any) => ({ date: `${d.date}T12:00:00Z`, value: d[key] }));
 </script>
 
 {#if loading}
@@ -146,10 +146,10 @@
 		Days are UTC. {#if data.counting && data.countedSince}Joins are counted from {data.countedSince},
 			and a new one can take 15 minutes to show.{/if}
 	</p>
-	{#if data.series?.[0]?.date <= LOOSE_CLICKS_UNTIL && data.totals.clicks > 0}
+	{#if data.clicksFrom && data.series?.[0]?.date < data.clicksFrom}
 		<p class="note">
-			Until {LOOSE_CLICKS_UNTIL}, Join clicks also counted automatic requests, so those days
-			read too high.
+			Join clicks are counted from {data.clicksFrom}. Earlier counts included automatic
+			requests, so they are not shown.
 		</p>
 	{/if}
 {/if}

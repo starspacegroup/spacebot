@@ -6,6 +6,7 @@
  * last one, and only the writer that moved the stored count may add, so two reads at once
  * cannot count a person twice.
  */
+import { JOIN_CLICKS_FROM, countedClicks } from './browser-stats.js';
 import { isInBrowser } from '$lib/db/server-listings.js';
 import { listBotInvites } from '$lib/discord/invites.js';
 import { utcDay } from '$lib/server/site-traffic.js';
@@ -137,7 +138,7 @@ export async function listingStats(db: Db, guildId: string, days: number, now = 
 			.first(),
 		db
 			.prepare(
-				`SELECT day, impressions, views, joins FROM site_listing_daily
+				`SELECT day, impressions, views, ${countedClicks()} AS joins FROM site_listing_daily
 				 WHERE guild_id = ? AND day >= ?`
 			)
 			.bind(guildId, since)
@@ -169,6 +170,7 @@ export async function listingStats(db: Db, guildId: string, days: number, now = 
 		live,
 		counting: Boolean(state?.code),
 		countedSince: (state?.counted_since as string) ?? null,
+		clicksFrom: JOIN_CLICKS_FROM,
 		totals: {
 			impressions: sum('impressions'),
 			views: sum('views'),

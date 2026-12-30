@@ -116,9 +116,9 @@ describe('listing join counting', () => {
 
 	it('shows one server only its own numbers', async () => {
 		db.raw.exec(`INSERT INTO site_listing_daily VALUES
-			('2026-12-28', '${G}', 4, 2, 1), ('2026-12-28', '${OTHER}', 90, 90, 90);
+			('2026-12-28', '${G}', 4, 2, 7), ('2026-12-31', '${G}', 0, 0, 1), ('2026-12-28', '${OTHER}', 90, 90, 90);
 			INSERT INTO listing_invite_joins VALUES ('${OTHER}', '2026-12-28', 7)`);
-		const s = await listingStats(db, G, 7, NOW);
+		const s = await listingStats(db, G, 7, new Date('2027-01-02T12:00:00Z'));
 		expect(s.totals).toEqual({ impressions: 4, views: 2, clicks: 1, joined: 0 });
 		expect(s.series).toHaveLength(7);
 		expect(s.listed).toBe(false);
