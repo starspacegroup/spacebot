@@ -29,6 +29,10 @@ self.addEventListener('fetch', (event) => {
 	if (url.pathname.startsWith('/api/') || request.headers.has('authorization')) return;
 	if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/account')) return;
 
+	// The Join address counts real link follows from the headers the browser sends. A
+	// request re-sent from here would look as if it came from one of our pages.
+	if (/^\/servers\/[^/]+\/join$/.test(url.pathname)) return;
+
 	// Page navigations (HTML documents) must be network-first: the rendered
 	// output depends on cookies (e.g. the `spacebot_locale` language cookie), so
 	// serving a cached copy made the language switch appear to need two reloads.

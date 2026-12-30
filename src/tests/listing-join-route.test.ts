@@ -11,12 +11,18 @@ const HIDDEN = '100000000000000002';
 const NO_INVITE = '100000000000000003';
 
 let db: ReturnType<typeof createSqliteD1>;
+/** What a browser sends when someone follows the link on our page. */
+const CLICK = {
+	'user-agent': 'Mozilla/5.0 Firefox/130',
+	'sec-fetch-mode': 'navigate',
+	'sec-fetch-site': 'same-origin',
+};
 const call = (guildId: string, headers: Record<string, string> = {}) =>
 	GET({
 		platform: { env: { DB: db } },
 		params: { guildId },
 		request: new Request(`https://x.test/servers/${guildId}/join`, {
-			headers: { 'user-agent': 'Mozilla/5.0 Firefox/130', ...headers },
+			headers: { ...CLICK, ...headers },
 		}),
 	} as any);
 const joins = async (id = GUILD) =>
@@ -66,6 +72,18 @@ describe('Join button route', () => {
 		await expect(call(GUILD, { 'sec-purpose': 'prefetch' })).rejects.toMatchObject({
 			status: 302,
 		});
+		expect(await joins()).toBe(0);
+	});
+
+	it('does not count a request that did not come from a click on our page', async () => {
+		for (const headers of [
+			{ 'sec-fetch-mode': '', 'sec-fetch-site': '' },
+			{ 'sec-fetch-site': 'cross-site' },
+			{ 'sec-fetch-site': 'none' },
+			{ 'sec-fetch-mode': 'no-cors' },
+		]) {
+			await expect(call(GUILD, headers)).rejects.toMatchObject({ status: 302 });
+		}
 		expect(await joins()).toBe(0);
 	});
 

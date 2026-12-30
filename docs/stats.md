@@ -104,6 +104,10 @@ The tab says so.
   every 15 minutes, and saving the listing or opening the tab reads it too. The rise is added to
   that day (`listing_invite_joins`, migration 0133). Counting starts when the invite is first
   seen; joins before that are not recorded.
+- A **Join click** counts only when a browser says someone followed the link from a SpaceBot
+  page (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Site: same-origin`). Scanners and direct hits do
+  not count; a very old browser does not either; a robot that drives a real browser still does.
+  Until 2026-12-30 every request without a bot user agent counted, so earlier days read high.
 - Days are UTC. No person is stored.
 
 ## Long ranges (60d, 90d)

@@ -7,6 +7,9 @@
 	const { serverId, period, userId }: { serverId: string; period: string; userId?: string } =
 		$props();
 
+	/** Before the end of this UTC day, any request to the Join address was counted. */
+	const LOOSE_CLICKS_UNTIL = '2026-12-30';
+
 	let data = $state<any>(null);
 	let loading = $state(true);
 	let failed = $state(false);
@@ -55,7 +58,7 @@
 					{
 						label: 'Join clicks',
 						value: data.totals.clicks,
-						note: 'Presses of the Join link, not people',
+						note: 'Join followed from SpaceBot, not people',
 					},
 					{
 						label: 'Joined',
@@ -143,6 +146,12 @@
 		Days are UTC. {#if data.counting && data.countedSince}Joins are counted from {data.countedSince},
 			and a new one can take 15 minutes to show.{/if}
 	</p>
+	{#if data.series?.[0]?.date <= LOOSE_CLICKS_UNTIL && data.totals.clicks > 0}
+		<p class="note">
+			Until {LOOSE_CLICKS_UNTIL}, Join clicks also counted automatic requests, so those days
+			read too high.
+		</p>
+	{/if}
 {/if}
 
 <style>

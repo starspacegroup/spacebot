@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { getPublicListing } from '$lib/db/server-listings.js';
-import { countableRequest, recordJoin } from '$lib/server/browser-stats.js';
+import { countableJoin, recordJoin } from '$lib/server/browser-stats.js';
 
 /**
  * The Join button's address. It counts the press, then sends the visitor to the invite the
@@ -13,7 +13,7 @@ export async function GET({ platform, params, request }) {
 	const listing = await getPublicListing(db, params.guildId);
 	if (!listing?.invite_url) throw error(404, 'Server not found in the public browser');
 
-	if (countableRequest(request)) {
+	if (countableJoin(request)) {
 		const write = recordJoin(db, params.guildId).catch(() => {});
 		const ctx = (platform as any)?.context;
 		if (ctx?.waitUntil) ctx.waitUntil(write);

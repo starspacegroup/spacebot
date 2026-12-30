@@ -24,6 +24,22 @@ export function countableRequest(request: Request): boolean {
 	return !/prefetch|prerender/i.test(purpose);
 }
 
+/**
+ * Whether this request is someone following the Join link on one of our own pages. The
+ * user agent alone let scanners and link checkers in. A browser states where a navigation
+ * came from (`Sec-Fetch-*`); a plain fetch of the address does not. A browser too old to
+ * send these is not counted, and a robot driving a real browser still is.
+ */
+export function countableJoin(request: Request): boolean {
+	const headers = request.headers;
+	return (
+		request.method === 'GET' &&
+		headers.get('sec-fetch-mode') === 'navigate' &&
+		headers.get('sec-fetch-site') === 'same-origin' &&
+		countableRequest(request)
+	);
+}
+
 const bump = (db: Db, day: string, guildId: string, column: 'impressions' | 'views' | 'joins') =>
 	db
 		.prepare(

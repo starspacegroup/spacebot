@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createSqliteD1 } from './helpers/sqlite-d1.js';
@@ -6,6 +7,7 @@ import {
 	browserSeries,
 	browserTotals,
 	categoryTable,
+	countableJoin,
 	countableRequest,
 	listingTable,
 	recordBrowseUse,
@@ -35,6 +37,36 @@ beforeEach(() => {
 			migration('0084_site_traffic.sql') +
 			migration('0091_site_listing_daily.sql')
 	);
+});
+
+describe('countableJoin', () => {
+	it('counts only a GET navigation from our own pages by a non-bot', () => {
+		const maybe = (...values: string[]) => fc.constantFrom('', ...values);
+		fc.assert(
+			fc.property(
+				fc.constantFrom('GET', 'HEAD', 'POST'),
+				maybe('navigate', 'cors', 'no-cors'),
+				maybe('same-origin', 'same-site', 'cross-site', 'none'),
+				fc.constantFrom('Mozilla/5.0 Firefox/130', 'Googlebot/2.1', 'curl/8'),
+				maybe('prefetch'),
+				(method, mode, site, agent, purpose) => {
+					const headers: Record<string, string> = { 'user-agent': agent };
+					if (mode) headers['sec-fetch-mode'] = mode;
+					if (site) headers['sec-fetch-site'] = site;
+					if (purpose) headers['sec-purpose'] = purpose;
+					expect(
+						countableJoin(new Request('https://x.test/j', { method, headers }))
+					).toBe(
+						method === 'GET' &&
+							mode === 'navigate' &&
+							site === 'same-origin' &&
+							agent.startsWith('Mozilla') &&
+							!purpose
+					);
+				}
+			)
+		);
+	});
 });
 
 describe('countableRequest', () => {
