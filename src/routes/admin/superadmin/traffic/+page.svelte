@@ -76,7 +76,11 @@
 			? [
 					{ label: 'Card on a page that loaded', n: data.totals.impressions },
 					{ label: 'Opened the server’s page', n: data.totals.views },
-					{ label: 'Pressed Join', n: data.totals.joins },
+					{
+						label: 'Pressed Join',
+						n: data.joinsCounted ? data.totals.joins : null,
+						of: data.totals.rateViews,
+					},
 				]
 			: []
 	);
@@ -225,7 +229,9 @@
 			<BarList title="Pages" rows={pageRows} name={(l) => PAGE_NAMES[l] ?? l} />
 		</div>
 	{:else if data.tab === 'browser'}
-		{@const joinsDelta = delta(data.totals.joins, data.previous.joins)}
+		{@const joinsDelta = data.joinsComparable
+			? delta(data.totals.joins, data.previous.joins)
+			: null}
 		{@const viewsDelta = delta(data.totals.views, data.previous.views)}
 		{@const seenDelta = delta(data.totals.impressions, data.previous.impressions)}
 		<section class="tiles">
@@ -260,7 +266,7 @@
 			</div>
 			<div class="tile">
 				<span class="l">Joins</span>
-				<span class="n">{fmt(data.totals.joins)}</span>
+				<span class="n">{data.joinsCounted ? fmt(data.totals.joins) : '–'}</span>
 				<span class="sub">
 					{#if joinsDelta}<span class="delta {joinsDelta.dir}">{joinsDelta.text}</span> vs before{:else}in
 						the {windowLabel}{/if}
@@ -268,7 +274,7 @@
 			</div>
 			<div class="tile">
 				<span class="l">Join rate</span>
-				<span class="n">{pct(data.totals.joins, data.totals.views)}</span>
+				<span class="n">{pct(data.totals.joins, data.totals.rateViews)}</span>
 				<span class="sub">joins per page opened</span>
 			</div>
 			<div class="tile">
@@ -321,16 +327,22 @@
 								class="bar"
 								style="width:{Math.max(
 									3,
-									Math.round((s.n / Math.max(1, browserSteps[0].n)) * 100)
+									Math.round(
+										((s.n ?? 0) / Math.max(1, browserSteps[0].n ?? 0)) * 100
+									)
 								)}%"
 							></span>
 							<span class="sl">{s.label}</span>
-							<span class="sn">{fmt(s.n)}</span>
-							<span class="sp">{i > 0 ? pct(s.n, browserSteps[i - 1].n) : ''}</span>
+							<span class="sn">{s.n === null ? '–' : fmt(s.n)}</span>
+							<span class="sp"
+								>{i > 0 && s.n !== null
+									? pct(s.n, s.of ?? browserSteps[i - 1].n ?? 0)
+									: ''}</span
+							>
 						</li>
 					{/each}
 				</ol>
-				<p class="sp">Join clicks are counted from 2026-12-31.</p>
+				<p class="sp">Join clicks are counted from {data.joinsFrom}.</p>
 				<p class="note">
 					The list page opened {fmt(data.counts.browsePageViews)} times and a server’s own page
 					{fmt(data.counts.listingPageViews)} times (full page loads). Steps are separate counts,
@@ -391,7 +403,9 @@
 										</span>
 									</th>
 									<td class="cat-col">{categoryName(l.category)}</td>
-									<td class="num strong">{fmt(l.joins)}</td>
+									<td class="num strong"
+										>{data.joinsCounted ? fmt(l.joins) : '–'}</td
+									>
 									<td class="num">{fmt(l.views)}</td>
 									<td class="num">{fmt(l.impressions)}</td>
 									<td class="num">{rate(l.joinRate)}</td>
@@ -428,7 +442,9 @@
 									<td class="num">{fmt(c.listings)}</td>
 									<td class="num">{fmt(c.impressions)}</td>
 									<td class="num">{fmt(c.views)}</td>
-									<td class="num strong">{fmt(c.joins)}</td>
+									<td class="num strong"
+										>{data.joinsCounted ? fmt(c.joins) : '–'}</td
+									>
 									<td class="num">{fmt(c.filtered)}</td>
 								</tr>
 							{/each}

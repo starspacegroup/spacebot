@@ -134,7 +134,11 @@ describe('reading', () => {
 		expect((await listingTable(db, since))[0].joins).toBe(1);
 		expect((await categoryTable(db, since))[0].joins).toBe(1);
 		const series = await browserSeries(db, 40, NOW);
-		expect(series.find((d) => d.label === '2026-12-30')?.joins).toBe(0);
+		expect(series.find((d) => d.label === '2026-12-30')?.joins).toBeNull();
+		expect(series.find((d) => d.label === '2026-12-31')?.joins).toBe(1);
+		// The rate divides by the views of the same days only.
+		expect((await browserTotals(db, since)).rateViews).toBe(0);
+		expect((await listingTable(db, since))[0].joinRate).toBeNull();
 		const kept = await db
 			.prepare("SELECT joins FROM site_listing_daily WHERE day = '2026-12-30'")
 			.first();
@@ -145,12 +149,18 @@ describe('reading', () => {
 		await recordImpressions(db, ['a', 'b'], new Date(NOW.getTime() - 2 * 86_400_000));
 		await recordListingView(db, 'a', NOW);
 		await recordJoin(db, 'a', NOW);
-		expect(await browserTotals(db, day(6))).toEqual({ impressions: 2, views: 1, joins: 1 });
+		expect(await browserTotals(db, day(6))).toEqual({
+			impressions: 2,
+			views: 1,
+			joins: 1,
+			rateViews: 1,
+		});
 		// an earlier range for comparison
 		expect(await browserTotals(db, day(13), day(7))).toEqual({
 			impressions: 0,
 			views: 0,
 			joins: 0,
+			rateViews: 0,
 		});
 		const series = await browserSeries(db, 7, NOW);
 		expect(series).toHaveLength(7);

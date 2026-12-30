@@ -51,6 +51,10 @@ export const JOIN_CLICKS_FROM = '2026-12-31';
 export const countedClicks = (row = '') =>
 	`CASE WHEN ${row}day >= '${JOIN_CLICKS_FROM}' THEN ${row}joins ELSE 0 END`;
 
+/** SQL for the views a join rate may use: the same days the clicks come from. */
+const countedViews = (row = '') =>
+	`CASE WHEN ${row}day >= '${JOIN_CLICKS_FROM}' THEN ${row}views ELSE 0 END`;
+
 const bump = (db: Db, day: string, guildId: string, column: 'impressions' | 'views' | 'joins') =>
 	db
 		.prepare(
@@ -128,16 +132,26 @@ export async function browserTotals(db: Db, since: string, until = '9999-12-31')
 	const r: any = await db
 		.prepare(
 			`SELECT COALESCE(SUM(impressions), 0) AS impressions, COALESCE(SUM(views), 0) AS views,
-			        COALESCE(SUM(${countedClicks()}), 0) AS joins
+			        COALESCE(SUM(${countedClicks()}), 0) AS joins,
+			        COALESCE(SUM(${countedViews()}), 0) AS rate_views
 			   FROM site_listing_daily WHERE day >= ? AND day <= ?`
 		)
 		.bind(since, until)
 		.first();
-	return { impressions: n(r?.impressions), views: n(r?.views), joins: n(r?.joins) };
+	return {
+		impressions: n(r?.impressions),
+		views: n(r?.views),
+		joins: n(r?.joins),
+		rateViews: n(r?.rate_views),
+	};
 }
 
-export interface BrowserDay extends BrowserTotals {
+export interface BrowserDay {
 	label: string;
+	impressions: number;
+	views: number;
+	/** Null for a day with no reliable count, which is not the same as none. */
+	joins: number | null;
 }
 
 /** A dense series, one entry per UTC day, zeros for quiet days. */
@@ -161,7 +175,7 @@ export async function browserSeries(db: Db, days: number, now = new Date()) {
 			label: day,
 			impressions: n(r?.impressions),
 			views: n(r?.views),
-			joins: n(r?.joins),
+			joins: day < JOIN_CLICKS_FROM ? null : n(r?.joins),
 		});
 	}
 	return out;
@@ -178,7 +192,7 @@ export interface ListingRow extends BrowserTotals {
 	members: number | null;
 	/** Live in the browser right now. */
 	live: boolean;
-	/** Joins as a share of the listing's own views; null with no views. */
+	/** Joins as a share of the listing's own views on the same days; null with no views. */
 	joinRate: number | null;
 }
 
@@ -198,6 +212,7 @@ export async function listingTable(
 				`SELECT g.guild_id AS guild_id,
 				        COALESCE(SUM(d.impressions), 0) AS impressions,
 				        COALESCE(SUM(d.views), 0) AS views, COALESCE(SUM(${countedClicks('d.')}), 0) AS joins,
+				        COALESCE(SUM(${countedViews('d.')}), 0) AS rate_views,
 				        m.name AS name, m.icon AS icon, m.approximate_member_count AS members,
 				        l.category AS category,
 				        CASE WHEN l.listed = 1 AND l.review_status = 'approved' THEN 1 ELSE 0 END AS live
@@ -222,7 +237,7 @@ export async function listingTable(
 		impressions: n(r.impressions),
 		views: n(r.views),
 		joins: n(r.joins),
-		joinRate: n(r.views) > 0 ? n(r.joins) / n(r.views) : null,
+		joinRate: n(r.rate_views) > 0 ? n(r.joins) / n(r.rate_views) : null,
 	}));
 	const key: Record<ListingSortKey, (r: ListingRow) => number> = {
 		joins: (r) => r.joins,

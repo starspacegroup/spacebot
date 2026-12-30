@@ -3,7 +3,12 @@
 	 * A small area chart for counters over time. Pure SVG, no library: one or two series,
 	 * three gridlines, a hover line with a tooltip. Colours come from theme tokens.
 	 */
-	type Series = { key: string; label: string; values: number[]; tone?: 'primary' | 'success' };
+	type Series = {
+		key: string;
+		label: string;
+		values: (number | null)[];
+		tone?: 'primary' | 'success';
+	};
 	const {
 		labels,
 		series,
@@ -29,14 +34,28 @@
 		for (const m of [1, 2, 5, 10]) if (v <= m * pow) return m * pow;
 		return 10 * pow;
 	}
-	const top = $derived(niceMax(Math.max(0, ...series.flatMap((s) => s.values))));
+	const top = $derived(
+		niceMax(Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0))))
+	);
 	const count = $derived(labels.length);
 	const x = (i: number) =>
 		PAD.left + (count <= 1 ? 0 : (i / (count - 1)) * (W - PAD.left - PAD.right));
 	const y = (v: number) => PAD.top + (1 - v / top) * (H - PAD.top - PAD.bottom);
-	const line = (values: number[]) => values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
-	const area = (values: number[]) =>
-		`${x(0)},${y(0)} ${line(values)} ${x(values.length - 1)},${y(0)}`;
+	type Run = { i: number; v: number }[];
+	/** Stretches of days that have a value. A null day leaves a gap. */
+	function runs(values: (number | null)[]): Run[] {
+		const out: Run[] = [];
+		values.forEach((v, i) => {
+			if (v === null) return;
+			const last = out.at(-1);
+			if (last && last[last.length - 1].i === i - 1) last.push({ i, v });
+			else out.push([{ i, v }]);
+		});
+		return out;
+	}
+	const line = (run: Run) => run.map((p) => `${x(p.i)},${y(p.v)}`).join(' ');
+	const area = (run: Run) =>
+		`${x(run[0].i)},${y(0)} ${line(run)} ${x(run[run.length - 1].i)},${y(0)}`;
 
 	let hover = $state<number | null>(null);
 	let box: HTMLDivElement | undefined = $state();
@@ -76,8 +95,14 @@
 				/>
 			{/each}
 			{#each series as s (s.key)}
-				<polygon class="fill {s.tone ?? 'primary'}" points={area(s.values)} />
-				<polyline class="stroke {s.tone ?? 'primary'}" points={line(s.values)} />
+				{#each runs(s.values) as run (run[0].i)}
+					<polygon class="fill {s.tone ?? 'primary'}" points={area(run)} />
+					<!-- A lone day is drawn twice, so it shows as a dot. -->
+					<polyline
+						class="stroke {s.tone ?? 'primary'}"
+						points={line(run.length > 1 ? run : [run[0], run[0]])}
+					/>
+				{/each}
 			{/each}
 			{#if hover !== null}
 				<line class="cursor" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={H - PAD.bottom} />
@@ -96,9 +121,10 @@
 				<strong>{format(labels[hover])}</strong>
 				{#each series as s (s.key)}
 					<span
-						><i class="swatch {s.tone ?? 'primary'}"></i>{s.label}: {fmt(
-							s.values[hover]
-						)}</span
+						><i class="swatch {s.tone ?? 'primary'}"></i>{s.label}: {s.values[hover] ==
+						null
+							? '–'
+							: fmt(s.values[hover] as number)}</span
 					>
 				{/each}
 			</div>
@@ -168,6 +194,7 @@
 		stroke: var(--color-primary);
 		stroke-width: 2;
 		stroke-linejoin: round;
+		stroke-linecap: round;
 		vector-effect: non-scaling-stroke;
 	}
 	.stroke.success {

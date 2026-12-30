@@ -6,6 +6,7 @@ import {
 	browserCounts,
 	browserSeries,
 	browserTotals,
+	JOIN_CLICKS_FROM,
 	categoryTable,
 	listingTable,
 	type ListingSortKey,
@@ -80,6 +81,10 @@ export async function load({ cookies, platform, url }) {
 			...base,
 			sort,
 			chartDays: days,
+			// Join clicks before JOIN_CLICKS_FROM are unknown: show none, compare none.
+			joinsCounted: utcDay(new Date()) >= JOIN_CLICKS_FROM,
+			joinsComparable: prevSince >= JOIN_CLICKS_FROM,
+			joinsFrom: JOIN_CLICKS_FROM,
 			counts,
 			totals,
 			previous,

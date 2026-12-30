@@ -174,7 +174,8 @@ export async function listingStats(db: Db, guildId: string, days: number, now = 
 		totals: {
 			impressions: sum('impressions'),
 			views: sum('views'),
-			clicks: sum('clicks'),
+			// No counted day in the range: unknown, not zero.
+			clicks: series.some((d) => d.date >= JOIN_CLICKS_FROM) ? sum('clicks') : null,
 			joined: sum('joined'),
 		},
 		series,

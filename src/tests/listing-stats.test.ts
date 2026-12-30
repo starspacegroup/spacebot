@@ -122,6 +122,9 @@ describe('listing join counting', () => {
 		expect(s.totals).toEqual({ impressions: 4, views: 2, clicks: 1, joined: 0 });
 		expect(s.series).toHaveLength(7);
 		expect(s.listed).toBe(false);
+		// A range with no counted day has no click total.
+		const before = await listingStats(db, G, 7, NOW);
+		expect(before.totals.clicks).toBeNull();
 	});
 
 	it('says live only when the public list shows the server', async () => {
