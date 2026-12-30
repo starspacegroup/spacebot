@@ -307,33 +307,31 @@
 							{/if}
 						</div>
 
-						<!-- Official guild: platform events from this integration route here only -->
-						{#if integration.manifest?.events?.length}
-							<div class="integration-official-guild">
-								<h4>Official Guild</h4>
-								<p class="token-hint">
-									This integration's platform events (e.g. account/content
-									created) fire automations in this server only.
-								</p>
-								<div class="official-guild-row">
-									<input
-										type="text"
-										class="official-guild-input"
-										placeholder="Discord guild ID"
-										value={integration.official_guild_id || ''}
-										oninput={(e) =>
-											(officialGuildInputs[integration.id] =
-												e.currentTarget.value)}
-									/>
-									<button
-										class="btn btn-sm btn-secondary"
-										onclick={() => setOfficialGuild(integration)}
-									>
-										Save
-									</button>
-								</div>
+						<!-- Official guild: platform events route here, and its roles are given out here -->
+						<div class="integration-official-guild">
+							<h4>Official Guild</h4>
+							<p class="token-hint">
+								This integration's platform events fire automations in this server
+								only, and its roles are given out here.
+							</p>
+							<div class="official-guild-row">
+								<input
+									type="text"
+									class="official-guild-input"
+									placeholder="Discord guild ID"
+									value={integration.official_guild_id || ''}
+									oninput={(e) =>
+										(officialGuildInputs[integration.id] =
+											e.currentTarget.value)}
+								/>
+								<button
+									class="btn btn-sm btn-secondary"
+									onclick={() => setOfficialGuild(integration)}
+								>
+									Save
+								</button>
 							</div>
-						{/if}
+						</div>
 
 						<!-- Token management -->
 						<div class="integration-token-section">

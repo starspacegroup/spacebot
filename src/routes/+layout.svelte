@@ -21,6 +21,7 @@
 		preloadGuildHues,
 	} from '$lib/server-theme.svelte.js';
 	import { setLocaleContext, t } from '$lib/i18n.js';
+	import { discordSignInPath } from '$lib/sign-in-return.js';
 
 	const { children, data } = $props();
 
@@ -337,7 +338,7 @@
 					<UserMenu {user} {selectedGuildId} {isSuperAdmin} />
 				{:else if showLoginButton}
 					<a href="/#pricing" class="nav-link">{tr('nav.pricing')}</a>
-					<a href="/api/auth/discord" class="nav-btn"
+					<a href={discordSignInPath(page.url)} class="nav-btn"
 						><svg
 							class="discord-icon"
 							width="16"

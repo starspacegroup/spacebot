@@ -22,6 +22,7 @@ import {
 import { checkRateLimit } from '$lib/server/rate-limit.js';
 import { authorizePageMutation } from '$lib/server/action-guard.js';
 import { safeReturnPath } from '$lib/server/safe-return-path.js';
+import { loginPath, signInRedirect } from '$lib/sign-in-return.js';
 import {
 	establishSession,
 	getSessionSecret,
@@ -416,7 +417,7 @@ async function enforceSessionLifecycle(event) {
 	// later navigation bouncing back here.
 	const returnTo = event.url.pathname + event.url.search;
 	const headers = new Headers({
-		location: `/login?error=session_expired&return_to=${encodeURIComponent(returnTo)}`,
+		location: loginPath(returnTo, 'session_expired'),
 		'cache-control': 'no-store',
 	});
 	for (const cookie of sessionClearCookieHeaders(secure)) {
@@ -586,6 +587,20 @@ async function appHandle({ event, resolve }) {
 			await trackAuthenticatedRequestActivity(event, sessionRedirect.status);
 			finishSpan(requestSpan, platform);
 			return applySecurityHeaders(sessionRedirect);
+		}
+
+		// Signed out on a page that needs a session: sign in, then come back here.
+		// One gate for every such page, because a page's own guard cannot be relied
+		// on to pass the address along. Thrown so that client-side navigations
+		// (__data.json) follow it too.
+		const signIn = signInRedirect({
+			method: event.request.method,
+			url,
+			signedIn: Boolean((event.locals as any).userId),
+		});
+		if (signIn) {
+			finishSpan(requestSpan, platform);
+			throw redirect(302, signIn);
 		}
 
 		await applySlidingSession(event);

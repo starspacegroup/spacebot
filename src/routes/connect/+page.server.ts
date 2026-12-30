@@ -19,6 +19,7 @@ import { API_KEY_SCOPES } from '$lib/db/api-keys.js';
 import { getConnectClient, issueAuthorizationCode } from '$lib/db/connect-clients.js';
 import { hasFullAdminPermission, verifyGuildAdmin } from '$lib/discord/guilds.js';
 import { checkIsSuperAdmin } from '$lib/server/superadmin-guard.js';
+import { loginPath } from '$lib/sign-in-return.js';
 
 /** Scope strings may arrive space- or comma-separated. */
 function parseRequestedScopes(raw: string | null): string[] {
@@ -96,7 +97,7 @@ export async function load({ url, cookies, platform, parent }) {
 	const userId = cookies.get('discord_user_id');
 	if (!userId) {
 		// Come back to this exact request after login.
-		throw redirect(302, `/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
+		throw redirect(302, loginPath(url.pathname + url.search));
 	}
 
 	const parentData = await parent();
