@@ -15,7 +15,8 @@
 
 	$effect(() => {
 		const controller = new AbortController();
-		const cacheId = `${userId}:${serverId}:listing:${period}`;
+		// "listing2": saved answers from before clicks had a start date must not be drawn.
+		const cacheId = `${userId}:${serverId}:listing2:${period}`;
 		const found = readSaved(cacheId);
 		data = found?.data ?? null;
 		loading = !found;

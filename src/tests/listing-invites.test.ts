@@ -140,11 +140,19 @@ describe('the invite endpoint', () => {
 		expect(writes).toEqual([]);
 	});
 
+	it('gives no press count before the first counted day', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T12:00:00Z') });
+		expect((await (await GET(event())).json()).presses).toBeNull();
+		vi.useRealTimers();
+	});
+
 	it('returns invites, channels and Join presses', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-05T12:00:00Z') });
 		const body = await (await GET(event())).json();
 		expect(body.invites.map((i: any) => i.code)).toEqual(['ours']);
 		expect(body.channels).toEqual([{ id: `c${G}`, name: 'welcome' }]);
 		expect(body.presses).toEqual({ total: 9, recent: 4 });
+		vi.useRealTimers();
 	});
 
 	it('deletes nothing when the listing cannot be read', async () => {

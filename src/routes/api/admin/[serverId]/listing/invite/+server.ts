@@ -10,7 +10,8 @@
  * that page's form, not here.
  */
 
-import { countedClicks } from '$lib/server/browser-stats.js';
+import { countedClicks, JOIN_CLICKS_FROM } from '$lib/server/browser-stats.js';
+import { utcDay } from '$lib/server/site-traffic.js';
 import { json } from '@sveltejs/kit';
 import {
 	createBotInvite,
@@ -78,7 +79,11 @@ export async function GET(event: any) {
 	return json({
 		invites: invites.value,
 		channels: channels.value ?? [],
-		presses: { total: Number(presses?.total || 0), recent: Number(presses?.recent || 0) },
+		// Until the first counted day, the number of presses is unknown, not zero.
+		presses:
+			utcDay(new Date()) >= JOIN_CLICKS_FROM
+				? { total: Number(presses?.total || 0), recent: Number(presses?.recent || 0) }
+				: null,
 	});
 }
 

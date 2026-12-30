@@ -21,7 +21,7 @@
 
 	let invites = $state<Invite[]>([]);
 	let channels = $state<{ id: string; name: string }[]>([]);
-	let presses = $state({ total: 0, recent: 0 });
+	let presses = $state<{ total: number; recent: number } | null>(null);
 	let channelId = $state('');
 	let loading = $state(true);
 	let busy = $state(false);
@@ -52,7 +52,7 @@
 			const data = await call('GET');
 			invites = data.invites ?? [];
 			channels = data.channels ?? [];
-			presses = data.presses ?? presses;
+			presses = data.presses ?? null;
 		} catch (error) {
 			problem = (error as Error).message;
 		} finally {
@@ -109,9 +109,11 @@
 		<p class="problem" role="alert">{problem}</p>
 		<button type="button" class="act" onclick={load}>{tr('listing.invitesRetry')}</button>
 	{:else}
-		<p>
-			{tr('listing.invitesPresses', { recent: presses.recent, total: presses.total })}
-		</p>
+		{#if presses}
+			<p>
+				{tr('listing.invitesPresses', { recent: presses.recent, total: presses.total })}
+			</p>
+		{/if}
 		{#if outside}
 			<p>{tr('listing.invitesOutside')}</p>
 		{/if}
