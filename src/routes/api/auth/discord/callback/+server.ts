@@ -8,6 +8,7 @@ import { notifySuperAdminsOfFirstLogin } from '$lib/server/superadmin-notificati
 import { getSessionTtlSeconds } from '$lib/server/session.js';
 import { getSessionSecret, issueSessionCookie } from '$lib/server/auth-session.js';
 import { fetchWithTimeout } from '$lib/server/outbound.js';
+import { loginPath } from '$lib/sign-in-return.js';
 import { dev } from '$app/env';
 
 /**
@@ -48,22 +49,34 @@ export async function GET({ request, url, cookies, platform }) {
 	const error = url.searchParams.get('error');
 	const errorDescription = url.searchParams.get('error_description');
 
+	// A failed or cancelled sign-in keeps the page it was for, so a retry lands there.
+	const failed = (reason: string) => {
+		let returnTo: string | null = null;
+		try {
+			const wanted = JSON.parse(cookies.get('oauth_flow') || '{}').returnTo;
+			if (wanted) returnTo = safeReturnPath(wanted);
+		} catch {
+			// Unreadable cookie: sign in without a target
+		}
+		cookies.delete('oauth_flow', { path: '/' });
+		return redirect(302, loginPath(returnTo, reason));
+	};
+
 	// Handle user cancellation or errors from Discord
 	if (error) {
 		log.error('OAuth error from Discord:', error, errorDescription);
-		throw redirect(302, `/login?error=${error}`);
+		throw failed(error);
 	}
 
 	if (!code) {
-		throw redirect(302, '/login?error=no_code');
+		throw failed('no_code');
 	}
 
 	// Verify state parameter for CSRF protection
 	const savedState = cookies.get('oauth_state');
 	if (!savedState || savedState !== state) {
 		cookies.delete('oauth_state', { path: '/' });
-		cookies.delete('oauth_flow', { path: '/' });
-		throw redirect(302, '/login?error=invalid_state');
+		throw failed('invalid_state');
 	}
 	cookies.delete('oauth_state', { path: '/' });
 
@@ -86,7 +99,7 @@ export async function GET({ request, url, cookies, platform }) {
 	console.log('[OAuth Callback] REDIRECT_URI:', REDIRECT_URI);
 
 	if (!CLIENT_ID || !CLIENT_SECRET) {
-		throw redirect(302, '/login?error=config');
+		throw redirect(302, loginPath(safeReturnPath(flowData.returnTo), 'config'));
 	}
 
 	try {
@@ -199,7 +212,7 @@ export async function GET({ request, url, cookies, platform }) {
 		const sessionSecret = getSessionSecret((name) => getEnv(name, platform), dev);
 		if (!sessionSecret) {
 			log.error('[OAuth] SESSION_SECRET is not configured; refusing to create a session');
-			throw redirect(302, '/login?error=auth_failed');
+			throw redirect(302, loginPath(safeReturnPath(flowData.returnTo), 'auth_failed'));
 		}
 		await issueSessionCookie(cookies, userData.id, sessionSecret, {
 			secure: isSecure,
@@ -321,6 +334,6 @@ export async function GET({ request, url, cookies, platform }) {
 			throw error; // Re-throw redirects
 		}
 		log.error('Auth error:', error);
-		throw redirect(302, '/login?error=auth_failed');
+		throw redirect(302, loginPath(safeReturnPath(flowData.returnTo), 'auth_failed'));
 	}
 }
